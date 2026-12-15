@@ -448,13 +448,18 @@ def test_matlab_binds_and_passes_project_python(matlab_project, monkeypatch):
 
 
 def test_matlab_launcher_from_record_override_and_stale(matlab_project, tmp_path, monkeypatch):
-    matlab, root, config, launcher, _ = matlab_project
+    matlab, root, config, launcher, log = matlab_project
     _program_record(root, matlab=launcher)
     assert matlab.identity(root, config=config)["launcher"] == str(launcher)
     missing = tmp_path / launcher.name
+    assert not missing.exists()
     _program_record(root, matlab=missing)
-    with pytest.raises(ValueError, match="interpreters.matlab"):
+    record = root / ".git/cairn/local-env.json"
+    before = record.read_bytes()
+    with pytest.raises(ValueError) as stale:
         matlab.identity(root, config=config)
+    assert all(item in str(stale.value) for item in ("interpreters.matlab", "CAIRN_MATLAB"))
+    assert record.read_bytes() == before and not log.exists()
     monkeypatch.setenv("CAIRN_MATLAB", str(launcher))
     assert matlab.identity(root, config=config)["launcher"] == str(launcher)
 
@@ -464,10 +469,16 @@ def test_matlab_refuses_link_to_recorded_launcher(matlab_project, tmp_path):
     link = tmp_path / "linked-install" / "bin" / launcher.name
     link.parent.mkdir(parents=True)
     make_symlink(link, launcher)
+    assert link.is_symlink() and link.resolve() == launcher
     _program_record(root, matlab=link)
-    with pytest.raises(ValueError, match="interpreters.matlab"):
-        matlab.run(root, config["plugins"]["matlab"]["canaries"], config=config)
+    paths = config["plugins"]["matlab"]["canaries"]
+    with pytest.raises(ValueError) as linked:
+        matlab.run(root, paths, config=config)
+    assert "interpreters.matlab" in str(linked.value)
     assert not log.exists()
+    _program_record(root, matlab=launcher)
+    assert matlab.run(root, paths, config=config)[0] == 0
+    assert log.is_file()
 
 
 def test_both_python_rows_refuse_a_tracked_path_reached_through_an_alias(matlab_project, tmp_path):
@@ -564,22 +575,29 @@ def test_a_unit_child_gets_its_scratch_folder_and_a_failed_child_names_its_row(t
     kernel = process.paths.session_kernel()
     monkeypatch.setattr(kernel, "project_setting_variables", lambda root, *, include_unset: {"CAIRN_SETTING_X": "recorded"})
     assert interpreted.scratch_env(unit, {})["CAIRN_SETTING_X"] == "recorded"
-    answer, seen = [0, b"child output", b"end\n"], []
+    successful_output = b"fixture output with a report"
+    answer, seen = [0, successful_output, b"end\n"], []
 
     def run(argv, env, cwd, limits, **options):
         seen.append((cwd, limits, options))
         return tuple(answer)
 
     monkeypatch.setattr(process, "run_child", run)
-    assert interpreted.run_unit(row, unit, ["tool"], {}, report=True) == (0, b"child output", b"end\n")
+    assert interpreted.run_unit(row, unit, ["tool"], {}, report=True) == (0, successful_output, b"end\n")
     assert seen[0][:2] == (tmp_path, row.limits) and seen[0][2]["watch"] == "stop-check"
-    answer[2] = b""
-    with pytest.raises(ValueError, match=row.label + ".*child output"):
+    missing_output = b"fixture output without a report"
+    answer[:] = [0, missing_output, b""]
+    with pytest.raises(ValueError) as missing:
         interpreted.run_unit(row, unit, ["tool"], {}, report=True)
-    answer[0] = 3
-    with pytest.raises(ValueError, match=row.label):
+    assert row.label in str(missing.value) and missing_output.decode("ascii") in str(missing.value)
+    assert seen[1][2]["report"] is True
+
+    failed_output = b"fixture output from a failed process"
+    answer[:] = [3, failed_output, b"end\n"]
+    with pytest.raises(ValueError) as failed:
         interpreted.run_unit(row, unit, ["tool"], {})
-    assert interpreted.run_unit(row, unit, ["tool"], {}, check=False)[0] == 3
+    assert row.label in str(failed.value) and failed_output.decode("ascii") in str(failed.value)
+    assert interpreted.run_unit(row, unit, ["tool"], {}, check=False) == tuple(answer)
 
 
 @pytest.fixture

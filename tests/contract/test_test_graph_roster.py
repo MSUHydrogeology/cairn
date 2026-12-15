@@ -273,15 +273,20 @@ def test_release_selector_rejects_untracked_files_when_required(tmp_path):
     folder = _tests(tmp_path, "test_one")
     config = _config(tmp_path, _HOST_TIERS, [])
     files = test_graph_roster.find_test_files(folder)
-    with pytest.raises(ValueError, match=r"tests/test_one\.py"):
+    with pytest.raises(ValueError) as extra:
         test_graph_roster.release_files(
             files, host="mac", config=config, test_dir=folder, root=tmp_path,
             tracked_paths=set(), require_tracked=True)
-    with pytest.raises(ValueError, match=r"tests/test_missing\.py"):
+    assert "tests/test_one.py" in str(extra.value)
+    with pytest.raises(ValueError) as missing:
         test_graph_roster.release_files(
             files, host="mac", config=config, test_dir=folder, root=tmp_path,
             tracked_paths={"tests/test_one.py", "tests/test_missing.py"},
             require_tracked=True)
+    assert "tests/test_missing.py" in str(missing.value)
+    assert test_graph_roster.release_files(
+        files, host="mac", config=config, test_dir=folder, root=tmp_path,
+        tracked_paths={"tests/test_one.py"}, require_tracked=True) == ["tests/test_one.py"]
 
 
 def _group(patterns: list[str], hosts: tuple[str, ...] = ("mac",),
@@ -486,9 +491,12 @@ def test_a_missing_roster_table_refuses_the_release_roster(tmp_path):
             tracked_paths={"tests/test_one.py"}, require_tracked=True)
 
     assert select_release(config) == ["tests/test_one.py"]
-    (tmp_path / "pyproject.toml").write_text("[tool.test_graph]\nroots = []\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="no \\[tool.test_graph_roster\\] table"):
-        select_release(tmp_path / "pyproject.toml")
+    original = config.read_bytes()
+    config.write_text("[tool.test_graph]\nroots = []\n", encoding="utf-8")
+    with pytest.raises(ValueError) as missing_table:
+        select_release(config)
+    assert config.name in str(missing_table.value)
+    assert "[tool.test_graph_roster]" in str(missing_table.value)
     complete = {"system_independent": [], "release_only": [],
                 "tiers": [{"name": "unit", "patterns": ["test_*"]}]}
     for omitted in complete:
@@ -496,8 +504,11 @@ def test_a_missing_roster_table_refuses_the_release_roster(tmp_path):
                         if key != omitted)
         (tmp_path / "pyproject.toml").write_text(
             f"[tool.test_graph_roster]\n{table}", encoding="utf-8")
-        with pytest.raises(ValueError, match=omitted):
-            select_release(tmp_path / "pyproject.toml")
+        with pytest.raises(ValueError) as missing_key:
+            select_release(config)
+        assert omitted in str(missing_key.value)
+    config.write_bytes(original)
+    assert select_release(config) == ["tests/test_one.py"]
 
 
 def test_runner_refuses_missing_and_malformed_rosters_before_setup(project, launches):
@@ -584,21 +595,27 @@ def test_the_release_check_loads_the_roster_module_from_the_candidate(tmp_path, 
     committed = dict.fromkeys(_candidate_modules())
     prefix = release.__package__
     release.lock_report(ROOT, committed)
-    for name in ("roster", "select"):
-        module_name = f"{prefix}.{name}"
+    graph_package = prefix.rsplit(".", 1)[0]
+    for module_name, path in (
+        (f"{prefix}.roster", "dev/tools/_test_graph/core/roster.py"),
+        (f"{prefix}.select", "dev/tools/_test_graph/core/select.py"),
+        (f"{graph_package}.languages.python.runner", "dev/tools/_test_graph/languages/python/runner.py"),
+    ):
+        foreign = _stand_in(module_name, tmp_path)
+        assert path in committed and not Path(foreign.__file__).is_relative_to(ROOT)
         with monkeypatch.context() as changed:
-            changed.setitem(sys.modules, module_name, _stand_in(module_name, tmp_path))
-            with pytest.raises(ValueError, match="foreign module"):
+            changed.setitem(sys.modules, module_name, foreign)
+            with pytest.raises(ValueError) as refused:
                 release.lock_report(ROOT, committed)
-
-    runner_name = f"{prefix.rsplit('.', 1)[0]}.languages.python.runner"
-    with monkeypatch.context() as changed:
-        changed.setitem(sys.modules, runner_name, _stand_in(runner_name, tmp_path))
-        with pytest.raises(ValueError, match="foreign module"):
-            release.lock_report(ROOT, committed)
+        assert module_name in str(refused.value)
 
     planted_name = f"{prefix}.planted"
+    planted_path = "dev/tools/_test_graph/core/planted.py"
+    planted = types.ModuleType(planted_name)
+    planted.__file__ = str(ROOT / planted_path)
+    assert planted_path not in committed
     with monkeypatch.context() as changed:
-        changed.setitem(sys.modules, planted_name, _stand_in(planted_name, tmp_path))
-        with pytest.raises(ValueError, match="uncommitted module"):
+        changed.setitem(sys.modules, planted_name, planted)
+        with pytest.raises(ValueError) as refused:
             release.lock_report(ROOT, committed)
+    assert planted_name in str(refused.value)
