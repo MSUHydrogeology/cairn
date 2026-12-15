@@ -250,7 +250,7 @@ def test_forked_facade_with_dormant_engine_warns(tmp_path, capsys) -> None:
         target, {"files": [rec]}, upstream=verify_integrity.trusted_upstream(CAIRN_ROOT))
     assert finding["kind"] == "differs-from-upstream"
     assert "dev/tools/intent.py" in err and "dev/tools/_intent" in err
-    assert str(CAIRN_ROOT / "templates") in err
+    assert ascii(str(CAIRN_ROOT / "templates"))[1:-1] in err
     assert "UNCONFIRMED" not in err
     assert "fork_acknowledged" in err  # the verify-time opt-out is offered
 
@@ -1810,7 +1810,7 @@ def test_a_line_break_in_the_lockfile_cannot_forge_a_line_of_the_advisory(
     err = _text(proc.stderr)
     assert proc.returncode == 0
     assert "dev/tools/intent.py" in err and "dev/tools/_intent" in err
-    assert str(CAIRN_ROOT / "templates") in err
+    assert ascii(str(CAIRN_ROOT / "templates"))[1:-1] in err
     assert "UNCONFIRMED" not in err
     assert [line for line in err.splitlines()
             if line.startswith("verify_integrity: OK")] == []

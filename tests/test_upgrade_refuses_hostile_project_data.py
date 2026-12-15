@@ -726,7 +726,7 @@ def test_a_lockfile_that_is_a_link_is_refused_and_never_written(world, what):
         assert proc.returncode in ((1, 2) if what == "dangling" else (2,)), (
             f"{action}: exit {proc.returncode}\n{said[-600:]}")
         if proc.returncode == 2:
-            assert LOCK_REL in proc.stderr, action
+            assert LOCK_REL in proc.stderr.replace("\\\\", "/").replace("\\", "/"), action
     assert snapshot(world.outside) == outside_before, "something outside the project changed"
     assert lock_path.is_symlink(), "the link must be left as it was"
 

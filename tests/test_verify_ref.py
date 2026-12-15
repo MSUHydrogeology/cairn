@@ -931,8 +931,8 @@ def _run_mutant(lab: Lab, script: Path, *args: str, env_extra=None,
         env.update(env_extra)
     return subprocess.run(
         ["bash", str(script), *[str(a) for a in args]],
-        capture_output=True, text=True, env=env,
-        cwd=None if cwd is None else str(cwd),
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        env=env, cwd=None if cwd is None else str(cwd),
     )
 
 
