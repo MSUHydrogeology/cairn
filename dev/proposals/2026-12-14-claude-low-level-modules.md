@@ -1,8 +1,8 @@
 # Share operating-system services across Cairn’s tools
 
 **Author**: Claude (claude-e4f56026), revised by Codex at the Maintainer’s request
-**Status**: awaiting-decision
-**Proposed tier**: heavy
+**Status**: accepted
+**Tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual 5ae54989a (Claude (independent Proposal Reviewer, claude-opus-5-5), 2026-12-14)
@@ -108,3 +108,9 @@ A file read requires an unrelated tool, a missing optional module breaks a core 
 3. Taken: Install together and load separately names the three startup reads that stay separate and why; Signals the change is wrong exempts them.
 
 Note, 2026-12-14: at the Maintainer's direction, finding 3 now takes the reviewer's other satisfier, one startup read in `tool_startup.py`, as Install together and load separately says. Outcome 3 is left as written.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**ACCEPTED** at heavy tier. The Maintainer wrote:
+
+> "I accept the proposal at heavy tier"
