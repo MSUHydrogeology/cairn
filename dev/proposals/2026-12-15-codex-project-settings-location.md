@@ -1,8 +1,8 @@
 # Keep environment declarations and values in the worktree’s local record
 
 **Author**: Codex
-**Status**: awaiting-decision
-**Proposed tier**: heavy
+**Status**: accepted
+**Tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual 5b9eff300 (Codex, 2026-12-15)
@@ -67,3 +67,9 @@ An existing record stops working, a project inherits another’s settings, a che
 The Maintainer wrote, “paths are machine-specific” and “It should absolutely not be a tracked file, either”.
 
 The Maintainer added, “There should be AGENTS.md instructions for a fresh checkout, then, telling it to set up the local environment.”
+
+## Decision -- Maintainer -- 2026-12-15
+
+**ACCEPTED** at heavy tier, including the change to how fresh worktrees discover settings. The Maintainer wrote:
+
+> Accept at heavy tier for 0.12. Do not add more than one short sentence to AGENTS.md about this.
