@@ -25,7 +25,7 @@ I traced the fixtures and counted calls with parameter rows expanded at `fb8f562
 | 5. `tests/unit/test_upgrade_layout_and_modules.py` | 5:09 | 68 | 51 installations use the same work-intents configuration. |
 | 8. `tests/test_upgrade_refuses_hostile_project_data.py` | 1:23 | 1 | 158 project copies and 249 upgrade subprocesses. |
 
-These counts precede the [approved reductions](2026-12-14-astra-remaining-tool-tests.md). Apply its two merges apiece in files 4 and 5 once. Count the three installations they save separately. The [earlier split](../plans/archive/2026-12-12-install-upgrade-test-sets.md) already identifies cases that need only a few records.
+These counts precede the [approved reductions](../2026-12-14-astra-remaining-tool-tests.md). Apply its two merges apiece in files 4 and 5 once. Count the three installations they save separately. The [earlier split](../../plans/archive/2026-12-12-install-upgrade-test-sets.md) already identifies cases that need only a few records.
 
 ## Proposal
 

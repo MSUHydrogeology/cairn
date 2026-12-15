@@ -1,0 +1,57 @@
+# Plan: Reuse upgrade test projects and exercise profile recovery
+
+**Source proposal**: dev/proposals/archive/2026-12-14-codex-upgrade-test-setup.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-14
+**Reviews**: none yet
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Working agreements](../rules/working-agreements.md)
+
+## Build summary
+
+Prepare matching installations once per test worker and require eight profile checks to complete a real upgrade.
+
+## What exists
+
+At 6a06152c8 the edit checks copy a committed installation, retirement checks copy a clean project and adoption checks already share an empty module roster. The two profile tests change the lock and call apply without preparing a stage. A missing stage can stop apply before recovery, leaving the profile absent for the wrong reason.
+
+The proposal estimated 112 installation attempts on one Mac worker at fb8f562bf, assuming Git 2.45 or newer, working links and no retries. Commit 92f7b02c3 already combined two installer state cases and two layout cases. Credit the estimated three saved attempts to those merges once. The proposal's target of about 18 total remains an estimate.
+
+**Planned symbols.** All are private test helpers. Keep setup local unless two files need identical inputs.
+
+| Symbol | Job |
+|---|---|
+| `_copy_project` | Extract the edit suite's copy logic into `tests/_upgrade_fixture.py` to isolate writes and rebind copied Git administration for the destination. |
+| `_edited_seed` | Reuse `pristine_install` and the edit and stage operations once for cases with the same starting edit. |
+| `_state_seeds` | New worker fixture to call existing installer builders once per distinct configuration and history on demand. |
+| `_recorded_release` | Extract the shared real Git history from `TestVerbatimEqualToRecordedRelease` to avoid repeated template commits. |
+| `_work_intents_seed` | Reuse `_install` for the common module roster, separate from `empty_adoption_seed`. |
+| `_metadata_projects` | New worker fixture to retain one verified review area per field and discard any unchecked or changed copy. |
+| `_apply_profile_stage` | Reuse `_plant_stage` and the real upgrade command to require successful installation of the staged note. |
+
+## The work
+
+1. In `tests/_upgrade_fixture.py` copy into fresh temporary paths with links and modes preserved. Never hardlink writable files to the source. Keep logs, caches, host settings and edits local to each case. Rebind any copied Git administration before use.
+2. In `tests/test_upgrade_edit_check_runs_no_project_programs.py` share the committed installation, local edit and real stage across the six failure cases, twelve other variants and working control identified in the proposal. Prepare the stage before installing case-specific Git substitutes. Use the control to show the relocated stage updates its own copy and leaves the original untouched. If relocation changes behavior, stage each copy separately. Keep actual Git failures, timeouts, native force checks, linked worktrees and per-case Git version reset.
+3. In `tests/test_installer_state_checks.py` group solo, skills, old-helper, architecture and retirement projects by installation inputs and recorded state. Apply each local edit independently. Install fresh over existing files, for refused lock writes and for starter promotion. Share one committed template history with the relevant verbatim file and matching record. Keep the working tree change, stale base hash, independent lock variations and no-write checks. Track only the two required files for literal filename matching. Aim for about ten installations.
+4. In `tests/unit/test_upgrade_layout_and_modules.py` copy the work-intents project where inputs match. Keep empty, plain solo, scientific and explicit-module configurations separate. Use `_minimal_discovery_project` only where the board, inventory and lock suffice. Keep a real install over the pre-existing hardlink, first and repeat adoption, and all fourteen damaged baselines. Aim for about six installations.
+5. In `tests/test_upgrade_refuses_hostile_project_data.py` keep all six fields by eight names as independent command calls. Take the project out of the cache before changing it. Restore pristine metadata, apply one variation, snapshot the full project and check refusal, output and unchanged state. Return the project only after every check succeeds. Keep separate copies for successful writes, link changes and audited reads.
+6. In that file start each of the three line-break and five invalid-value cases without a profile. Write the changed lock before calling `_plant_stage` from `tests/test_upgrade_lockfile_path_containment.py` so the stage matches the lock. Require zero exit, the exact staged notes and continued profile absence. Retain traceback and injected-line checks. Pair one case with an otherwise identical clean lock and require a readable profile matching the original project name, preset and size. Keep the existing present-profile control.
+
+## Scope check
+
+Same as the accepted standard proposal. No doctrine surface changes. Keep every distinct input, public operation under test, assertion, native mark, tier, host and independent security trigger. Update fixture descriptions and Guards for the promises exercised. No further protected reductions or changes to shipped behavior.
+
+## Shown working
+
+Compare the four files against the post-merge baseline. Trace each input and assertion to its surviving case. In the selected checks demonstrate that omitting the stage breaks the repaired success assertion, the clean control creates the profile and a failed metadata case cannot contaminate the next one. Reject reuse that changes the refusal, depends on order or costs more than it saves.
+
+After committing implementation run graph coverage once and run the selector's set unchanged. Record installations, copies and command counts separately from elapsed times. Compare only successful file runs on the same host and interpreter. The proposal's failed Windows runs for edit checks and hostile data provide no timing baseline. No tests or graph runs during drafting.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
