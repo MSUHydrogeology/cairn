@@ -1,8 +1,8 @@
 # Let a guard name the files a test checks with a glob
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
-**Proposed tier**: standard, with one Security Review of the protected-test changes at plan stage
+**Status**: accepted
+**Tier**: standard, with one Security Review of the protected-test changes at plan stage
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual 60e0b3be5 (Codex GPT-6, 2026-12-15)
@@ -12,7 +12,7 @@
 
 Let every test language use path patterns such as `templates/**/*.md` to guard matching files as the project changes.
 
-Retire trailing-slash guards and replace the reason `folder` with `inventory`. The pattern says which files count. The reason says why the test needs them. Approve the corresponding selection changes and one plan-stage Security Review covering protected guards. Keep the graph’s existing rules for changes to each matched file.
+Retire trailing-slash guards and replace the reason `folder` with `inventory`. The pattern says which files count. The reason says why the test needs them. The Maintainer approved the corresponding selection changes and one plan-stage Security Review limited to protected guard changes. Keep the graph’s existing rules for changes to each matched file.
 
 ## Context
 
@@ -73,3 +73,11 @@ Preserved. No accepted scope has been removed.
 ## Review outcomes
 
 1. Taken. The proposal separates declaration limits from matching and adds a check for hidden paths. Nine of the 75 tracked Markdown templates at `5b7b1bfa2` sit below dot-prefixed directories. A matcher that skipped them would drop real inputs.
+
+## Decision -- Maintainer -- 2026-12-15
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer authorized one plan-stage Security Review limited to the protected guard changes.
+
+> "Accept at standard tier and authorize the focused review"
