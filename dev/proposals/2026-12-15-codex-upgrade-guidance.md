@@ -1,7 +1,7 @@
 # Make upgrades report the work left for the project
 
 **Author**: Codex
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
@@ -54,3 +54,15 @@ A warning conceals local edits, the abbreviated report loses a finding from the 
 
 1. Taken. Check both Git outcomes against the revised message and repeat the preview with the local edit.
 2. Taken. Include a separate caller search beyond the indexed paths and project slots the report reads.
+
+## Maintainer addition -- 2026-12-15
+
+> "Make sure as you're going through that you improve the instructions, don't just add"
+
+## Decision -- Maintainer -- 2026-12-15
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Yes, please fix every single item. I want a smooth upgrade. We won't use those worktrees, so go ahead and dispose of them. I will have a separate agent do their upgrades"
