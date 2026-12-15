@@ -43,3 +43,14 @@ Either scanner edit misses the test, the saved key remains unchanged, or an unre
 ## Scope delta
 
 Preserved.
+
+## Review -- Sol -- 2026-12-15
+
+**Tier**: usual
+
+The existing MATLAB reader test should become due again when the scanner changes how it reads Promises. I read the proposal at `b49267199`, the public reader path and assertions, and the recorded Sweep G probes. I ran no tests or probes.
+
+1. **Should this happen as framed?** The public test asserts which comments become Promises. Its current guard names `_parsed`, which calls `_scan` and handles refusals. Sweep G 3a records that the two scanner changes reached neither selection nor the saved result key with that guard alone.
+2. **How does it fit the project?** The testing rule calls for naming a function whose behavior an assertion depends on, including through a public entry point. Adding `_scan` preserves the refusal guard and the existing assertions. The protected-surface rule requires a Maintainer Decision for the selection change.
+3. **Best alternative.** A whole-file guard would also catch the scanner changes, at the cost of selecting this test for unrelated edits in the MATLAB reader module.
+4. **What would show it wrong.** Either recorded scanner change fails to select the test or leaves its key unchanged, or an edit to a function outside the existing guards selects this test through the new declaration. The proposed replay and unrelated-function control cover those cases.
