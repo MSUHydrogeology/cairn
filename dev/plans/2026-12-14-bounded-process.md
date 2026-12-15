@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14); plan security 220069e12 (Astra, 2026-12-14)
@@ -56,7 +56,13 @@ Same accepted process and inspection work. Startup, files, Git and installer hav
 
 On Mac with Cairn Python 3.13.13 I checked normal exit, timeout, overflow and a descendant ignoring termination. The first cleanup probe caught a transient denial during worker exit. Commit 27a1b31e3 waits within the original deadline and still requires confirmation. Code Map and interpreter checks worked. The seven runners share group or job management. The Code Map and Git controls exercise different operations and both remain.
 
-I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac upgrade checks exposed a sample publisher without the required shared readers. Commit 2a2334aa9 completes the sample and keeps the refusal. I will record the results for each host at closeout.
+## Implementation closeout -- Codex -- 2026-12-14
+
+Four Windows job implementations became one. At 8cd4ea4ca Git, Code Map, audit and the graph each created jobs. The link checker also declared unused job calls. Only jobs.py now creates a job under dev/tools. Audit and verify share the cleanup check. Commit f7b271f1c extended confirmation to pipe capture, checked six cleanup cases on Mac with Cairn Python 3.13.13 and documented the release commands.
+
+Across the eight test files in 1c3d91675, the baseline at 8cd4ea4ca had 403 test functions, the first implementation at ecdbbf420 had 411 and the revision at eb3dcea9b had 401. Expanding the parameter lists in those sources gives 605, 622 and 602 cases on Mac and Linux. Windows has one fewer at each revision because test_security_stack omits the Git listing case there. These counts include cases a host may skip. The revision removed 20 cases from the first implementation and finished three below baseline. The two source checks in the generated shim and the 0640 mode check survived the reduction.
+
+The [startup plan](2026-12-14-bounded-startup.md#shared-verification) records the graph results for all five plans.
 
 ## Plan costs
 

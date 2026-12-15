@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14)
@@ -57,7 +57,11 @@ Record duplicates removed and dependencies dropped. Check twin identity, lock ha
 
 On Mac with Cairn Python 3.13.13 I checked the size boundary, link refusal and restoration of mode 01640. A forced permission error kept the old bytes and left no temporary sibling. Graph hashing streamed a 2,100,000-byte file. One Windows implementation now serves two callers. ZIP, Archive and the graph no longer need unrelated packages for these reads. Both directory controls remain because they check different promises.
 
-I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac upgrade checks exposed a sample publisher without the required shared readers. Commit 2a2334aa9 completes the sample and keeps the refusal. I will record the results for each host at closeout.
+## Implementation closeout -- Codex -- 2026-12-14
+
+One Windows file binding replaced two. Three callers dropped a dependency for file access. Archive and ZIP no longer ask Git to check files, and the graph can stream a program without Session. Commit f7b271f1c recorded the graph contracts. At 00fc06f63 the Mac checks covered a missing ledger, a linked ledger, a ledger disappearing during use, same-byte replacement and a redirected prose source (Cairn Python 3.13.13).
+
+The [startup plan](2026-12-14-bounded-startup.md#shared-verification) records the graph results for all five plans.
 
 ## Plan costs
 

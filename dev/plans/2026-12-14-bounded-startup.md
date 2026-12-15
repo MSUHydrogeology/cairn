@@ -1,7 +1,7 @@
 # Plan: Load shared services from checked sources
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14)
@@ -50,7 +50,17 @@ Use the existing package loader, content scan, Git reader, release security, ins
 
 I checked disk and captured loads with Cairn Python 3.13.13 on Mac. A missing or changed supplied member failed despite a good disk copy. A file service worked without the process package. Session startup and the installer read the checked Git reader. Each launcher retains its first read of tool_startup.py. Audit must also read its own lock and launcher before trusting that helper. Release checks the candidate independently before binding its reader.
 
-I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac upgrade checks exposed a sample publisher without the required shared readers. Commit 2a2334aa9 completes the sample and keeps the refusal. I will record the results for each host at closeout.
+## Implementation closeout -- Codex -- 2026-12-14
+
+Session and the installer now use one checked reader after loading tool_startup.py (06fea5a74). The isolated Git worker receives captured sources. The installer and the isolated worker can load the file service without an installed Session. Commit beaa7c5a9 switched the callers and checked the shipped copies together. Commit f7b271f1c documented the direct-child loader and verified 239 files against the lock. The release check in tests/release/test_security_check.py plants an execution marker in a changed service and requires refusal with the marker absent.
+
+## Shared verification
+
+These results cover all five service plans. The first Mac upgrade run exposed an incomplete sample publisher. Commit 2a2334aa9 supplied the missing readers. The Windows run at 2b3f527bb reached fixture deadlines before the intended checks. Commit eb3dcea9b required the hang marker and adjusted the tests without changing deployed deadlines.
+
+The Mac graph ran 65 files and reused 43 green files (Python 3.13.13, 2,135 passed, 9 skipped, 12 warnings). At 00fc06f63 the Linux graph ran 16 files and reused 59 green files (Python 3.13.13, 723 passed, 5 skipped). The interrupted Windows run saved only four green files. For the final check I used all 92 paths from `test_graph.py select 1a296ac9a 953b9faec`. On Mac and Linux the graph ran five files per host with Cairn Python 3.13.13. Each host reported 477 passes and one skip. On Windows the graph ran 15 files with Cairn Python 3.13.17 and reported 714 passes and 11 skips. All 15 files went green. The host roster excluded 20 paths and the runner retained three standing file skips. The selector chose no release-only files.
+
+The comparison reported no missing Promises. I checked the two possible moves of `capture_windows_git` in the local and shipped readers. Its Promise moved intact to `worker.py`. The 50 newly unguarded entries are advisory. I verified all 14 startup, Git reader and shared service files against their shipped copies and lock hashes with Cairn Python 3.13.13 on Mac.
 
 ## Plan costs
 

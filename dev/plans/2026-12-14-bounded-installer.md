@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14)
@@ -51,7 +51,13 @@ Run the affected security leaf, scaffold loader, upgrade containment, layout, up
 
 On Mac with Cairn Python 3.13.13 I verified a fresh installation and a tagged v0.11.0 upgrade through plan, stage and apply at 3cb6c9274. All 13 new Git reader and service files matched their shipped bytes and hashes. Integrity matched 250 adopter records, excluding eight living files. The old reader awaits explicit retirement. The old-path advisory could not read slot markers in content_scan.py. Hook paths, redirected startup, staged-name substitution and failed permission changes passed disposable checks. The two staging callers share a writer and the second hooks lookup is gone.
 
-I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac upgrade checks exposed a sample publisher without the required shared readers. Commit 2a2334aa9 completes the sample and keeps the refusal. I will record the results for each host at closeout.
+## Implementation closeout -- Codex -- 2026-12-14
+
+The installer reads tool_startup.py independently from its own templates before it can use the shared services. Both staging callers now keep the original descriptor identity. Commit f7b271f1c checked replacement and lock publication and ecdbbf420 documented the four callers. Commit 36caba833 restored three current inventory digests and checked all 50 digests against the current table and eight local tags on Mac with Cairn Python 3.13.13.
+
+The [earlier upgrade sweep](../release/evidence/v0.11.1-sweeps-2026-12-13.md#not-changed) traced the old-path warning to quoted slot markers in the retired scanner. Removing the unchanged old Git reader remains an explicit adopter choice through `--remove-retired`.
+
+The [startup plan](2026-12-14-bounded-startup.md#shared-verification) records the graph results for all five plans.
 
 ## Plan costs
 

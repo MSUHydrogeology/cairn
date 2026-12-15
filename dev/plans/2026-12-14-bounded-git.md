@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14)
@@ -64,7 +64,11 @@ Same as the accepted proposal’s Git work. The companion plans handle ZIP name 
 
 On Mac with Cairn Python 3.13.13 I built and verified an annotated-tag ZIP, exercised the generated sweep and compiled the Windows relay. A changed process source gave status 3. The reader refused a writing hash operation before launch. Git now uses the same process and file operations as the other tools. Archive retains check-ignore because the reader does not accept that operation. Worker protocol checks on Mac do not establish native Windows behavior.
 
-I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac upgrade checks exposed a sample publisher without the required shared readers. Commit 2a2334aa9 completes the sample and keeps the refusal. I will record the results for each host at closeout.
+## Implementation closeout -- Codex -- 2026-12-14
+
+Two release callers now share read_release. The ZIP builder dropped its own Git settings and pipe handling, and the security checker uses the checked reader after verifying the candidate independently. The two Windows pipe loops now share one implementation. Commit f7b271f1c checked cancellation and normal reads on Mac with Cairn Python 3.13.13 and documented the seven public Git operations. The Git reader tests retain both the unsupported-command refusal before launch and the 64-digit object case.
+
+The [startup plan](2026-12-14-bounded-startup.md#shared-verification) records the graph results for all five plans.
 
 ## Plan costs
 
