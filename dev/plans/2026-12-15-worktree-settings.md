@@ -46,3 +46,19 @@ This implements the accepted change in discovery. No automatic import from the c
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex GPT-6 (Security Review) -- 2026-12-15
+
+Protect the read and the replacement of old values. I traced both graph exports and the installer exemption at `183698c97`. I probed the existing session command with disposable records and Python 3.13. I ran no permanent tests or upgrades.
+
+**Foundations**
+
+1. **What already exists?** Both proposed functions reuse `dev/tools/_session/environment.py:77-121`. The similar duplicate checks in handoff and skill copies are local to their readers.
+2. **Is the arc complete?** Include the native caller at `dev/tools/_test_graph/core/process.py:66-75`. Its separate reads could apply caller overrides from an obsolete declaration. Derive names and values from one record.
+3. **Is there a simpler set of changes?** Reuse the existing checked file reader and extend the planned disposable checks.
+
+**Findings**
+
+1. **Important. Keep the checked read.** The old declaration reader at `environment.py:97` detects changes during a read. A concurrent writer could swap a local file for a link between inspection and `read_text` at `dev/tools/_session/interpreter.py:285-300`. Use `read_regular_bytes` from `contained.py:304-327` for the parsed record. Apply the declaration limit to its section alone. A direct read settles this.
+2. **Important. Hide refused values.** I planted a credential-shaped string in a local text setting. The check reported it stale, but `environment set settings A '"new"' --replace` printed the old string twice (`environment.py:355-369`). When reconfirming leftover settings, redact unvalidated or refused old values and update the display promise. Check both output streams with a synthetic marker.
+3. **Important. Preserve malformed-input handling.** With 16,000 nested empty arrays, both command input and a local declarations section produced tracebacks. Catch `RecursionError` alongside `ValueError` at `dev/tools/session.py:351-352` and `interpreter.py:299-300`, as the old reader does at `environment.py:104`. Repeat the probe for a plain refusal without writing.
