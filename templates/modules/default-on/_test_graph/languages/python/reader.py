@@ -320,9 +320,37 @@ def _listed_roots(tree, roots):
     return found
 
 
+def _guard_list_entry(line, config):
+    """Return a valid entry and its path flag, or None."""
+    raw = line[2:].strip()
+    entry = raw.strip('`')
+    if not entry or raw not in (entry, f'`{entry}`'):
+        return None
+    if '*' in entry:
+        return (entry, True) if scan.guard_entry(entry) else None
+    if any(char in entry for char in '?[]{}\\'):
+        return None
+    if '/' in entry or '::' in entry or entry in config['rootFiles']:
+        path, separator, member = entry.partition('::')
+        if (all(part not in ('', '.', '..') for part in path.split('/'))
+                and not re.match(r'^[A-Za-z]:/', path)
+                and (not separator or facts.MEMBER_NAME.fullmatch(member))):
+            return entry, True
+    elif re.fullmatch(_GUARD_NAME, entry):
+        return entry, False
+    return None
+
+
 def _test_guards(tree, config, issues=None):
     """Return the symbol and file guards a test declares."""
-    section = scan.section_lines((ast.get_docstring(tree) or '').splitlines(), 'Guards', issues=issues)
+    repeated = [] if issues is not None else None
+    section = scan.section_lines((ast.get_docstring(tree) or '').splitlines(), 'Guards', issues=issues,
+                                 repeated=repeated)
+    if repeated:
+        for raw in repeated:
+            line = raw.strip()
+            if line.startswith(('* ', '+ ')) or line.startswith('- ') and _guard_list_entry(line, config) is None:
+                issues.add(line)
     if section is None:
         if issues is not None:
             issues.add('')
@@ -341,19 +369,9 @@ def _test_guards(tree, config, issues=None):
             if issues is not None and (not afterList or line.startswith(('* ', '+ '))):
                 issues.add(line)
             continue
-        raw = line[2:].strip()
-        entry = raw.strip('`')
-        if not entry or raw not in (entry, f'`{entry}`'):
-            if issues is not None:
-                issues.add(line)
-            continue
-        if '/' in entry or '::' in entry or entry in config['rootFiles']:
-            if scan.guard_entry(entry, allow_dot_parts=True):
-                files.add(entry)
-            elif issues is not None:
-                issues.add(line)
-        elif re.fullmatch(_GUARD_NAME, entry):
-            symbols.add(entry)
+        if parsed := _guard_list_entry(line, config):
+            entry, is_path = parsed
+            (files if is_path else symbols).add(entry)
         elif issues is not None:
             issues.add(line)
     return symbols, files

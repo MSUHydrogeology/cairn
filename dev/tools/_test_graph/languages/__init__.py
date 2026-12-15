@@ -229,7 +229,7 @@ _READER_CONFIG_KEYS = ('hash', 'testsPrefix', 'rootFiles', 'kinds', 'packagePref
 # the format of facts.json changes. A shared reader's change raises _source_analysis.FACTS_FORMAT
 # instead; facts.json records that number too. Nothing checks either raise; a forgotten one leaves
 # stale facts in use until each file's bytes change.
-FACTS_FORMAT = 9
+FACTS_FORMAT = 10
 FACTS_LIMIT = 32 * 1024 * 1024
 FACTS_MAX_ENTRIES = 20_000
 _TAG = '__t'

@@ -61,17 +61,16 @@ def header_lines(lines, marker, skip=None):
             return
 
 
-def file_path(value, *, allow_dot_parts=False):
+def file_path(value):
     """Check the spelling of a file path in a declaration.
 
     Promises:
     - Accept repository-relative paths of at most 240 characters with nonempty slash-separated parts.
-    - Reject traversal and, unless allowed, path parts that start or end with a dot. Open no files.
+    - Reject path parts that start or end with a dot. Open no files.
     """
     parts = value.split('/')
     return bool(value) and len(value) <= 240 and all(
-        _FILE_PATH_PART.fullmatch(part) and part not in ('.', '..')
-        and (allow_dot_parts or not part.startswith('.') and not part.endswith('.'))
+        _FILE_PATH_PART.fullmatch(part) and not part.startswith('.') and not part.endswith('.')
         for part in parts
     )
 
@@ -86,18 +85,16 @@ def _glob_path(value):
     )
 
 
-def guard_entry(value, *, allow_dot_parts=False):
+def guard_entry(value):
     """Check the spelling of a guard entry.
 
     Promises:
     - Accept a file path, a path glob rooted in a literal directory, or a file path and member name joined by ``::``.
-    - Honor the caller's dot-part allowance for literal paths.
     """
     path, separator, member = value.partition('::')
     if '*' in path:
         return not separator and _glob_path(path)
-    return file_path(path, allow_dot_parts=allow_dot_parts) and (
-        not separator or bool(facts.MEMBER_NAME.fullmatch(member)))
+    return file_path(path) and (not separator or bool(facts.MEMBER_NAME.fullmatch(member)))
 
 
 def _indent(line):
@@ -127,7 +124,7 @@ def _lists(comments):
     return [(name, text, entries) for name, _indent_at, text, entries in found]
 
 
-def section_lines(comments, name, *, issues=None):
+def section_lines(comments, name, *, issues=None, repeated=None):
     """Return the lines of one list in a block of comment or docstring text.
 
     Promises:
@@ -135,6 +132,7 @@ def section_lines(comments, name, *, issues=None):
       the block has none. Each line keeps its indent relative to the block.
     - Pass over a declaration with text after its colon, which no list starts.
     - When given an issue set, record inline and repeated declarations.
+    - When given a list for repeated entries, collect the lines of later lists in it.
     """
     result = None
     for section, text, entries in _lists(comments):
@@ -143,9 +141,11 @@ def section_lines(comments, name, *, issues=None):
         if DECLARATION.fullmatch(text)[2] or result is not None:
             if issues is not None:
                 issues.add(text)
+            if result is not None and repeated is not None:
+                repeated.extend(entries)
         else:
             result = entries
-            if issues is None:
+            if issues is None and repeated is None:
                 break
     return result
 
