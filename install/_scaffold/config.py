@@ -607,6 +607,10 @@ _TEST_GRAPH_SCANNER_RETIREMENT = (
 _RETIRED_INSTALLS: tuple[
     tuple[str, str, bool, tuple[tuple[str, str, str], ...], str | None], ...
 ] = (
+    # Development locks can name this file. No release shipped it, so no
+    # version qualifies for automatic deletion. A scoped finalize can
+    # record a retained copy or clear the record after the project removes it.
+    ('core/dev/environment_settings.json', 'dev/environment_settings.json', False, (), None),
     ('modules/team-gated/code_map.py', 'tools/code_map.py', True,
      (
          ('4a13615751ccf4e7f234b37a63bbf18abd497d51318dfc43dddbdcf1c9a0284e',
