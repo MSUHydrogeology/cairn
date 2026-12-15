@@ -89,7 +89,7 @@ def _resolve_project(git, target: Path, forge: str, release: Path) -> tuple[str,
             raise _LabelError("--target must be the checkout root")
         common = _git_path(git, target, ("rev-parse", "--path-format=absolute",
                                          "--git-common-dir"))
-        config, _, _ = git.paths.checked_bytes(str(common / "config"),
+        config, _, _ = git.files.checked_bytes(str(common / "config"),
                                                 git.ORIGIN_CONFIG_MAX_BYTES)
         result = git.read_origin_from_config(config, target=target, excluded_roots=(release,))
         if result.state != "completed":
