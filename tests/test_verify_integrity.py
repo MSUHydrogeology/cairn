@@ -1814,8 +1814,7 @@ def test_a_line_break_in_the_lockfile_cannot_forge_a_line_of_the_advisory(
     assert "UNCONFIRMED" not in err
     assert [line for line in err.splitlines()
             if line.startswith("verify_integrity: OK")] == []
-    assert not any(line.lstrip().startswith("Then record it")
-                   for line in err.splitlines())
+    assert forged.splitlines()[-1] not in {line.lstrip() for line in err.splitlines()}
     assert "9.9.9\\nverify_integrity: OK -- 47 recorded" in err
 
 

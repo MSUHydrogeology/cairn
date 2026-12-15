@@ -954,7 +954,7 @@ def test_mutation_dropping_the_tag_peel_breaks_the_resolver_refusal(
     the non-tag-object refusal stops firing."""
     mutant = _mutant(tmp_path, "tag-object-resolver")
     r = _run_mutant(lab, mutant, "--signers", lab.good_roster, lab.candidate, "lw")
-    assert "NON-TAG object" not in r.stderr, \
+    assert "git tag -s" not in r.stderr, \
         "the resolver refusal survived its own mutation — it is not the control under test"
 
 
@@ -1009,7 +1009,7 @@ def test_mutation_dropping_the_candidate_abspath_breaks_a_relative_path(
                     cwd=lab.candidate)
     assert r.returncode == REFUSED, \
         f"the mutant accepted anyway — absolutisation is not the control under test: {r.stdout}"
-    assert "could not fetch" in r.stderr, r.stderr
+    assert "refs/tags/v0.3.0" in r.stderr and "(.)" in r.stderr
 
 
 @pytest.mark.native("posix")
@@ -1306,18 +1306,21 @@ def test_documented_bootstrap_block_accepts_a_relative_candidate_path(
 
 
 def test_documented_bootstrap_block_leaves_a_url_candidate_alone(
-        lab: Lab, tmp_path: Path):
+        lab: Lab, tmp_path: Path, monkeypatch):
     """The other side of the same step: a URL must NOT be run through the
     local-path resolution, or the documented clone-URL form stops working.  The
     assertion is that the block reaches the *network*, not that it succeeds
     there — this node makes no network claim of its own."""
     block = _extract_bootstrap_block(PROVENANCE_MD.read_text())
+    trace = tmp_path / "bootstrap-git.log"
+    monkeypatch.setitem(lab.env, "GIT_TRACE", str(trace))
+    candidate = "https://example.invalid/cairn.git"
     r = _run_bootstrap_block(lab, block, tmp_path, tag="v0.3.0",
-                             candidate="https://example.invalid/cairn.git",
+                             candidate=candidate,
                              roster=lab.good_roster, name="url-candidate")
-    assert r.returncode != 0
-    assert "is not a directory" not in r.stderr, \
-        "a URL was mistaken for a local path"
+    assert r.returncode == 1 and not r.stdout
+    assert any("fetch" in line and candidate in line and "refs/tags/v0.3.0" in line
+               for line in trace.read_text(encoding="utf-8").splitlines())
 
 
 def test_documented_bootstrap_block_refuses_unset_inputs(lab: Lab, tmp_path: Path):

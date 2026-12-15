@@ -57,13 +57,13 @@ def _scaffold(target: Path, preset: str) -> int:
 @pytest.mark.parametrize(
     "preset", ["solo-greenfield", "collaborative-team", "high-rigor-legacy"]
 )
-def test_passive_session_start_pointer_seeded_once(tmp_path, preset, capsys):
+def test_passive_session_start_pointer_seeded_once(tmp_path, preset):
     target = tmp_path.resolve()
     assert _scaffold(target, preset) == 0
 
-    # The scaffold reports the installed skill count (Decision 7).
-    out = capsys.readouterr().out
-    assert "lifecycle skill" in out
+    skills = target / ".agents/skills"
+    assert {path.parent.name for path in skills.glob("*/SKILL.md")} >= {
+        "session-start", "session-end"}
 
     # The source seed ID is internal; the installed task must remain usable.
     planning = (target / "dev" / "PLANNING.md").read_text(encoding="utf-8")

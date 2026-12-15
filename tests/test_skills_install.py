@@ -330,4 +330,7 @@ def test_installed_cli_runs_read_only(scaffolded: Path):
         cwd=scaffolded, capture_output=True, text=True,
     )
     assert proc.returncode == 0, proc.stderr
-    assert "session-start gather complete" in proc.stdout
+    assert any(line.endswith("  init") for line in proc.stdout.splitlines())
+    status = subprocess.run(["git", "status", "--porcelain"], cwd=scaffolded,
+                            check=True, capture_output=True, text=True)
+    assert status.stdout == ""

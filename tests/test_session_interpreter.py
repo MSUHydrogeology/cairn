@@ -700,8 +700,9 @@ def test_session_start_prints_the_resolved_interpreter_only_in_encoded_form(tmp_
     monkeypatch.chdir(clone)
     assert lifecycle.main(["session-start"]) == 0
     out = capsys.readouterr().out
-    assert "(from local-env.json)" in out
     interpreter_line = next(line for line in out.splitlines() if "interpreter:" in line)
+    assert "local-env.json" in interpreter_line
+    assert lifecycle.encode_display_path(named) in interpreter_line
     _assert_inert(interpreter_line)
 
 

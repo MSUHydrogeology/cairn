@@ -301,10 +301,16 @@ def test_version_check_refuses_oversized_output(tmp_path):
     root = _source_repo(tmp_path)
     _commit(root)
     program = place_program(tmp_path / 'noisy', f'#!{sys.executable}\nprint("x" * 5000, end="")\n')
-    _write_binding(root, json.dumps({'interpreter': str(Path(sys.executable).resolve()),
+    config = _write_binding(root, json.dumps({'interpreter': str(Path(sys.executable).resolve()),
         'interpreters': {'python': {'path': str(program), 'version': '1'}}}))
+    before = config.read_bytes()
     checked = _run(root, 'environment', 'check', '--versions')
-    assert checked.returncode == 0 and 'output exceeded 4 KB' in checked.stdout
+    assert checked.returncode == 0
+    [version_row] = [line for line in checked.stdout.splitlines()
+                     if line.startswith('interpreters.python:')]
+    assert re.search(r'\b4 KB\b', version_row)
+    assert 'x' * 50 not in checked.stdout + checked.stderr
+    assert config.read_bytes() == before
 
 
 def test_set_host_preview_validation_replacement_and_wsl_preservation(tmp_path):

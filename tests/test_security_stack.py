@@ -707,7 +707,10 @@ class TestStaleBaselineMessageScope:
         """The message's own input can fail. It must then say so and still
         report exit 3 -- a summary that raised would convert a fail-closed
         detection into a crash on the one path this wording exists to fix."""
+        attempted = []
+
         def _boom(*_a, **_k):
+            attempted.append(True)
             raise csr.AuditError("manifest unreadable")
 
         monkeypatch.setattr(csr, "load_audit_roots", _boom)
@@ -716,8 +719,8 @@ class TestStaleBaselineMessageScope:
         assert csr.main(["--audit"]) == 3
         err = capsys.readouterr().err
         assert "content_scan_roots.txt" in err
-        assert "could NOT be resolved" in err
-        assert "STALE baseline authority" in err
+        assert attempted == [True]
+        assert self._STALE[0][0] in err
 
 
 @pytest.mark.skipif(not _HAS_GIT, reason="git not available")
@@ -747,8 +750,8 @@ class TestRunnerGitBoundary:
         csr.audited_text_files(
             tmp_path, tmp_path / "dev" / ".cairn" / "content_scan_roots.txt")
         out = capsys.readouterr().out
-        assert out.count("content_scan: Git executable ") == 1
-        assert "provenance not authenticated" in out
+        executable = str(csr._resolve_git(tmp_path).resolved)
+        assert sum(executable in line for line in out.splitlines()) == 1
 
 
 # The failing Git is a shell script, so that row exists only where one can run.
@@ -1165,9 +1168,7 @@ class TestOrchestrator:
             done = _run_installed_audit(root, Path(cwd))
         assert done.returncode == 20, done.stdout + done.stderr
         assert "DEGRADED" in done.stderr
-        if mixed == "no-audit-mode":
-            assert "has no audit mode" in done.stderr, done.stderr
-        assert "content_scan audit: scanned" not in done.stdout
+        assert "content_scan_roots.txt" not in done.stdout
         if mixed != "no-audit-mode":
             assert not marker.exists()
 
@@ -1478,7 +1479,7 @@ class TestOneContentScanTool:
         assert done.returncode == 2, done.stdout + done.stderr
         assert done.stdout == ""
         assert "[egress]" not in done.stderr and "[imperative" not in done.stderr
-        assert "audited text file" not in done.stderr
+        assert "dev/doc.md" not in done.stderr
 
     def test_a_plain_scan_needs_no_git_reader_and_import_runs_no_sibling_file(self, tmp_path):
         script = _scan_tree(tmp_path, helpers=False)

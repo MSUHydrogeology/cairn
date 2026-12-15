@@ -244,7 +244,9 @@ def _session_route_call(entry: Path, repo: Path, git: str, expected_history: str
     result = _session_route_command(entry, repo, git)
     assert result.returncode == 0, result.stderr
     assert expected_history in result.stdout
-    assert "clean working tree" in result.stdout.lower()
+    status = subprocess.run([git, "-C", str(repo), "status", "--porcelain"],
+                            check=True, capture_output=True, text=True)
+    assert status.stdout == ""
 
 
 def _session_route_exercise(tmp_path: Path, owner: str, route: str,

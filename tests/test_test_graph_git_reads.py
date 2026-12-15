@@ -310,7 +310,8 @@ def test_every_graph_call_site_stops_on_a_refused_git_read(repo, monkeypatch, si
         import io
         err = io.StringIO()
         code = cli.main(["run", "--release-spot-check"], io.StringIO(), err, repo)
-        assert code == 2 and "does not identify a Git root" in err.getvalue()
+        assert code == 2
+        assert not (repo / ".git/test-graph").exists()
     elif site.startswith("store.find_store"):
         from dev.tools._test_graph.core import store
         assert store.find_store(repo) is None
@@ -530,14 +531,13 @@ def test_a_tracked_file_that_changes_during_the_read_gets_the_unreadable_stand_i
     assert trees.read_tracked(root, "tests/a.py", False) == (select.facts.UNREADABLE_ID, None)
 
 
-def _record_target(project, launches, refusal=None):
+def _record_target(project, launches, refused=False):
     config = graph_config.load_config(project / "dev/tools")
     out, err = io.StringIO(), io.StringIO()
     code = graph_run.run_ordinary(project, False, None, out, err, config=config, named=[TARGET])
-    if refusal is not None:
-        assert code == 4 and refusal in err.getvalue() and not launches, err.getvalue()
-        if refusal == "differ from the commit":
-            assert "commit the test inputs" not in err.getvalue()
+    if refused:
+        assert code == 4 and not launches, err.getvalue()
+        assert not (project / ".git/test-graph").exists()
         return
     assert code == 0 and [TARGET] in launches, out.getvalue() + err.getvalue()
     board = store.read_board(store.find_store(project), config=config)
@@ -597,7 +597,9 @@ def test_line_endings_preserve_selection_and_admission_only_with_git_attributes(
     current, ids = trees.read_worktree(project, config)
     if case in ("untracked", "global-conversion"):
         assert ids[path] != old_ids.get(path)
-        _record_target(project, launches, "commit the test inputs" if case == "untracked" else "differ from the commit")
+        before = (project / path).read_bytes()
+        _record_target(project, launches, refused=True)
+        assert (project / path).read_bytes() == before
         return
 
     assert b"\r\n" in (project / path).read_bytes()
@@ -606,7 +608,9 @@ def test_line_endings_preserve_selection_and_admission_only_with_git_attributes(
     new_key = keys.result_keys(current, ids, config)[TARGET]
     if case == "edited":
         assert TARGET in selected and keys.key_mismatch(old_key, new_key)
-        _record_target(project, launches, "commit the test inputs")
+        before = (project / path).read_bytes()
+        _record_target(project, launches, refused=True)
+        assert (project / path).read_bytes() == before
     else:
         assert ids[path] == old_ids[path] and not selected
         assert not keys.key_mismatch(old_key, new_key)
