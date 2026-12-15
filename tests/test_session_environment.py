@@ -150,7 +150,6 @@ def _write_binding_path(root):
     return Path(_git(root, 'rev-parse', '--absolute-git-dir')) / 'cairn' / 'local-env.json'
 
 
-
 def test_a_project_declares_settings_and_records_values_for_its_tests(tmp_path, capsys):
     root = _plain_repo(tmp_path, 'repo')
     cfg = _write_binding(root, json.dumps({'interpreter': '/existing/python'}))
@@ -191,7 +190,8 @@ def test_a_project_declares_settings_and_records_values_for_its_tests(tmp_path, 
                  '{"CAIRN_X": {"kind": "path", "description": "x"}}', '{"A": {"kind": "list", "description": "x"}}',
                  '{"A": {"kind": "text", "description": "x"}, "A": {"kind": "text", "description": "y"}}'):
         cfg.write_text('{"interpreter": "/existing/python", "declarations": ' + text + '}')
-        with pytest.raises(lifecycle.LifecycleError) as refusal:
+        expected = 'not readable JSON' if text == 'not json' or text.count('\"A\"') > 1 else 'Invalid environment declarations'
+        with pytest.raises(lifecycle.LifecycleError, match=expected) as refusal:
             lifecycle.project_setting_variables(root)
         assert '\n' not in str(refusal.value)
 

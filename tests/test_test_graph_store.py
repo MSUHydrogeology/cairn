@@ -1315,7 +1315,7 @@ def test_the_release_environment_drops_launch_controls_and_applies_only_settled_
     from tests.test_session_interpreter import _plain_repo, _write_binding
     root = _plain_repo(tmp_path, "malformed")
     _write_binding(root, '{"interpreter": "/existing/python", "declarations": []}')
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Invalid environment declarations"):
         python_runner.execution_environment(root, config={})
 
 

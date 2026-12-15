@@ -152,16 +152,18 @@ def test_a_native_child_gets_declared_settings_as_prefixed_names_only(tmp_path, 
     assert env["CAIRN_SETTING_NODE_OPTIONS"] == "--require=/tmp/planted.js" and env["CAIRN_SETTING_DATA"] == "recorded"
     assert "NODE_OPTIONS" not in env and "CAIRN_SETTING_UNSET" not in env and env["TMPDIR"] == "/tmp/scratch"
     assert not any(key.startswith("CAIRN_SETTING_") for key in process.child_env())
+    monkeypatch.setenv("CAIRN_SETTING_UNSET", "caller-unset")
     monkeypatch.setenv("CAIRN_SETTING_DATA", "caller")
     monkeypatch.setenv("CAIRN_SETTING_UNDECLARED", "caller")
     env = process.child_env(root=tmp_path, drop=["cairn_setting_node_options"])
     assert env["CAIRN_SETTING_DATA"] == "caller" and "CAIRN_SETTING_NODE_OPTIONS" not in env
+    assert env["CAIRN_SETTING_UNSET"] == "caller-unset"
     assert "CAIRN_SETTING_UNDECLARED" not in env
     from tests.test_session_interpreter import _plain_repo, _write_binding
     root = _plain_repo(tmp_path, "malformed")
     _write_binding(root, '{"interpreter": "/existing/python", "declarations": []}')
     monkeypatch.setattr(kernel, "project_setting_variables", original_reader)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Invalid environment declarations"):
         process.child_env(root=root)
 
 
