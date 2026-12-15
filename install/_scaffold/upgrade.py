@@ -1933,6 +1933,9 @@ def _print_upgrade_report(
     if span:
         print(f"  {span}")
     transition = structural.get("security_transition", {})
+    if transition.get("cutover"):
+        print("  Review old security offers under Onboarding in dev/PLANNING.md "
+              "with the Maintainer. Some modules now share one security toolset.")
     if transition.get("add_content") or transition.get("removed_content"):
         print("  Basic content scanning is required, including after a former removal request.")
     if transition.get("disagreement"):
@@ -1978,6 +1981,12 @@ def _print_upgrade_report(
     if directory_blocked:
         print("\n  The directory collision blocks the entire apply. Preserve its "
               "contents, resolve the path, then run --stage again.")
+    if any(dst.startswith("dev/tools/") or dst.endswith(".py")
+           for dst in by_kind.get("verbatim-locally-modified", ())):
+        print("\n  [warn] Apply keeps locally modified tools. A retained "
+              "package file can break an upgraded tool even when integrity passes. "
+              "Compare each with the selected Cairn source, carry forward needed "
+              "edits and test the affected commands after apply. See install/UPGRADE.md.")
     # ``detail`` can carry text from a project file or a template (a slot
     # name, a git error), so it prints as ``ascii()`` escapes: a name holding an
     # ESC byte or a right-to-left override must not reach the terminal as such.
@@ -5360,6 +5369,12 @@ def _apply_upgrade(
     added_note = f" (+{len(added_dsts)} new core-like)" if added_dsts else ""
     print(f"Applied {len(staged_meta)} file(s){added_note}; advanced "
           f"{_LOCKFILE_REL} + the base cache to {new_lock['cairn_commit']}.")
+    print("Before editing, run `python install/verify_integrity.py --target <repo>`. "
+          "Stop on failure. Then review `upgrade --plan --full-list`. Compare any retained code "
+          "with the selected Cairn source and test the affected commands.")
+    if security_transition.get("cutover"):
+        print("Review obsolete security offers under Onboarding in "
+              "dev/PLANNING.md with the Maintainer.")
     if board_titles:
         print("Present each new Onboarding item in `dev/PLANNING.md` to the Maintainer now.")
         for title in board_titles:
@@ -6261,7 +6276,15 @@ def _old_path_names(
             if path.name in _LABEL_CUTOVER_FORGES and source_rows is None:
                 detail = f"retired; replaced by `{replacement}` from the Cairn release"
             elif executable in installed:
-                detail = f"retired; replaced by {replacement}"
+                # A path match cannot tell us which mode the caller uses.
+                if path.name == "content_scan_runner.py":
+                    detail = (f"retired. For a self-audit without arguments use `{replacement}`. "
+                              "For dispatcher calls use `dev/tools/security.py content --dispatcher`")
+                elif path.name == "content_scan.py":
+                    detail = (f"retired. Use `{replacement}` with the same files, "
+                              f"`{replacement} --audit` alone or `{replacement} --dispatcher` alone")
+                else:
+                    detail = f"retired; replaced by {replacement}"
         retired.append((old, None, detail))
     for old, new, detail in retired + moves:
         path = Path(old)
@@ -6330,6 +6353,7 @@ def _old_path_lines(
             return [*token_notes, failed]
         checked = set()
         hits = []
+        markdown_hits = []
         skipped = []
         limit_reached = False
         for entry in answer[1].split(b"\0"):
@@ -6420,8 +6444,13 @@ def _old_path_lines(
                     else:
                         matches.add(labels[match[match.lastgroup]])
             if matches:
-                hits.append(f"    {shown}: {', '.join(sorted(matches))}")
+                row = f"    {shown}: {', '.join(sorted(matches))}"
+                if mode != b"100755" and path.suffix.casefold() in (".md", ".markdown"):
+                    markdown_hits.append(row)
+                else:
+                    hits.append(row)
 
+        hits.extend(markdown_hits)
         lines = token_notes
         clipped = False
         for title, rows in (("Files that may still name moved or retired Cairn paths", hits),
@@ -6466,8 +6495,9 @@ def _rules_md_lines(target: Path) -> list[str]:
     return ["Cairn no longer reads RULES.md. Before committing this upgrade, move any "
             "run rules to OPERATOR.md under Project run rules, rules for every turn "
             "to the project-conventions slot in AGENTS.md, and index entries to "
-            "dev/rules/README.md. Then delete RULES.md. Use `upgrade --remove-retired` "
-            "to remove an unchanged starter copy. See 'If your project still has "
+            "dev/rules/README.md. Then delete RULES.md. For an unchanged starter copy, "
+            "check the full list and resolve callers outside the scan "
+            "before using `--remove-retired`. See 'If your project still has "
             "RULES.md' in install/UPGRADE.md."]
 
 
@@ -6664,6 +6694,12 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
       until the adopter resolves the collision.
     - lists tracked files that may name moved or retired Cairn paths on
       `--plan` and after `--apply`, without changing the upgrade result.
+      Shows likely callers before Markdown, distinguishes content scan modes
+      when the selected source ships the replacement and asks for a full
+      preview and a separate caller check before removal.
+    - warns on ordinary plan and stage about retained tool files, including
+      package members. Prompts for checks after apply and review of old
+      Onboarding offers when security modules change over.
     - names each Onboarding item added by `--apply` and asks the agent to
       present it to the Maintainer.
     - names a leftover root RULES.md on `--plan`, `--stage` and `--apply`, and
@@ -7087,8 +7123,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
             print(line)
         for line in _architecture_review_move_lines(target, lock):
             print(line)
-        for line in _rules_md_lines(target):
-            print(line)
+        rules_lines = _rules_md_lines(target)
         source_rows = None
         if staged_ref is not None:
             # A branch or tag may have moved since stage. Only an object ID
@@ -7097,6 +7132,8 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
             if isinstance(staged_ref, str) and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", staged_ref):
                 source_rows = _old_path_source_rows(cairn_root, staged_ref)
         for line in _old_path_lines(target, new_lock, source_rows=source_rows):
+            print(line)
+        for line in rules_lines:
             print(line)
         return 0
 
@@ -7204,11 +7241,6 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     print("\n  When reviewing this plan, check for obsolete incident records as described in "
           "install/UPGRADE.md under 'Project-owned incident records'. If eligible records exist, "
           "list their paths and ask which are obsolete and should be removed.")
-    if any(fp.kind in ("retired-untouched", "retired-gone") for fp in plans):
-        print("\n  To remove the untouched copies above and clear the records of "
-              "the ones already deleted, run:\n"
-              "    python install/scaffold.py upgrade --target <repo> "
-              "--remove-retired")
     n_adopt = _count_adoptable_collisions(plans)
     if n_adopt:
         print(f"\n  {n_adopt} occupied-destination collision(s) can be KEPT as "
@@ -7225,9 +7257,18 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
         print(line)
     for line in _architecture_review_move_lines(target, lock):
         print(line)
-    for line in _rules_md_lines(target):
-        print(line)
+    rules_lines = _rules_md_lines(target)
     source_rows = _old_path_source_rows(cairn_root, args.to) if args.to is not None else None
     for line in _old_path_lines(target, lock, full_list=args.full_list, source_rows=source_rows):
         print(line)
+    for line in rules_lines:
+        print(line)
+    if any(fp.kind in ("retired-untouched", "retired-gone") for fp in plans):
+        preview = "this full preview" if args.full_list else "`upgrade --plan --full-list`"
+        print(f"\n  Before removal, read {preview}. Check skipped "
+              "files, retained code outside slots, hooks and untracked automation "
+              "separately. Once all callers have moved, remove untouched copies "
+              "and clear records of deleted files with\n"
+              "    python install/scaffold.py upgrade --target <repo> "
+              "--remove-retired")
     return 0
