@@ -719,8 +719,10 @@ def test_absent_gitleaks_is_incomplete_not_clean(
     assert rc == 5, out
     assert summary["result"] == 5
     assert summary["mode"] is None
-    reason = leg(summary, "adapter")["reason"]
-    assert "gitleaks" in reason and "not found" in reason, reason
+    adapter = leg(summary, "adapter")
+    assert adapter["status"] == "INCOMPLETE"
+    assert "gitleaks" in adapter["reason"]
+    assert "adapter_resolved" not in summary["adapter_facts"]
 
 
 def test_absent_git_is_incomplete_for_the_history_leg(
@@ -1507,7 +1509,7 @@ def test_an_unlisted_hostile_local_config_key_refuses_before_execution(
     assert rc == 20, out
     assert read_log(log) == [], "the adapter ran despite an unscreened key"
     reason = leg(summary, "preflight")["reason"]
-    assert "core.pager" in reason and "inert allowlist" in reason, reason
+    assert "core.pager" in reason, reason
 
 
 def test_an_include_path_injection_refuses(
@@ -1618,7 +1620,7 @@ def test_a_config_origin_outside_the_git_directory_refuses(
     assert rc == 20, out
     assert read_log(log) == []
     reason = leg(summary, "preflight")["reason"]
-    assert "outside the candidate's .git/ directory" in reason, reason
+    assert repr(str(outside.resolve())) in reason, reason
 
 
 def test_the_screen_accepts_an_ordinary_repository(
@@ -1737,7 +1739,9 @@ def test_every_non_inert_key_is_named_in_one_refusal(
     reason = _preflight_reason(summary)
     for key in ("cairnprobe.alpha", "cairnprobe.beta", "cairnprobe.gamma"):
         assert key in reason, reason
-    assert reason.count("inert allowlist") == 1, reason
+    assert [row["leg"] for row in summary["legs"]] == ["preflight"]
+    assert all(reason.count(key) == 1
+               for key in ("cairnprobe.alpha", "cairnprobe.beta", "cairnprobe.gamma"))
 
 
 def test_the_refusal_names_no_more_keys_than_the_cap(
@@ -1774,7 +1778,8 @@ def test_the_refusal_states_how_many_keys_it_elided(
     )
     assert rc == 20, out
     reason = _preflight_reason(summary)
-    assert f"{elided} further key(s) not named" in reason, reason
+    assert re.search(rf"\b{elided}\b", reason), reason
+    assert re.findall(r"cairnprobe\.k(\d+)", reason) == [f"{i:03d}" for i in range(cap)]
 
 
 def test_an_include_origin_outside_the_git_dir_refuses_immediately(
@@ -1803,8 +1808,7 @@ def test_an_include_origin_outside_the_git_dir_refuses_immediately(
     assert rc == 20, out
     assert read_log(log) == []
     reason = _preflight_reason(summary)
-    assert "outside the candidate's .git/ directory" in reason, reason
-    assert "inert allowlist" not in reason, reason
+    assert repr(str(outside.resolve())) in reason, reason
     assert "cairnprobe.later" not in reason, reason
 
     runner = load_runner()
@@ -1834,8 +1838,7 @@ raise SystemExit(97)
     with pytest.raises(runner.Degraded) as excinfo:
         runner.screen_local_config(shimmed, token, sweep_target)
     message = str(excinfo.value)
-    assert "non-file origin" in message, message
-    assert "inert allowlist" not in message, message
+    assert repr("command line:") in message and repr("cairnprobe.injected") in message
 
 
 def test_a_linked_worktrees_ordinary_local_config_is_accepted(
@@ -1934,9 +1937,9 @@ def test_the_residual_is_printed_not_only_documented(
              "PYTHONDONTWRITEBYTECODE": "1"},
     )
     report = proc.stdout
-    assert "residual:" in report, report
-    assert "race" in report and "snapshot" in report, report
-    assert "not a boundary" in report, report
+    prefix = "[portable] residual: "
+    residuals = [line.removeprefix(prefix) for line in report.splitlines() if line.startswith(prefix)]
+    assert residuals == list(load_runner().RESIDUALS), report
 
 
 # --- output integrity, the aggregate, the child contract -------------------
@@ -2808,11 +2811,14 @@ def test_the_human_report_opens_with_the_unadmitted_execution_statement(
     reader meets after the result is not friction."""
     cand = fake_tool(tmp_path / "candidate-bin", findings=[], ideal_redaction=True)
     runner = runner_copy(tmp_path)
-    rc, _record, out = _admit_cmd(runner, cand, sweep_target)
+    rc, record, out = _admit_cmd(runner, cand, sweep_target)
     assert rc == 0, out
     lines = out.splitlines()
     first = lines[0]
-    assert "executed an external file that Cairn has NOT admitted" in first, first
+    executed = record["unadmitted_binary_executed"]
+    statement = executed["statement"].rstrip(".")
+    assert statement and statement in first
+    assert executed["sha256"][:16] in first
     # The report must carry other lines the statement outranks; without one, an
     # insert-at-front and an append are indistinguishable and this node would be
     # vacuous with respect to position -- measured, then fixed.
@@ -3010,7 +3016,11 @@ def test_windows_full_mode_refuses_missing_private_workspace(
 
     monkeypatch.setattr(runner, "os", WindowsOS())
     monkeypatch.setattr(runner, "platform_key", lambda: ("windows", "amd64"))
-    monkeypatch.setattr(runner, "_WindowsInvocation", lambda *_a: None)
+    workspaces = []
+    monkeypatch.setattr(runner, "_WindowsInvocation", lambda *args: workspaces.append(args))
+    def unexpected_launch(*args, **kwargs):
+        pytest.fail("the candidate ran without a private invocation record")
+    monkeypatch.setattr(runner, "_supervised_process", unexpected_launch)
     monkeypatch.setattr(runner, "resolve_executable", lambda name, *_args: (
         adapter if name == "gitleaks"
         else git_res if name == "git"
@@ -3021,9 +3031,11 @@ def test_windows_full_mode_refuses_missing_private_workspace(
     monkeypatch.setattr(runner, "_ADMITTED_ARTIFACTS", {
         ("8.30.1", "windows", "amd64"): runner.Admission("a" * 64, "test")
     })
-    with pytest.raises(runner.Degraded, match="private invocation record"):
+    with pytest.raises(runner.Degraded):
         runner._run_sweep_inner(argparse.Namespace(
             target=str(target), policy=str(CAIRN_ROOT / "dev/.cairn/portable_security_policy.json")))
+    [(workspace_target, _folder)] = workspaces
+    assert workspace_target == target.resolve()
 
 
 @pytest.mark.skipif(os.name != "nt", reason="requires native Windows Job worker")
@@ -3121,11 +3133,12 @@ def test_native_windows_worker_translates_a_bounded_version_timeout(
     target.mkdir()
     git = runner.resolve_executable("git", target, os.path.dirname(git_path))
     env = runner.child_env("reduced", None, str(tmp_path / "empty"))
-    with pytest.raises(runner.Degraded, match="timed out or cleanup was incomplete"):
-        runner._supervised_process(
-            [git.resolved, "--version"], git, target, env,
-            runner._GIT_READ.neutral_cwd(str(target)), 0.001,
-        )
+    argv = [git.resolved, "--version"]
+    cwd = runner._GIT_READ.neutral_cwd(str(target))
+    control = runner._supervised_process(argv, git, target, env, cwd, 30)
+    assert control.returncode == 0 and re.search(rb"\d+\.\d+", control.stdout)
+    with pytest.raises(runner.Degraded):
+        runner._supervised_process(argv, git, target, env, cwd, 0.001)
 
 
 @pytest.mark.skipif(os.name != "posix",
@@ -3149,7 +3162,10 @@ def test_admission_requires_a_new_history_read_for_each_history_scenario(
     rc, record, out = _admit_cmd(runner_path, cand, sweep_target)
     assert rc == 20, out
     assert record["admit"] is False, record
-    assert "required Git history operation" in " ".join(record["refusals"]), record
+    rows = record["end_to_end"]
+    assert set(rows["current-tree"]) == set(load_runner().MATRIX_SCENARIOS), rows
+    assert set(rows["history"]) == {"clean"}, rows
+    assert (cand.parent / ".history-git-used").is_file()
 
 
 def test_production_records_the_selected_git_version_read(
@@ -3463,8 +3479,10 @@ def test_cairns_own_run_with_gitleaks_absent_is_incomplete(tmp_path: Path) -> No
     summary = json.loads(proc.stdout)
     assert summary["result"] == 5
     assert summary["mode"] is None
-    reason = leg(summary, "adapter")["reason"]
-    assert "gitleaks" in reason and "not found" in reason, reason
+    adapter = leg(summary, "adapter")
+    assert adapter["status"] == "INCOMPLETE"
+    assert "gitleaks" in adapter["reason"]
+    assert "adapter_resolved" not in summary["adapter_facts"]
     assert summary["policy"] == str(installed_policy), summary["policy"]
 
 

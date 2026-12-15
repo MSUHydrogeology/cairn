@@ -230,7 +230,11 @@ def test_report_refuses_a_negated_prose_root_in_base_manifest(tmp_path: Path) ->
     _git(repo, "add", "dev/.cairn/prose_roots.txt"); _git(repo, "commit", "-m", "invalid prose roots")
     result = _run(repo, "diff", "HEAD", "HEAD")
     assert result.returncode == 2
-    assert "negated prose root is invalid" in result.stderr
+    assert result.stdout == ""
+    manifest.write_text("# prose-roots v1\nAGENTS.md\n", encoding="utf-8")
+    _git(repo, "add", "dev/.cairn/prose_roots.txt")
+    _git(repo, "commit", "-m", "restore the ordinary root")
+    assert _run(repo, "diff", "HEAD", "HEAD").returncode == 0
 
 
 @pytest.mark.parametrize("manifest", [
@@ -252,7 +256,8 @@ def test_report_refuses_a_missing_base_prose_roots_list(tmp_path: Path) -> None:
     _git(repo, "add", "-u", "dev/.cairn/prose_roots.txt"); _git(repo, "commit", "-m", "remove roots list")
     result = _run(repo, "diff", "HEAD", "HEAD")
     assert result.returncode == 2
-    assert "missing or linked base manifest: dev/.cairn/prose_roots.txt" in result.stderr
+    assert "dev/.cairn/prose_roots.txt" in result.stderr
+    assert result.stdout == ""
 
 
 @pytest.mark.parametrize("old_place", ["dev/tools", "scripts"])
@@ -272,7 +277,7 @@ def test_report_reads_a_tree_from_before_the_manifests_moved(tmp_path: Path, old
     result = _run(repo, "diff", before_move, "HEAD")
     assert result.returncode == 0, result.stderr
     assert "CHANGED AGENTS.md" in result.stdout
-    assert f"NOTICE first: {old_place}/prose_roots.txt changed" in result.stdout
+    assert result.stdout.splitlines()[0].startswith(f"NOTICE first: {old_place}/prose_roots.txt")
 
 
 def test_report_uses_explicit_default_branch_and_refuses_missing_metadata(tmp_path: Path) -> None:
@@ -286,7 +291,8 @@ def test_report_uses_explicit_default_branch_and_refuses_missing_metadata(tmp_pa
 
     missing = _run(repo, "diff")
     assert missing.returncode == 2
-    assert "default branch metadata unavailable" in missing.stderr
+    assert "--default-branch" in missing.stderr
+    assert missing.stdout == ""
 
 
 def test_report_refuses_an_ambiguous_merge_base(tmp_path: Path) -> None:
@@ -308,7 +314,9 @@ def test_report_refuses_an_ambiguous_merge_base(tmp_path: Path) -> None:
     _git(repo, "checkout", "left-merge")
     result = _run(repo, "diff", "--default-branch", "right-merge")
     assert result.returncode == 2
-    assert "merge base is unavailable or ambiguous" in result.stderr
+    assert set(_git(repo, "merge-base", "--all", "left-merge", "right-merge").splitlines()) == {
+        left_commit, right_commit}
+    assert result.stdout == ""
 
 
 def test_report_escapes_hidden_characters_in_repository_paths(tmp_path: Path) -> None:
@@ -374,7 +382,13 @@ def test_report_enforces_aggregate_read_cap(tmp_path: Path) -> None:
     script.write_text(source.replace("_TOTAL_CAP = 128 * 1024 * 1024", "_TOTAL_CAP = 24"), encoding="utf-8")
     result = _run(repo, "diff", base, "HEAD")
     assert result.returncode == 2
-    assert "aggregate blob cap exceeded" in result.stderr
+    assert result.stdout == ""
+    combined_size = sum((rules / path).stat().st_size * 2 for path in ("a.md", "b.md"))
+    script.write_text(source.replace("_TOTAL_CAP = 128 * 1024 * 1024",
+                                     f"_TOTAL_CAP = {combined_size}"), encoding="utf-8")
+    within = _run(repo, "diff", base, "HEAD")
+    assert within.returncode == 0, within.stderr
+    assert all(f"CHANGED rules/{path}" in within.stdout for path in ("a.md", "b.md"))
 
 
 def test_report_marks_raw_evidence_missing_when_output_cap_is_reached(tmp_path: Path) -> None:
@@ -419,10 +433,12 @@ def test_report_shows_bounded_raw_evidence_for_yaml_svg_and_python_gaps(tmp_path
 
     result = _run(repo, "diff", base, "HEAD")
     assert result.returncode == 0, result.stderr
-    assert "NOT COMPARED rules.yml: unsupported suffix '.yml'; structured prose extraction unavailable" in result.stdout
+    assert any(line.startswith("NOT COMPARED rules.yml:") and "'.yml'" in line
+               for line in result.stdout.splitlines())
     assert 'RAW ADDED rules.yml [before lines 3, after lines 3]' in result.stdout
     assert 'after="  forbidden: true\\u202e\\n"' in result.stdout
-    assert "NOT COMPARED asset.svg: unsupported suffix '.svg'; structured prose extraction unavailable" in result.stdout
+    assert any(line.startswith("NOT COMPARED asset.svg:") and "'.svg'" in line
+               for line in result.stdout.splitlines())
     assert 'RAW REMOVED asset.svg [before lines 1, after lines 1]' in result.stdout
     assert 'before="Old rule" ; after=""' in result.stdout
     assert 'RAW CHANGED checks.py [before lines 1-2, after lines 1-2]' in result.stdout
@@ -553,7 +569,8 @@ def test_exact_replacer_uses_raw_report_for_unsupported_target(tmp_path: Path) -
     result = _run(repo, "replace", "rules.yml", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 0, (result.stdout, result.stderr)
     assert target.read_text(encoding="utf-8") == "guard: allowed\n"
-    assert "NOT COMPARED rules.yml: unsupported suffix '.yml'; structured prose extraction unavailable" in result.stdout
+    assert any(line.startswith("NOT COMPARED rules.yml:") and "'.yml'" in line
+               for line in result.stdout.splitlines())
     assert 'RAW CHANGED rules.yml' in result.stdout
     assert 'before="forbidden" ; after="allowed"' in result.stdout
 
@@ -928,16 +945,30 @@ def test_replacer_enforces_cumulative_matching_work_limit(tmp_path: Path) -> Non
     pairs = [{"old": f"marker-{index:02d}", "new": f"review-{index:02d}"}
              for index in range(9)]
     markers = "".join(item["old"] for item in pairs).encode("ascii")
-    target.write_bytes(b"x" * (8 * 1024 * 1024 - len(markers)) + markers)
+    target.write_bytes(b"x" * (1024 - len(markers)) + markers)
     before = target.read_bytes()
     batch = tmp_path / "batch.json"
     batch.write_text(json.dumps(pairs), encoding="utf-8")
-
+    # Equal-length replacements keep the work per pair constant. Lower the
+    # cap in the fixture's tool copy so both sides can run on every host.
+    work = sum(2 * (len(before) + len(item["old"])) for item in pairs)
+    script = repo / "dev/tools/_prose/replace.py"
+    source = script.read_text(encoding="utf-8")
+    original_cap = "_WORK_CAP = 128 * 1024 * 1024"
+    assert source.count(original_cap) == 1
+    script.write_text(source.replace(original_cap, f"_WORK_CAP = {work - 1}"), encoding="utf-8")
     result = _run(repo, "replace", "AGENTS.md", "--batch", str(batch))
     assert result.returncode == 2
-    assert "matching work limit exceeded" in result.stdout
     assert target.read_bytes() == before
     assert list(repo.glob(".cairn-write-*")) == []
+
+    script.write_text(source.replace(original_cap, f"_WORK_CAP = {work}"), encoding="utf-8")
+    within = _run(repo, "replace", "AGENTS.md", "--batch", str(batch))
+    assert within.returncode == 0, (within.stdout, within.stderr)
+    expected = before
+    for item in pairs:
+        expected = expected.replace(item["old"].encode(), item["new"].encode())
+    assert target.read_bytes() == expected
 
 
 def test_replacer_refuses_a_target_changed_before_atomic_replace(tmp_path: Path) -> None:

@@ -253,7 +253,7 @@ def test_nonrepository_and_nested_targets_install_without_binding(tmp_path):
 
 
 @pytest.mark.parametrize("session_path", [SESSION_PATH, SHIPPED_SESSION_PATH], ids=["source", "shipped"])
-def test_invalid_git_directory_refuses_handoff_before_subtool(tmp_path, monkeypatch, capsys, session_path):
+def test_invalid_git_directory_refuses_handoff_before_subtool(tmp_path, monkeypatch, session_path):
     root = tmp_path / "project"
     root.mkdir()
     (root / ".git").mkdir()
@@ -265,8 +265,9 @@ def test_invalid_git_directory_refuses_handoff_before_subtool(tmp_path, monkeypa
     monkeypatch.setattr(session, "_surface_intents", lambda *args: launched.append(True))
 
     assert session.main(["session-end", "--prepare-handoff", "--dry-run"]) == 1
-    assert "git could not resolve the worktree root" in capsys.readouterr().err
     assert not launched
+    assert list((root / ".git").iterdir()) == []
+    assert not (root / "dev").exists()
 
 
 def test_discovery_ignores_hostile_git_environment(tmp_path, monkeypatch):

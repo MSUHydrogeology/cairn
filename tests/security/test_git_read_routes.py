@@ -482,16 +482,18 @@ def test_intent_commands_refuse_a_git_inside_the_repository(
 
     for command in ("install-hook", "install-precommit"):
         refused = run(command, hostile=True)
-        assert refused.returncode == 1 and "not inside a git working tree" in refused.stderr
+        assert refused.returncode == 1, refused.stdout + refused.stderr
     assert not (hooks / "post-commit").exists() and not (hooks / "pre-commit").exists()
     staged = run("_precommit_check", hostile=True)
-    assert staged.returncode == 0 and "staged path discovery is unavailable" in staged.stderr
+    assert staged.returncode == 0, staged.stdout + staged.stderr
     claimed = run("claim", "--files", "dev/keep.md",
                   "--action", "exercise auto-release Git discovery", hostile=False)
     assert claimed.returncode == 0, claimed.stdout + claimed.stderr
+    log = repo / "dev/intents.jsonl"
+    before_release = log.read_bytes()
     released = run("_auto_release", hostile=True)
     assert released.returncode == 0
-    assert "committed path discovery is unavailable" in released.stderr
+    assert log.read_bytes() == before_release
     lab.assert_no_program_ran()
 
     for command in ("install-hook", "install-precommit"):
@@ -500,7 +502,9 @@ def test_intent_commands_refuse_a_git_inside_the_repository(
     assert (hooks / "post-commit").is_file() and (hooks / "pre-commit").is_file()
     for command in ("_precommit_check", "_auto_release"):
         done = run(command, hostile=False)
-        assert done.returncode == 0 and "unavailable" not in done.stderr, done.stderr
+        assert done.returncode == 0, done.stderr
+    assert staged.stderr != run("_precommit_check", hostile=False).stderr
+    assert log.read_bytes() != before_release
     lab.assert_no_program_ran()
 
 
@@ -650,7 +654,7 @@ def test_hook_installers_refuse_a_hook_file_that_is_a_symbolic_link(
         for extra in ([], ["--uninstall"]):
             refused = lab.run([*tool, command, *extra], repo, extra_env=env)
             assert refused.returncode == 4, refused.stdout + refused.stderr
-            assert "symbolic link" in refused.stderr and "Traceback" not in refused.stderr
+            assert hook in refused.stderr and "Traceback" not in refused.stderr
             assert outside.read_bytes() == before, "a write went through the link"
             assert (hooks / hook).is_symlink()
         # A link whose target is missing must not be created through either.
@@ -732,7 +736,8 @@ def test_install_never_runs_a_program_from_the_cairn_source(tmp_path: Path) -> N
     safe_target.mkdir()
     safe = _scaffold(lab, _install_args(lab, safe_target, source))
     assert safe.returncode == 0, safe.stdout + safe.stderr
-    assert "its source tree has uncommitted changes" in safe.stdout + safe.stderr
+    assert (source / "data.dat").read_text(encoding="utf-8").strip() != lab.git(
+        source, "show", "HEAD:data.dat")
     assert head.startswith(_locked_commit(safe_target))
     lab.assert_no_program_ran()
 
@@ -786,13 +791,16 @@ def test_upgrade_plan_never_runs_a_program_from_the_cairn_source(tmp_path: Path)
 
     safe = _scaffold(lab, plan)
     assert safe.returncode == 0, safe.stdout + safe.stderr
-    assert "recorded revision matches the selected source revision" in safe.stdout + safe.stderr
+    head = lab.git(source, "rev-parse", "HEAD")
+    assert head.startswith(_locked_commit(project))
+    explicit = _scaffold(lab, [*plan, "--to", "HEAD"])
+    assert explicit.returncode == 0, explicit.stdout + explicit.stderr
     lab.assert_no_program_ran()
 
     refused = _scaffold(lab, plan, hostile_bin=hostile_bin)
     assert refused.returncode == 0, refused.stdout + refused.stderr
-    assert "behind-by-N check unavailable" in refused.stdout + refused.stderr
-    assert "recorded revision matches" not in refused.stdout + refused.stderr
+    assert refused.stdout != safe.stdout
+    assert head.startswith(_locked_commit(project))
     lab.assert_no_program_ran(source)
 
     to_ref = _scaffold(lab, [*plan, "--to", "HEAD"], hostile_bin=hostile_bin)
