@@ -1,11 +1,11 @@
 # Reuse installed projects and make eight upgrade checks reach profile recovery
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: proposal usual c9585fbd5 (Codex, 2026-12-14)
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/working-agreements.md
 
 ## Decision summary
