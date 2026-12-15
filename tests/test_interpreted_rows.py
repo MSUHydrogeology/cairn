@@ -10,6 +10,7 @@ Guards:
 - dev.tools._test_graph.languages.interpreted.validate_report
 - dev/tools/_test_graph/languages/javascript/runner.py::_child
 - dev/tools/_test_graph/languages/julia/runner.py::_child
+- dev.tools._test_graph.languages.launch.folder
 - dev.tools._test_graph.languages.launch.validate_report
 - dev/tools/_test_graph/languages/matlab/runner.py::project_inputs
 - dev/tools/_test_graph/languages/python/runner.py::start_pytest

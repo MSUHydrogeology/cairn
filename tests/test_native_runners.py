@@ -5,6 +5,7 @@ Guards:
 - dev.tools._test_graph.languages.launch.check_pins
 - dev.tools._test_graph.core.process.file_sha256
 - dev.tools._test_graph.languages.launch.host_folder
+- dev.tools._test_graph.languages.launch.join
 - dev.tools._test_graph.languages.launch.parse_lines
 - dev.tools._test_graph.languages.launch.read_locked
 - dev.tools._test_graph.languages.launch.read_places

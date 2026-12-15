@@ -9,6 +9,7 @@ Guards:
 - dev.tools._test_graph.languages.build.read_report
 - dev.tools._test_graph.languages.build.tracked_sources
 - dev.tools._test_graph.languages.launch.source_hashes
+- dev.tools._test_graph.languages.launch.tool_file
 - dev.tools._test_graph.core.paths.code_reader
 - dev.tools._test_graph.languages.build.Build.compile_java
 - dev.tools._test_graph.languages.build.identity
