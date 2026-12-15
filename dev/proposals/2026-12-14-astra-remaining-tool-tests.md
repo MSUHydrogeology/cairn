@@ -192,3 +192,24 @@ Keep the original if a merge loses an input, route, refusal, negative control, s
 **ACCEPTED.** The Maintainer's words, verbatim:
 
 > "Accept 28 and authorize one Security Review for 107"
+
+## Review -- Codex (GPT-6) -- 2026-12-14
+
+**Tier**: Security Review
+
+Sharing setup can preserve the protected checks. Two session rows and the encrypted connection row need corrections.
+
+**Foundations**
+
+1. **Should this happen as framed?** Share identical observations. Keep distinct inputs when they expose different failures.
+2. **How does it fit the project?** The security roster in `tests/security_manifest.py` names files. The proposed moves stay within each file.
+3. **Best alternative.** Keep separate calls in a shared case where one result cannot prove both claims.
+4. **What would show it wrong?** A silent skip or incorrect response body could pass.
+
+**Findings**
+
+1. Preserve the missing-tool warning. `tests/test_session_launcher.py:208` requires `intent.py` in standard error. Checking only success and no error permits silence when the agent cannot see active claims. At line 180 capture both streams once and require that warning alongside the proposal list and exit zero. The installed command issues it at `templates/skills/_lib/_session/handoff.py:322`.
+2. Correct the fallback comparison. `tests/test_session_launcher.py:116` starts with two commits. Line 164 adds a third with a misleading marker. Preserve the original five-commit request and assertions before adding that commit if retaining both history inputs.
+3. Keep both TLS response bodies. At `tests/test_security_net.py:1119` and `tests/test_security_net.py:1375` the servers return `secure` and `live-tls`. A client could contact the right peer yet always return the first body. Reuse the trusted certificate for both requests and check each body against its own server, or retain the separate case.
+
+**Coverage.** At `8179d06ae` I compared the 66 source and destination pairs covering 107 cases in 26 files, including host marks. I matched 38 scanner inputs and seven YAML rejection examples by parsing source. I found no independent reference requiring a removed function name in the release, safety or shipped files I searched. The saved macOS results predate these edits. I ran no tests or graph commands.
