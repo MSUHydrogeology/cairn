@@ -85,6 +85,7 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 34 | Review Architecture across workflows. | Due now. Use the shared reader results to assess how the two tools work independently. Set the next trigger. | [Assessment](measurement/architecture_review.md) |
 | 34 | ~~Split `git_read.py` into the `_git_read/` package that every caller loads from checked bytes.~~ | Done. Graph green for this plan's files on Mac, Linux and Windows at `b4dcf6643`. | [Plan](plans/archive/2026-12-14-split-git-read.md) · [Proposal](proposals/archive/2026-12-14-claude-split-git-read.md) |
 | 34 | ~~Fix the linked-worktree upgrade test and run equivalent upgrade edit checks on Windows.~~ | Done on Mac, Linux and Windows. | [Test](../tests/test_upgrade_edit_check_runs_no_project_programs.py) · [Plan closeout](plans/archive/2026-12-14-split-git-read.md) |
+| 34 | Share file access, process management and inspection across tools. | Active. Review startup, files, process and Git, then migrate the installer last. | [Proposal](proposals/archive/2026-12-14-claude-low-level-modules.md) · [Startup](plans/2026-12-14-bounded-startup.md) |
 | 35 | Renumber this release from v0.11.1 to v0.12 and the following release from v0.12 to v0.13. | Keep this row last. Wait until development is complete, before the release cut. | Maintainer, 2026-12-14 |
 
 ## v0.12
