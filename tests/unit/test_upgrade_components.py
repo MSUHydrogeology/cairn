@@ -1667,13 +1667,15 @@ def test_stock_module_filled_slot_is_reported_without_attribution(
     slot, end, _ = after_start.partition("<!-- cairn:end security-verification -->")
     assert start and end and "dev/tools/security.py verify local" in slot
 
-    _put_publisher_inventory(publisher)
+    # An unchanged file appears in the report but needs no staged write.
     capsys.readouterr()
-    assert _upgrade_project(prelock_project, "--stage") == 0
+    assert _upgrade_project(prelock_project, "--plan") == 0
     out = capsys.readouterr().out
-    metadata = json.loads((target / _STAGE_DIRECTORY / _STAGE_METADATA).read_bytes())
-    assert metadata["kinds"]["AGENTS.md"] == "clean-locally-modified"
-    assert any("AGENTS.md" in line and "locally-modified" not in line for line in out.splitlines())
+    labels = upgrade_module._KIND_DISPLAY_LABEL
+    difference = labels["clean-locally-modified"]
+    assert difference != labels["clean"]
+    assert any(line.lstrip().startswith(difference) and "AGENTS.md" in line
+               for line in out.splitlines()), out
 
 
 def test_finalize_preserves_verbatim_fork_detection(
