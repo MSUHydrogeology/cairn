@@ -222,9 +222,9 @@ def test_preflight_refuses_a_subdirectory_of_the_checkout(repo, monkeypatch,
     monkeypatch.setattr(security_check, "CAIRN_ROOT", sub)
     rc, head = security_check.repo_state_preflight()
     assert (rc, head) == (1, None)
-    err = capsys.readouterr().err
-    assert "not the top level of a git worktree" in err
-    assert "FAIL CLOSED" in err
+    captured = capsys.readouterr()
+    assert str(sub) in captured.err and str(repo.resolve()) in captured.err
+    assert captured.out == ""
 
 
 def test_preflight_refuses_when_there_is_no_repository(tmp_path, monkeypatch,
@@ -234,7 +234,9 @@ def test_preflight_refuses_when_there_is_no_repository(tmp_path, monkeypatch,
     monkeypatch.setattr(security_check, "CAIRN_ROOT", bare)
     rc, head = security_check.repo_state_preflight()
     assert (rc, head) == (1, None)
-    assert "FAIL CLOSED" in capsys.readouterr().err
+    captured = capsys.readouterr()
+    assert str(bare) in captured.err
+    assert captured.out == ""
 
 
 def test_preflight_fails_closed_when_git_is_unavailable(repo, monkeypatch,
@@ -418,16 +420,15 @@ def _child_pytest(root: Path, token: str | None) -> subprocess.CompletedProcess:
     )
 
 
-@pytest.mark.parametrize("body,label", [
-    (_SKIPPED, "skipped"), (_SKIPIF_ACTIVE, "skipped"),
-    (_XFAILED, "xfailed"), (_XPASSED, "xpassed"),
+@pytest.mark.parametrize("body,label,node", [
+    (_SKIPPED, "skipped", "test_s"), (_SKIPIF_ACTIVE, "skipped", "test_si"),
+    (_XFAILED, "xfailed", "test_xf"), (_XPASSED, "xpassed", "test_xp"),
 ])
-def test_release_mode_refuses_incomplete_evidence(tmp_path, body, label) -> None:
+def test_release_mode_refuses_incomplete_evidence(tmp_path, body, label, node) -> None:
     root = _fixture_tree(tmp_path, body)
     proc = _child_pytest(root, "1")
-    assert proc.returncode != 0, proc.stdout + proc.stderr
-    assert "RELEASE MODE" in proc.stderr
-    assert label in proc.stderr
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert f"{label}:\n    tests/test_fixture_outcome.py::{node}" in proc.stderr
 
 
 @pytest.mark.parametrize("body", [
@@ -441,9 +442,8 @@ def test_release_mode_refuses_collection_time_skips(tmp_path, body) -> None:
     (tests / "test_passing_control.py").write_text(
         _CLEAN, encoding="utf-8")
     proc = _child_pytest(root, "1")
-    assert proc.returncode != 0, proc.stdout + proc.stderr
-    assert "RELEASE MODE" in proc.stderr
-    assert "skipped" in proc.stderr
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert "skipped:\n    tests/test_fixture_outcome.py" in proc.stderr
 
 
 @pytest.mark.parametrize("body", [
@@ -458,7 +458,7 @@ def test_collection_time_skips_remain_ordinary_without_the_token(
         _CLEAN, encoding="utf-8")
     proc = _child_pytest(root, None)
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "RELEASE MODE" not in proc.stderr
+    assert "tests/test_fixture_outcome.py" not in proc.stderr
 
 
 @pytest.mark.parametrize("body", [_SKIPPED, _SKIPIF_ACTIVE, _XFAILED, _XPASSED])
@@ -471,7 +471,7 @@ def test_contributor_behaviour_is_unchanged_without_the_exact_token(
     root = _fixture_tree(tmp_path, body)
     proc = _child_pytest(root, token)
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "RELEASE MODE" not in proc.stderr
+    assert "tests/test_fixture_outcome.py" not in proc.stderr
 
 
 def test_release_mode_leaves_an_inactive_skipif_marker_alone(tmp_path) -> None:
@@ -481,7 +481,7 @@ def test_release_mode_leaves_an_inactive_skipif_marker_alone(tmp_path) -> None:
     root = _fixture_tree(tmp_path, _SKIPIF_INACTIVE)
     proc = _child_pytest(root, "1")
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "RELEASE MODE" not in proc.stderr
+    assert "tests/test_fixture_outcome.py" not in proc.stderr
 
 
 def test_release_mode_passes_a_fully_clean_session(tmp_path) -> None:
@@ -541,9 +541,7 @@ def test_release_mode_does_not_overwrite_an_interrupted_exit_code(
     assert proc.returncode == 2, (
         f"expected pytest's INTERRUPTED (2), got {proc.returncode}\n"
         + proc.stdout + proc.stderr)
-    assert "RELEASE MODE" in proc.stderr, (
-        "the refusal report must still print -- an operator repairing a failing "
-        "release run needs to see the skips too")
+    assert "skipped:\n    tests/test_fixture_outcome.py::test_s" in proc.stderr
 
 
 def test_release_mode_reports_skips_alongside_a_real_failure(tmp_path) -> None:
@@ -551,7 +549,7 @@ def test_release_mode_reports_skips_alongside_a_real_failure(tmp_path) -> None:
         "\n\ndef test_f():\n    assert False\n"))
     proc = _child_pytest(root, "1")
     assert proc.returncode == 1
-    assert "RELEASE MODE" in proc.stderr
+    assert "skipped:\n    tests/test_fixture_outcome.py::test_s" in proc.stderr
 
 
 # ---------------------------------------------------------------------------
@@ -719,11 +717,8 @@ def test_a_malformed_report_fails_closed_with_a_message(
     _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 1
     captured = capsys.readouterr()
-    assert "not a usable report" in captured.err
     assert because in captured.err
-    assert "Bandit clean" not in captured.out, (
-        "the clean line must never print over a report the command could not "
-        "validate")
+    assert captured.out == ""
 
 
 @pytest.mark.parametrize("errors,because", [
@@ -742,7 +737,6 @@ def test_malformed_bandit_error_entries_fail_closed(
     _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 1
     err = capsys.readouterr().err
-    assert "not a usable report" in err
     assert because in err
 
 

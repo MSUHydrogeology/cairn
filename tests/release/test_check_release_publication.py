@@ -240,17 +240,21 @@ def test_release_api_refuses_oversized_reply_and_transport_failure(
     _install_api(monkeypatch, body=b"x" * (checker._MAX_RELEASE_BYTES + 1))
     with pytest.raises(checker.CheckError, match="exceeded 1 MiB"):
         checker._fetch_release(OWNER, REPOSITORY, TAG)
-    _install_api(monkeypatch, error=urllib.error.URLError("offline"))
-    with pytest.raises(checker.CheckError, match="read failed"):
+    offline = urllib.error.URLError("offline")
+    _install_api(monkeypatch, error=offline)
+    with pytest.raises(checker.CheckError) as failure:
         checker._fetch_release(OWNER, REPOSITORY, TAG)
+    assert failure.value.__cause__ is offline
 
 
 # Declared exception (internal hook): Hook: checker._fetch_release called directly with urllib build_opener stubbed to raise TimeoutError; a real timeout is not reproducible in test time.
 def test_release_api_timeout_fails_closed(
         monkeypatch: pytest.MonkeyPatch) -> None:
-    opener = _install_api(monkeypatch, error=TimeoutError("timed out"))
-    with pytest.raises(checker.CheckError, match="read failed"):
+    timeout = TimeoutError("timed out")
+    opener = _install_api(monkeypatch, error=timeout)
+    with pytest.raises(checker.CheckError) as failure:
         checker._fetch_release(OWNER, REPOSITORY, TAG)
+    assert failure.value.__cause__ is timeout
     assert opener.calls[0][1] == 30
 
 
@@ -305,9 +309,13 @@ def test_git_timeout_is_bounded_and_fails_closed(
         raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
 
     monkeypatch.setattr(checker, "_run_program", timed_out)
-    with pytest.raises(checker.CheckError, match="Git command timed out after 30"):
+    with pytest.raises(checker.CheckError) as failure:
         checker._run_git(Path("/host/git"), ["check-ref-format", "refs/tags/x"],
                          cwd=tmp_path, env=checker._git_child_env(tmp_path.parent))
+    cause = failure.value.__cause__
+    assert type(cause) is subprocess.TimeoutExpired
+    assert cause.timeout == 30
+    assert cause.cmd[1:] == ["check-ref-format", "refs/tags/x"]
 
 
 @pytest.mark.parametrize("annotated", [True, False],
@@ -490,8 +498,9 @@ def test_release_zip_uses_exact_tagged_members_and_checks_uploaded_asset(
     local_name = local_offset + 30 + len(prefix)  # The fixed ZIP local header is 30 bytes.
     raw = path.read_bytes()
     altered.write_bytes(raw[:local_name] + b"d0cs" + raw[local_name + 4:])
-    with pytest.raises(build_release_zip.CheckError, match="local record disagrees"):
+    with pytest.raises(build_release_zip.CheckError) as failure:
         build_release_zip.verified_digest(repo, TAG, commit, altered)
+    assert local_directory.filename in str(failure.value)
 
     members = [(prefix + name, content) for name, content in tagged.items()]
     bad_archives = (members[1:], members + [(prefix + "extra.txt", b"extra")], members + members[:1],

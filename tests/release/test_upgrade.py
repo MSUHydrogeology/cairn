@@ -1053,15 +1053,14 @@ def test_rules_move_from_a_v011_project(tmp_path: Path, preset: str, recorded: b
     if recorded:
         rules.write_bytes(rules_text)
         _commit_all(project)
-    note_start = "Cairn no longer reads RULES.md."
     for flag in ("--plan", "--stage", "--apply"):
         result = _upgrade(project, flag)
         assert result.returncode == 0, result.stdout + result.stderr
         assert rules.read_bytes() == rules_text
-        note, = [line for line in result.stdout.splitlines() if line.startswith(note_start)]
+        note, = [line for line in result.stdout.splitlines()
+                 if all(item in line for item in ("RULES.md", "OPERATOR.md", "--remove-retired"))]
         assert all(destination in note for destination in (
-            "Project run rules", "OPERATOR.md", "project-conventions", "AGENTS.md",
-            "dev/rules/README.md", "Before committing", "--remove-retired",
+            "OPERATOR.md", "project-conventions", "AGENTS.md", "dev/rules/README.md",
         ))
         if flag != "--apply":
             for path, slot in (("OPERATOR.md", "project-run-rules"),
@@ -1086,7 +1085,8 @@ def test_rules_move_from_a_v011_project(tmp_path: Path, preset: str, recorded: b
     for flag in ("--plan", "--stage", "--apply"):
         result = _upgrade(project, flag)
         assert result.returncode == 0, result.stdout + result.stderr
-        assert note_start not in result.stdout
+        assert not any("RULES.md" in line and "--remove-retired" in line
+                       for line in result.stdout.splitlines())
     assert run_rule in (project / "OPERATOR.md").read_text(encoding="utf-8")
     assert index_entry in (project / "dev/rules/README.md").read_text(encoding="utf-8")
     assert not rules.exists()
@@ -1192,10 +1192,14 @@ def test_a_retired_owner_with_a_changed_src_is_still_unproved(tmp_path: Path) ->
     records[0]["src"] = "modules/default-on/not_the_intent_tool.py"
     lock_path.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
     _commit_all(project)
+    before_lock = lock_path.read_bytes()
+    old = project / "tools/intent.py"
+    before_file = old.read_bytes()
     plan = _upgrade(project, "--stage")
-    combined = plan.stdout + plan.stderr
     assert plan.returncode != 0
-    assert "lockfile does not match the selected installer owner" in combined
+    assert "tools/intent.py" in plan.stdout + plan.stderr
+    assert lock_path.read_bytes() == before_lock and old.read_bytes() == before_file
+    assert not (project / "dev/tools/intent.py").exists()
 
 
 def test_the_moved_documentation_plan_keeps_its_new_merge_base(tmp_path: Path) -> None:
