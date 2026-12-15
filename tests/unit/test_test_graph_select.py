@@ -1431,6 +1431,8 @@ def test_each_cached_reader_call_gives_what_the_reader_gives_cold_remembered_and
         assert {name: cached() for name, (cached, _) in calls.items()} == expected  # remembered
     saved = languages.FactCache.from_data(json.loads(cache.to_bytes()), python_version=languages.interpreter_version())
     assert len(saved.entries) == len(calls)
+    assert not languages.FactCache.from_data({**json.loads(cache.to_bytes()), "readers": -1},
+                                             python_version=languages.interpreter_version()).entries
     with languages.reuse_source_analysis():
         languages.attach_fact_cache(saved)
         assert {name: cached() for name, (cached, _) in calls.items()} == expected  # read back from disk
