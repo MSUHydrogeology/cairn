@@ -296,13 +296,17 @@ def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
 
 
 def stage_identity(provider=None, kind=None, raw=None, parent=None):
-    """Return ``(fingerprint, provider, kind, unidentified)`` for a stage.
+    """Identify the run declaring a step.
 
-    This is the one place that decides the run kind. ``provider`` and ``kind``
-    are ``None`` on the legacy fingerprint path, which names no provider.
-    ``unidentified`` is ``None`` unless a step from a harness with both session
-    and agent runs was recorded as the session without positively identifying
-    the caller; then it is the reason.
+    Promises:
+    - Use explicit IDs or the environment to return (fingerprint, provider, kind, unidentified).
+      Bind a delegated agent to its parent session. Never return the raw IDs.
+    - Read agent logs only with Meter consent. Give a reason in ``unidentified`` when the session
+      stands in for an unidentified caller, otherwise return None there.
+    - For a bare run ID without a unique single-kind provider, return its legacy fingerprint
+      and None for the other fields.
+    - Raise ValueError for missing, invalid or ambiguous identities, a mismatched run kind
+      or a missing or misplaced parent session.
     """
     # vendor-ok: process environment names for the existing Meter adapters
     variables = {

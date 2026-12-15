@@ -156,21 +156,13 @@ def _format_conflict_warning(
 
 
 def split_file_tokens(files: Sequence[str]) -> List[str]:
-    """Flatten comma-separated ``--files`` / ``--conflicts-with`` tokens
-    into individual paths.
+    """Read paths from ``--files`` or ``--conflicts-with``.
 
-    Both CLI options use ``nargs='+'`` (space-separated), but a single
-    comma-joined string (``--files "a,b,c"``) is common.  Splitting on
-    commas (dropping empties / whitespace) makes space-separated,
-    comma-separated, and mixed forms all yield a flat path list.
-    Idempotent on already-split input.
-
-    A part with spaces that is not an existing path, and whose
-    whitespace-separated pieces include at least two existing paths (read
-    from the working tree under the repository root), is a space-joined list
-    (a shell variable that was not split). Every piece is recorded, and one
-    line on stderr names them. A real path with a space, or a single new
-    file with a space in its name, stays one path.
+    Promises:
+    - Split each argument at commas, trim the parts and return nonempty paths in order.
+    - Keep a path with spaces whole unless the path is absent and at least two of its
+      whitespace-separated pieces exist in the working tree. In that case return every
+      piece, including new paths, and name them on stderr.
     """
     root = _REPO_ROOT
     out: List[str] = []

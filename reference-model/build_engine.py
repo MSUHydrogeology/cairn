@@ -114,6 +114,9 @@ class Spec:
 
     @property
     def link(self):
+        """Promises:
+        - Return the spec's linker arguments in order, or an empty list if it omits ``link``.
+        """
         return self.data.get("link", [])
 
     @property
@@ -126,9 +129,16 @@ class Spec:
 
 
 def load_spec(tree, *, check_step, provides=("python",)):
-    """Read and check ``<tree>/build.json``; ``check_step(step, phase)`` returns each setup and compile step checked.
+    """Read the build instructions for a reference model.
 
-    ``provides`` lists the placeholder names a spec may provide.
+    Promises:
+    - Return a Spec with the original ``<tree>/build.json`` bytes and the setup and compile
+      steps returned by ``check_step(step, phase)``.
+    - Reject unreadable or invalid JSON, unknown fields, missing or linked input files,
+      unsafe relative paths and placeholder names outside ``provides``.
+    - Require distinct fetch names, HTTPS URLs and SHA-256 digests.
+    - Reject invalid linker arguments, unknown verification modes, empty step lists
+      and steps that request ``--upgrade-deps``.
     """
     tree = Path(tree)
     try:
