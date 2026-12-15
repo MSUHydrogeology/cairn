@@ -146,7 +146,7 @@
     },
     {
       "dst": "dev/README.md",
-      "hash": "sha256:afc7ccf8f59dbc754b13a67cc29b0010e03aff5ebd967e74ea4e44f5060e3f71",
+      "hash": "sha256:9fc1df3a377114a03c491fc63e7fed11734aafbedc1ee7564df8572ca63cf5c4",
       "src": "core/dev/README.md",
       "unrecoverable_base": true,
       "verbatim": false

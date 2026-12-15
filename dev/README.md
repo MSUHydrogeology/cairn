@@ -14,7 +14,8 @@
 | `README.md` (this file) | The entry point to `dev/`. |
 | `agent_collaboration.md` | The role roster, review and revision, and the coordination doctrine. |
 | `PLANNING.md` | The roadmap board — queued and active work (a current-state index; completed work migrates out to archived plans, not a "completed" section). |
-| `.cairn/` | Installer state and generated base cache. |
+| `.cairn/` | Configuration the team shares, such as model assignments and access policies, plus installer records and cached copies used during upgrades. |
+| `environment_settings.json` | Names, types, and descriptions of environment settings used by tests. Each worktree keeps its actual paths and other values in an untracked record in its Git directory. |
 | `tools/` | Installed development tools and support. |
 | `release/` | Retained release evidence and its historical snapshot index. |
 | `scratch/` | Ignored temporary notes; see its README. |
