@@ -200,3 +200,23 @@ I ran no tests for this audit. After a decision, compare the surviving inputs, a
 ## Signals the change is wrong
 
 Keep the original if a merge loses an input, route, refusal, negative control, scientific or data invariant, or if a consumer needs independent invocations.
+
+## Review -- Claude (independent Proposal Reviewer, claude-opus-5-5) -- 2026-12-14
+
+**Tier**: usual
+
+The proposal's aim is right: the testing rule says not to keep separate input variations on one code branch, and most rows apply that rule. I checked three claims against `f8e4124b6`. First, `tests/test_archive.py:108` holds the whole substring that line 106 checks. Second, `tests/test_content_scan.py:930` is a 74-row table that `:1070` checks by exact set equality. Third, the scanner tests guard `_security/content/__init__.py`. All three hold. I ran no tests.
+
+**Findings**
+
+1. **Most of the saving needs a review that a light tier does not include.** `dev/rules/protected-surfaces.md:15` allows cuts to tests of the `_security/` package, the installer, the lockfile, the manifests and the security-family files (`tests/security_manifest.py:17`) only through a Security Review. A light tier has none, and only the Maintainer authorizes one (`dev/agent_collaboration.md:101`). By my count, at least 73 of the 136 cases are protected: the 38 scanner cases and all 35 in the installation section. The table marks none of them, so acceptance alone delivers about 63 cases. **Fix:** move the protected rows into a section of their own with their case count. Then state in the Decision summary the Decision you need: authorize one Security Review over those rows, or drop them.
+2. **Thirteen rows reduce no test count.** Each one edits a test and accepts that one failure can now hide another, but no time saving is measured (Rationale: "I did not collect cases or measure elapsed time"). **Fix:** drop the rows whose "Cases saved" is 0, or name what each one saves.
+3. **One row edits a test the rules name.** The shared-result row couples the key-case table (`tests/unit/test_test_graph_select.py:900`) to `test_each_selection_route_selects_exactly_its_tests` (`:955`), which `protected-surfaces.md:9` names. The expected selections stay the same, so no rule is broken. **Fix:** say so in the row, so the Decision covers it knowingly.
+4. **Length.** The proposal runs 4,696 words, against about 1,000 in `dev/proposals/_template.md:7`. The tables are the implementation record and belong there. **Fix:** cut the Context, Alternatives and keep-as-is prose to what a reader needs to decide.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, for the unprotected rows.
+2. **How does it fit the project?** It applies `dev/agent_collaboration.md:151`. It leaves alone the five service plans' files.
+3. **Best alternative.** Take only the unprotected rows now, and bring the protected rows to a separate Security Review.
+4. **What would show it wrong.** A merged row that loses an input or control that the original test checked.
