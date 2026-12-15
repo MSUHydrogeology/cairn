@@ -23,8 +23,8 @@ This example, like [`minimal/`](../minimal/), carries a Cairn kernel copied in b
 
 This example narrates a **planned** standard change. Its records are illustrative: they do not claim an actual independent review, Decision or research result.
 
-1. The [proposal](dev/proposals/archive/0001-add-mass-balance-invariant-test.md) describes the invariant and an illustrative review and Decision.
-2. The [plan](dev/plans/archive/0001-mass-balance.md) sets a result and checks; its example review, code review and archive show how work can continue.
+1. The [proposal](dev/proposals/archive/0001-add-mass-balance-invariant-test.md) describes the invariant. Its review was folded in: the `**Reviews**` line names it and `## Review outcomes` answers its one finding. The Decision follows.
+2. The [plan](dev/plans/archive/0001-mass-balance.md) names the work and the checks that show it working. Its plan review and code review were folded in the same way, and its closeout says what works and where the leftover went before archive.
 3. The shipped program and tests are the implemented result. Run the commands below, then try the deliberately unbalanced input. A zero exit means the synthetic rows close; exit 2 means a row exceeds the tolerance.
 4. Try [installation and upgrade](upgrade.md), then read the [handoff](handoff.md).
 
