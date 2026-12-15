@@ -1,7 +1,7 @@
 """Contained reads and writes: the session tool reads regular files only and replaces files without leaving partial ones.
 
 Guards:
-- templates/skills/_lib/_bounded/files/__init__.py::DIR_FD_WALK
+- templates.skills._lib._session.contained.open_directory
 - templates/skills/_lib/_bounded/files/__init__.py::RegularFileTooLarge
 - templates.skills._lib._session.contained.assert_not_linked
 - templates.skills._lib._session.contained.read_regular_bytes
@@ -13,6 +13,9 @@ Guards:
 - templates/skills/_lib/_bounded/files/__init__.py::path_has_link
 - templates/skills/_lib/_bounded/files/__init__.py::read_regular_bytes
 - templates/skills/_lib/_bounded/files/__init__.py::write_replacing
+- templates/skills/_lib/_bounded/files/__init__.py::stage_bytes
+- templates/skills/_lib/_bounded/files/__init__.py::replace_staged
+- templates/skills/_lib/_bounded/files/__init__.py::discard_staged
 
 Checks:
 - A link or named pipe is refused without being followed or waited on.

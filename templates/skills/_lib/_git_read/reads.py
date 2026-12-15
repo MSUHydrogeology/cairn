@@ -469,7 +469,10 @@ _HOOKS_PATH_ENV = ("HOME", "XDG_CONFIG_HOME")
 _HOOKS_PATH_ENV_WINDOWS = ("USERPROFILE", "HOMEDRIVE", "HOMEPATH", "SystemRoot")
 
 
-def read_hooks_path(target: str | os.PathLike[str]) -> str | None:
+def read_hooks_path(
+    target: str | os.PathLike[str], *, executable: Snapshot | None = None,
+    windows_home: bool = True,
+) -> str | None:
     """Where Git looks for hooks in *target*, as Git prints it (maybe relative to it), or None.
 
     A separate form, not ``run_git``: a user's global or system ``core.hooksPath`` must count,
@@ -477,6 +480,8 @@ def read_hooks_path(target: str | os.PathLike[str]) -> str | None:
     where Git will look. It needs no new Git, and reads no repository content.
 
     Promises:
+    - Reuse a selected executable when supplied. With windows_home disabled,
+      pass only HOME and XDG_CONFIG_HOME from the environment.
     - Return the hooks folder Git prints for the target, honoring a global or
       system ``core.hooksPath``, or None when Git cannot be found, fails or prints
       nothing.
@@ -484,9 +489,11 @@ def read_hooks_path(target: str | os.PathLike[str]) -> str | None:
       failure.
     """
     target = os.fspath(target)
-    names = _HOOKS_PATH_ENV + (_HOOKS_PATH_ENV_WINDOWS if os.name == "nt" else ())
+    names = _HOOKS_PATH_ENV
+    if windows_home and os.name == "nt":
+        names += _HOOKS_PATH_ENV_WINDOWS
     try:
-        snapshot = paths.select_git(target)
+        snapshot = executable if executable is not None else paths.select_git(target)
         if snapshot is None:
             return None
         result = process.run(

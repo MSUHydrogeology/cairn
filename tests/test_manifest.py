@@ -16,7 +16,7 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._CORE_MAPPINGS
-- templates.skills._lib._git_read.paths.checked_bytes
+- templates.skills._lib._bounded.files.checked.checked_bytes
 - templates.skills._lib._git_read.reads.run_git
 
 """

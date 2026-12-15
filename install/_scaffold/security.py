@@ -21,8 +21,8 @@ Promises:
 from __future__ import annotations
 
 import os
-import secrets
 import stat
+from functools import cache
 from pathlib import Path
 
 
@@ -30,6 +30,87 @@ class ScaffoldSecurityError(Exception):
     """Raised when an install would write through a symlink or escape the
     target directory (Layer-4 executable hardening).  Fail-closed: the
     scaffold refuses the write rather than following the redirect."""
+
+
+_GIT_READ_MAX_BYTES = 256 * 1024
+
+
+def _git_read_plain_bytes(path: str) -> bytes | None:
+    """The file's bytes when no part of *path* is a link and the file is a
+    regular file of at most ``_GIT_READ_MAX_BYTES``; otherwise ``None``, read
+    nothing. A missing file counts as not regular."""
+    current = os.path.splitdrive(path)[0] + os.sep
+    info = None
+    try:
+        for part in path[len(current):].split(os.sep):
+            if not part:
+                continue
+            current = os.path.join(current, part)
+            info = os.lstat(current)
+            attrs = getattr(info, "st_file_attributes", 0)
+            if (stat.S_ISLNK(info.st_mode)
+                    or attrs & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
+                return None
+        if info is None or not stat.S_ISREG(info.st_mode):
+            return None
+        if info.st_size > _GIT_READ_MAX_BYTES:
+            return None
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        with os.fdopen(os.open(path, flags | getattr(os, "O_BINARY", 0)), "rb") as handle:
+            opened = os.fstat(handle.fileno())
+            if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(opened, info):
+                return None
+            raw = handle.read(_GIT_READ_MAX_BYTES + 1)
+            if not os.path.samestat(opened, os.lstat(path)):
+                return None
+    except OSError:
+        return None
+    return None if len(raw) > _GIT_READ_MAX_BYTES else raw
+
+
+def _git_read_lib() -> str:
+    """The shipped kernel folder that holds ``tool_startup.py`` and ``_git_read/``."""
+    return os.path.abspath(os.path.join(
+        os.path.dirname(__file__), "..", "..", "templates", "skills", "_lib"))
+
+
+def startup_kernel():
+    """Promises:
+    - Return this download's tool directory, checked startup bytes and loader.
+    - Refuse missing, redirected or oversized startup code.
+    """
+    import runpy
+    import tempfile
+
+    lib = _git_read_lib()
+
+    try:
+        startup_path = os.path.join(lib, "tool_startup.py")
+        startup_source = _git_read_plain_bytes(startup_path)
+        if startup_source is None:
+            raise RuntimeError("invalid startup helper")
+        # Run the bytes just read from a private copy, as the release check does.
+        with tempfile.TemporaryDirectory(prefix="cairn-engine-startup-") as private:
+            copy = os.path.join(private, "tool_startup.py")
+            with open(copy, "wb") as handle:
+                handle.write(startup_source)
+            startup = runpy.run_path(
+                copy, init_globals={"__cairn_startup_file__": startup_path})
+        return lib, startup_source, startup
+    except Exception:
+        raise RuntimeError("could not load the shipped startup helper") from None
+
+
+@cache
+def _files():
+    """Load file operations only from the shipped kernel, before installation."""
+    try:
+        lib, _, startup = startup_kernel()
+        return startup["load_service"]("files", folder=lib)
+    except Exception:
+        raise ScaffoldSecurityError(
+            "Cannot load the shipped file service. Restore the Cairn download and retry."
+        ) from None
 
 
 def _read_regular_bytes(
@@ -40,107 +121,70 @@ def _read_regular_bytes(
     Promises:
     - Refuse redirected or non-regular reads and enforce an optional byte limit.
     """
-    if path.is_symlink():
-        raise ScaffoldSecurityError("refusing to read a non-regular file")
-    flags = os.O_RDONLY
-    for name in ("O_NOFOLLOW", "O_NONBLOCK", "O_NOCTTY", "O_BINARY"):
-        flags |= getattr(os, name, 0)
+    files = _files()
     try:
-        fd = os.open(path, flags)
+        return files.read_regular_bytes(path, limit, root=path.parent, one_link=single_link)
     except FileNotFoundError:
         return None
-    except OSError as exc:
+    except files.RegularFileTooLarge as exc:
+        raise ScaffoldSecurityError("regular file exceeds its read limit") from exc
+    except (OSError, files.FileError) as exc:
         raise ScaffoldSecurityError("refusing to read a non-regular file") from exc
-    try:
-        mode = os.fstat(fd)
-        if not stat.S_ISREG(mode.st_mode) or (single_link and mode.st_nlink != 1):
-            raise ScaffoldSecurityError("refusing to read a non-regular file")
-        linfo = path.stat(follow_symlinks=False)
-        if (not stat.S_ISREG(linfo.st_mode)
-                or (linfo.st_dev, linfo.st_ino) != (mode.st_dev, mode.st_ino)):
-            raise ScaffoldSecurityError("refusing to read a non-regular file")
-        with os.fdopen(fd, "rb", closefd=False) as stream:
-            if limit is None:
-                return stream.read()
-            data = stream.read(limit + 1)
-            if len(data) > limit:
-                raise ScaffoldSecurityError("regular file exceeds its read limit")
-            return data
-    except OSError as exc:
-        raise ScaffoldSecurityError("refusing to read a non-regular file") from exc
-    finally:
-        os.close(fd)
 
 
-def _stage_exclusive(path: Path, data: bytes, target: Path) -> Path:
-    """Stage bytes beside a guarded destination without opening an existing name."""
+def _stage_exclusive(
+    path: Path, data: bytes, target: Path, *, mode: int | None = None, sync: bool = False,
+) -> tuple[Path, os.stat_result]:
+    """Stage beside a guarded destination. Layout supplies its own exact mode."""
     _assert_safe_write(path, target)
-    tmp = path.with_name(path.name + "." + secrets.token_hex(8) + ".tmp")
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-    for name in ("O_NOFOLLOW", "O_BINARY"):
-        flags |= getattr(os, name, 0)
-    fd = os.open(tmp, flags, 0o666)
-    fd_closed = False
-    created: os.stat_result | None = None
-    try:
-        created = os.fstat(fd)
-        with os.fdopen(fd, "wb", closefd=False) as stream:
-            stream.write(data)
-            stream.flush()
+    files = _files()
+    if mode is None and hasattr(os, "fchmod"):
         try:
-            old = path.stat(follow_symlinks=False)
+            old = path.lstat()
         except FileNotFoundError:
-            old = None
-        if old is not None and stat.S_ISREG(old.st_mode) and hasattr(os, "fchmod"):
-            os.fchmod(fd, stat.S_IMODE(old.st_mode) & 0o666)
-        _assert_safe_write(tmp, target)
-        current = tmp.stat(follow_symlinks=False)
-        if (current.st_dev, current.st_ino) != (created.st_dev, created.st_ino):
-            raise ScaffoldSecurityError("staged file changed during write")
-        return tmp
+            pass
+        else:
+            if stat.S_ISREG(old.st_mode):
+                mode = stat.S_IMODE(old.st_mode) & 0o666
+    try:
+        staged = files.stage_bytes(path, data, mode=mode, sync=sync, require_mode=True)
+    except files.StagedFileChanged as exc:
+        raise ScaffoldSecurityError("staged file changed during write") from exc
+    try:
+        _assert_safe_write(staged[0], target)
+        return staged
     except BaseException:
-        should_unlink = False
-        if created is not None:
-            try:
-                current = tmp.stat(follow_symlinks=False)
-                should_unlink = (
-                    current.st_dev, current.st_ino
-                ) == (created.st_dev, created.st_ino)
-            except FileNotFoundError:
-                pass
-        if not fd_closed:
-            fd_closed = True
-            os.close(fd)
-        if should_unlink:
-            try:
-                current = tmp.stat(follow_symlinks=False)
-                if (current.st_dev, current.st_ino) == (created.st_dev, created.st_ino):
-                    tmp.unlink()
-            except FileNotFoundError:
-                pass
+        files.discard_staged(staged)
         raise
-    finally:
-        if not fd_closed:
-            os.close(fd)
+
+
+def replace_staged(staged, path: Path, target: Path) -> None:
+    """Promises:
+    - Publish only the original exclusive sibling at a guarded destination.
+    """
+    _assert_safe_write(path, target)
+    _assert_safe_write(staged[0], target)
+    files = _files()
+    try:
+        files.replace_staged(staged, path)
+    except files.StagedFileChanged as exc:
+        raise ScaffoldSecurityError("staged file changed before replacement") from exc
+
+
+def discard_staged(staged) -> None:
+    """Promises:
+    - Leave a substituted temporary file untouched on failure.
+    """
+    _files().discard_staged(staged)
 
 
 def _write_by_replacing(path: Path, data: bytes, target: Path) -> None:
     """Atomically replace a guarded destination with exclusive staged bytes."""
-    tmp = _stage_exclusive(path, data, target)
-    staged = tmp.stat(follow_symlinks=False)
+    staged = _stage_exclusive(path, data, target)
     try:
-        _assert_safe_write(path, target)
-        current = tmp.stat(follow_symlinks=False)
-        if (current.st_dev, current.st_ino) != (staged.st_dev, staged.st_ino):
-            raise ScaffoldSecurityError("staged file changed before replacement")
-        os.replace(tmp, path)
+        replace_staged(staged, path, target)
     except BaseException:
-        try:
-            current = tmp.stat(follow_symlinks=False)
-            if (current.st_dev, current.st_ino) == (staged.st_dev, staged.st_ino):
-                tmp.unlink()
-        except FileNotFoundError:
-            pass
+        discard_staged(staged)
         raise
 
 

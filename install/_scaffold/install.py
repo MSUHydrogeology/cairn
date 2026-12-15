@@ -139,6 +139,7 @@ from .security import (
     _assert_safe_write,
     _read_regular_bytes,
     _write_by_replacing,
+    startup_kernel,
 )
 from .slotmerge import (
     ModuleMergeResult,
@@ -162,7 +163,6 @@ from .lockfile import (
     _cairn_provenance,
     _cairn_version,
     _git_read_helper,
-    startup_kernel,
     _emit_lock_yaml,
     _refuse_secret_tokens,
     _sha256_hex,

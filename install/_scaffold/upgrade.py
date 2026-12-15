@@ -85,10 +85,15 @@ from .config import (
     token_value_unfilled,
 )
 from .security import (
+    _git_read_plain_bytes,
+    _git_read_lib,
+    _GIT_READ_MAX_BYTES,
     _assert_safe_write,
     _read_regular_bytes,
     _remove_unchanged_file,
     _stage_exclusive,
+    discard_staged,
+    replace_staged,
     _write_by_replacing,
     ScaffoldSecurityError,
 )
@@ -128,10 +133,7 @@ from .lockfile import (
     _cairn_commit,
     _cairn_provenance,
     _cairn_version,
-    _GIT_READ_MAX_BYTES,
     _git_read_helper,
-    _git_read_lib,
-    _git_read_plain_bytes,
     _git_read_version,
     _resolve_commit_oid,
     _emit_lock_yaml,
@@ -1817,22 +1819,19 @@ def _old_tool_hook_notes(
     if not os.path.lexists(target / ".git"):
         return []  # not a Git checkout: it has no hooks, so there is nothing to check
     try:
-        snapshot = _git_read_helper().select_git(str(target))
+        reader = _git_read_helper()
+        snapshot = reader.select_git(str(target))
     except (RuntimeError, OSError, ValueError):
         snapshot = None
     if snapshot is None:
         return [unchecked.format("the git hooks (no usable Git found)")]
-    env = {key: os.environ[key] for key in ("HOME", "XDG_CONFIG_HOME") if key in os.environ}
     try:
-        result = subprocess.run(
-            [snapshot.resolved, "-C", str(target), "rev-parse", "--git-path", "hooks"],
-            cwd=tempfile.gettempdir(), env=env, capture_output=True, text=True,
-            timeout=10, check=False, stdin=subprocess.DEVNULL)
-    except (OSError, subprocess.SubprocessError):
+        answer = reader.read_hooks_path(target, executable=snapshot, windows_home=False)
+    except (RuntimeError, OSError, ValueError):
+        answer = None
+    if not answer:
         return [unchecked.format("the git hooks folder")]
-    if result.returncode != 0 or not result.stdout.strip():
-        return [unchecked.format("the git hooks folder")]
-    hooks_dir = Path(result.stdout.strip())
+    hooks_dir = Path(answer)
     if not hooks_dir.is_absolute():
         hooks_dir = target / hooks_dir
     if hooks_dir.is_symlink():
@@ -2933,34 +2932,22 @@ def _commit_lock_and_caches(
     _assert_safe_write(lock_path, target)
     # Stage every write to a temp sibling first -- nothing live touched yet, so a
     # failure here leaves everything unchanged (nothing has been replaced).
-    pending: list[tuple[Path, Path, tuple[int, int]]] = []
+    pending = []
     try:
         for cache_path, raw in cache_writes:
             cache_path.parent.mkdir(parents=True, exist_ok=True)
-            staged = _stage_exclusive(cache_path, raw, target)
-            info = staged.stat(follow_symlinks=False)
-            pending.append((staged, cache_path, (info.st_dev, info.st_ino)))
+            pending.append((_stage_exclusive(cache_path, raw, target), cache_path))
         lock_path.parent.mkdir(parents=True, exist_ok=True)
         staged = _stage_exclusive(
             lock_path, _emit_lock_yaml(lock).encode("utf-8"), target
         )
-        info = staged.stat(follow_symlinks=False)
-        pending.append((staged, lock_path, (info.st_dev, info.st_ino)))
+        pending.append((staged, lock_path))
         # No live cache is replaced; the lockfile moves last.
-        for tmp, final, identity in pending:
-            _assert_safe_write(final, target)
-            info = tmp.stat(follow_symlinks=False)
-            if (info.st_dev, info.st_ino) != identity:
-                raise ScaffoldSecurityError("staged file changed before replacement")
-            os.replace(tmp, final)
+        for staged, final in pending:
+            replace_staged(staged, final, target)
     finally:
-        for tmp, _final, identity in pending:
-            try:
-                info = tmp.stat(follow_symlinks=False)
-                if (info.st_dev, info.st_ino) == identity:
-                    tmp.unlink()
-            except FileNotFoundError:
-                pass
+        for staged, _final in pending:
+            discard_staged(staged)
 
 
 def _superseded_surface_note(

@@ -26,6 +26,8 @@ from .security import (
     _read_regular_bytes,
     _remove_unchanged_file,
     _stage_exclusive,
+    discard_staged,
+    replace_staged,
 )
 
 JOURNAL = "dev/.cairn-upgrade/layout"
@@ -229,26 +231,9 @@ def _folders(target: Path, folder: Path) -> None:
     _sync_dir(folder.parent)
 
 
-def _flushed_temp(target: Path, path: Path, raw: bytes, mode: int) -> Path:
+def _flushed_temp(target: Path, path: Path, raw: bytes, mode: int) -> tuple[Path, os.stat_result]:
     _folders(target, path.parent)
-    tmp = _stage_exclusive(path, raw, target)
-    try:
-        # Windows needs a writable handle to set file attributes and flush it.
-        access = os.O_RDWR if os.name == "nt" else os.O_RDONLY
-        flags = access | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
-        fd = os.open(tmp, flags)
-        try:
-            if hasattr(os, "fchmod"):
-                os.fchmod(fd, mode)
-            else:
-                os.chmod(tmp, mode)
-            os.fsync(fd)
-        finally:
-            os.close(fd)
-    except BaseException:
-        tmp.unlink()
-        raise
-    return tmp
+    return _stage_exclusive(path, raw, target, mode=mode, sync=True)
 
 
 def _local_mode(mode: int) -> int:
@@ -263,10 +248,10 @@ def _replace(target: Path, name: str, raw: bytes, mode: int, expected: FileState
     try:
         if read_state(target, name) != expected:
             raise ScaffoldSecurityError(f"{name} changed before layout publication")
-        os.replace(tmp, path)
+        replace_staged(tmp, path, target)
         _sync_dir(path.parent)
     finally:
-        tmp.unlink(missing_ok=True)
+        discard_staged(tmp)
 
 
 def _private_ready(target: Path, name: str) -> Path:
@@ -289,10 +274,10 @@ def _stage_private(target: Path, name: str, raw: bytes, mode: int) -> None:
             tmp = _flushed_temp(target, ready, raw, mode)
             try:
                 if read_state(target, ready_name) is None:
-                    os.replace(tmp, ready)
+                    replace_staged(tmp, ready, target)
                     _sync_dir(ready.parent)
             finally:
-                tmp.unlink(missing_ok=True)
+                discard_staged(tmp)
             prepared = read_state(target, ready_name)
         if prepared is None or (prepared.raw, prepared.mode) != (raw, mode):
             raise ScaffoldSecurityError(f"layout preparation for {name} changed")

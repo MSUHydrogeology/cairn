@@ -23,6 +23,11 @@ Guards:
 - install._scaffold.security.ScaffoldSecurityError
 - install._scaffold.security._read_regular_bytes
 - install._scaffold.security._write_by_replacing
+- install._scaffold.security.replace_staged
+- templates/skills/_lib/_bounded/files/__init__.py::stage_bytes
+- templates/skills/_lib/_bounded/files/__init__.py::replace_staged
+- templates/skills/_lib/_bounded/files/__init__.py::discard_staged
+- templates/skills/_lib/_bounded/files/__init__.py::read_regular_bytes
 
 Whole-file guard reasons:
 install/_scaffold/__init__.py — document
@@ -65,6 +70,7 @@ _GUARD_CALLS = {
 #: extraction that relocates one without its guard fails this test.
 _GUARDED_WRITE_FUNCS = {
     "_stage_exclusive",
+    "replace_staged",
     "_install_one",
     "write_binding",
     "install_onboarding",
@@ -98,7 +104,7 @@ _GUARDED_WRITE_FUNCS = {
 
 
 class TestReadRegularBytesRefusesAnythingElse:
-    # Declared exception (internal hook): monkeypatches Path.is_symlink to swap the candidate between probe and open; a probe-open race cannot be produced through the public writer.
+    # Declared exception (internal hook): monkeypatches os.open to swap the candidate between probe and open; a probe-open race cannot be produced through the public writer.
     def test_link_swapped_between_probe_and_open_is_refused(
         self, tmp_path, monkeypatch
     ):
@@ -107,17 +113,16 @@ class TestReadRegularBytesRefusesAnythingElse:
         candidate.write_bytes(b"initial")
         victim = tmp_path / "victim"
         victim.write_bytes(b"outside")
-        real_probe = Path.is_symlink
+        real_open = os.open
 
-        def swap_on_probe(path):
+        def swap_on_open(path, *args, **kwargs):
             if path == candidate:
                 candidate.unlink()
                 make_symlink(candidate, victim)
-                return False
-            return real_probe(path)
+            return real_open(path, *args, **kwargs)
 
         with monkeypatch.context() as mp:
-            mp.setattr(Path, "is_symlink", swap_on_probe)
+            mp.setattr(os, "open", swap_on_open)
             with pytest.raises(S.ScaffoldSecurityError):
                 S._read_regular_bytes(candidate)
         assert victim.read_bytes() == b"outside"
@@ -157,7 +162,7 @@ class TestWriteByReplacing:
         assert stat.S_IMODE(dst.stat().st_mode) == 0o640
 
 
-    # Declared exception (internal hook): monkeypatches os.fchmod and secrets.token_hex to swap the staged temp to a victim file; no public route swaps a temp mid-write.
+    # Declared exception (internal hook): monkeypatches os.fchmod to swap the staged temp to a victim file; no public route swaps a temp mid-write.
     @pytest.mark.skipif(os.name != "posix" or not hasattr(os, "fchmod"), reason="descriptor mode setting is POSIX-only")
     @pytest.mark.native("posix")
     def test_swapped_temp_cannot_change_victim_mode(self, tmp_path, monkeypatch):
@@ -170,11 +175,12 @@ class TestWriteByReplacing:
         victim = tmp_path / "victim"
         victim.write_bytes(b"outside")
         victim.chmod(0o600)
-        monkeypatch.setattr(S.secrets, "token_hex", lambda _: "fixed")
-        staged = target / "file.fixed.tmp"
+        staged = None
         real_fchmod = S.os.fchmod
 
         def swap_then_chmod(fd, mode):
+            nonlocal staged
+            staged = next(target.glob("*.tmp"))
             staged.unlink()
             make_symlink(staged, victim)
             real_fchmod(fd, mode)
@@ -265,14 +271,20 @@ def test_public_seed_gitignore_normalizes_read_errors(
             return self
 
         def __exit__(self, *_exc):
+            os.close(self.fd)
             return False
 
-        def read(self):
+        def fileno(self):
+            return self.fd
+
+        def read(self, *_args):
             raise OSError("injected stream read failure")
 
     def fdopen(fd, mode, *args, **kwargs):
         if failure == "read" and fd in opened and mode == "rb":
-            return FailingReader()
+            reader = FailingReader()
+            reader.fd = fd
+            return reader
         return real_fdopen(fd, mode, *args, **kwargs)
 
     monkeypatch.setattr(S.os, "open", open_file)
@@ -301,6 +313,7 @@ def test_public_seed_gitignore_staging_failure_preserves_destination_and_cleans_
     target.mkdir()
     gitignore = target / ".gitignore"
     gitignore.write_bytes(b"keep me\n")
+    original_mode = stat.S_IMODE(gitignore.stat().st_mode)
     real_fdopen, real_fchmod = S.os.fdopen, getattr(S.os, "fchmod", None)
 
     class FailingWriter:
@@ -330,14 +343,16 @@ def test_public_seed_gitignore_staging_failure_preserves_destination_and_cleans_
 
     with pytest.raises(OSError, match="injected staging"):
         scaffold.seed_gitignore(target, ("dev/intents.jsonl",))
+    assert stat.S_IMODE(gitignore.stat().st_mode) == original_mode
     assert gitignore.read_bytes() == b"keep me\n"
     assert list(target.glob("*.tmp")) == []
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX hard links and descriptor mode setting")
 @pytest.mark.native("posix")
+@pytest.mark.parametrize("when", ("created", "chmod"))
 def test_public_seed_gitignore_rejects_hardlink_swap_during_staging_without_deleting_unowned_name(
-        tmp_path, monkeypatch):
+        tmp_path, monkeypatch, when):
     from install import scaffold
     from install._scaffold import security as S
 
@@ -351,14 +366,28 @@ def test_public_seed_gitignore_rejects_hardlink_swap_during_staging_without_dele
     real_fchmod = S.os.fchmod
     staged_names: list[Path] = []
 
-    def swap_then_chmod(fd, mode):
+    def swap():
         staged = next(target.glob("*.tmp"))
         staged_names.append(staged)
         staged.unlink()
         os.link(victim, staged)
+
+    def swap_then_chmod(fd, mode):
+        swap()
         real_fchmod(fd, mode)
 
-    monkeypatch.setattr(S.os, "fchmod", swap_then_chmod)
+    real_open = os.open
+
+    def swap_on_create(path, flags, *args, **kwargs):
+        fd = real_open(path, flags, *args, **kwargs)
+        if flags & os.O_EXCL and Path(path).parent == target:
+            swap()
+        return fd
+
+    if when == "created":
+        monkeypatch.setattr(os, "open", swap_on_create)
+    else:
+        monkeypatch.setattr(os, "fchmod", swap_then_chmod)
     with pytest.raises(scaffold.ScaffoldSecurityError, match="staged file changed"):
         scaffold.seed_gitignore(target, ("dev/intents.jsonl",))
     assert staged_names and staged_names[0].is_file()

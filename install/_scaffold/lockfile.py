@@ -39,7 +39,6 @@ from __future__ import annotations
 
 import os
 import re
-import stat
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -49,7 +48,7 @@ from .config import PresetError  # the secret-token guard raises this (downward 
 # growing a second, unreviewed copy inside this near-leaf; the
 # layering assertion in tests/test_lockfile_module.py admits exactly
 # {config, security} because of this line.
-from .security import ScaffoldSecurityError, _assert_safe_write, _read_regular_bytes
+from .security import ScaffoldSecurityError, _assert_safe_write, _read_regular_bytes, startup_kernel
 
 
 _LOCKFILE_REL = "dev/.cairn/cairn-lock.yml"        # tracked machinery (in .cairn/ with its kin)
@@ -57,72 +56,7 @@ _BASE_CACHE_REL = "dev/.cairn/base"         # tracked raw-template cache
 _PROFILE_REL = "dev/.cairn/profile.yml"     # canonical committed install-config (BOOTSTRAP.md)
 _LOCK_SCHEMA = 1
 # Source-layout Git reader used by the engine's ordinary Git observations.
-_GIT_READ_MAX_BYTES = 256 * 1024
 _GIT_READ_MODULE = None
-
-
-def _git_read_plain_bytes(path: str) -> bytes | None:
-    """The file's bytes when no part of *path* is a link and the file is a
-    regular file of at most ``_GIT_READ_MAX_BYTES``; otherwise ``None``, read
-    nothing. A missing file counts as not regular."""
-    current = os.path.splitdrive(path)[0] + os.sep
-    info = None
-    try:
-        for part in path[len(current):].split(os.sep):
-            if not part:
-                continue
-            current = os.path.join(current, part)
-            info = os.lstat(current)
-            attrs = getattr(info, "st_file_attributes", 0)
-            if (stat.S_ISLNK(info.st_mode)
-                    or attrs & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
-                return None
-        if info is None or not stat.S_ISREG(info.st_mode):
-            return None
-        if info.st_size > _GIT_READ_MAX_BYTES:
-            return None
-        with open(path, "rb") as handle:
-            raw = handle.read(_GIT_READ_MAX_BYTES + 1)
-    except OSError:
-        return None
-    return None if len(raw) > _GIT_READ_MAX_BYTES else raw
-
-
-def _git_read_lib() -> str:
-    """The shipped kernel folder that holds ``tool_startup.py`` and ``_git_read/``."""
-    return os.path.abspath(os.path.join(
-        os.path.dirname(__file__), "..", "..", "templates", "skills", "_lib"))
-
-
-def startup_kernel():
-    """Promises:
-    - Return this download's tool directory, checked startup bytes and loader.
-    - Refuse missing, redirected or oversized startup code.
-    """
-    import runpy
-    import tempfile
-
-    lib = _git_read_lib()
-
-    def read(path: str) -> bytes:
-        raw = _git_read_plain_bytes(path)
-        if raw is None:
-            raise RuntimeError("Git read helper binding failed")
-        return raw
-
-    try:
-        startup_path = os.path.join(lib, "tool_startup.py")
-        startup_source = read(startup_path)
-        # Run the bytes just read from a private copy, as the release check does.
-        with tempfile.TemporaryDirectory(prefix="cairn-engine-startup-") as private:
-            copy = os.path.join(private, "tool_startup.py")
-            with open(copy, "wb") as handle:
-                handle.write(startup_source)
-            startup = runpy.run_path(
-                copy, init_globals={"__cairn_startup_file__": startup_path})
-        return lib, startup_source, startup
-    except Exception:
-        raise RuntimeError("Git read helper binding failed") from None
 
 
 def _git_read_helper():

@@ -432,7 +432,7 @@
     },
     {
       "dst": "dev/tools/_bounded/files/__init__.py",
-      "hash": "sha256:80873338919a56f9bdbecb79d29adb62b4889a709bcef37028a076b568b2133e",
+      "hash": "sha256:d83ec60644a3299c2bf517bc4f418c9731683e4c708c12fd53b0fe35e45faf82",
       "src": "skills/_lib/_bounded/files/__init__.py",
       "verbatim": true
     },
@@ -462,7 +462,7 @@
     },
     {
       "dst": "dev/tools/_bounded/process/jobs.py",
-      "hash": "sha256:6694648b8dbd23eaa43c3bdcc7673e71c987cf7c141ee8f6a0ea5c3e5977c786",
+      "hash": "sha256:8932c28f55f2f621360a462e9fee6b2021447def07b76f98ebc2bfaef280c103",
       "src": "skills/_lib/_bounded/process/jobs.py",
       "verbatim": true
     },
@@ -498,7 +498,7 @@
     },
     {
       "dst": "dev/tools/_git_read/reads.py",
-      "hash": "sha256:ed22202c9bd3ceb31ad71dc3d546aab09c8db32884ad9145861fdcb1f7ab3020",
+      "hash": "sha256:1299f51e69af600ab80973ebdec03c8922ced59042f0bd1d0b4def2ad7a57f1e",
       "src": "skills/_lib/_git_read/reads.py",
       "verbatim": true
     },
@@ -1589,7 +1589,7 @@
     {
       "base_hash": "sha256:01a9de0f45d4b99fb166b4c6a56221f9ec33abf002453a86a47f16e14e1af7dd",
       "dst": "dev/tools/security.py",
-      "hash": "sha256:ce68291b27c7d6e95acd3d8f25a67ebc6ec24897b45fc364c9f16608e904a5c2",
+      "hash": "sha256:544d78cda604679e58d330e69d346e1854767d73078bd199696e26cf65738adc",
       "src": "modules/team-gated/security.py",
       "verbatim": true
     },

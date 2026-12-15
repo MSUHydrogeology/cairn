@@ -19,8 +19,9 @@ Each function checks the destination through the listed guard before writing.
 
 | Function | Guard | Writes |
 |---|---|---|
-| `_stage_exclusive` | `_assert_safe_write` | a fresh, exclusive temporary sibling of a guarded destination, with permissions set through its descriptor |
-| `_write_by_replacing` | `_stage_exclusive` plus a final-name check | replacement bytes staged beside the destination and renamed over it; `_cmd_init_lock` and `_cmd_finalize_lockfile` reach the guard through this helper |
+| `_stage_exclusive` | `_assert_safe_write` | `_bounded/files.stage_bytes` writes a fresh sibling, sets permissions and returns the identity of the open file. The installer checks the temporary path. |
+| `replace_staged` in `security.py` | `_assert_safe_write` | checks both paths before the file service compares the temporary name with the original descriptor identity and renames it. Layout migration uses the same steps after checking the expected layout state. Cleanup through `discard_staged` checks that identity before removing a name. |
+| `_write_by_replacing` | `_stage_exclusive` and `replace_staged` | replacement bytes staged beside the destination and renamed over it; `_cmd_init_lock` and `_cmd_finalize_lockfile` reach the guard through this helper |
 | `capture_model_selection_mapping` | `_assert_safe_write` before reading or prompting, then `_write_by_replacing` | a filled mapping; a hard-linked old mapping is replaced, never written through |
 | `_install_one` | `_assert_safe_write` | each installed template file |
 | `write_binding` | `path_has_link` | `cairn/local-env.json` in per-worktree Git administration. The installer and `session.py environment init` call this writer in `templates/skills/_lib/_session/environment.py`. |

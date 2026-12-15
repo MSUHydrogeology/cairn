@@ -29,6 +29,7 @@ from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 CAIRN_ROOT = Path(__file__).resolve().parents[2]
+_LAUNCHER_TOOLS = CAIRN_ROOT / 'dev/tools'
 sys.path.insert(0, str(CAIRN_ROOT))
 
 from install._scaffold.config import (  # noqa: E402  (trust anchor: narrowest owner)
@@ -132,7 +133,7 @@ def _release_reader():
     """Use the candidate reader once bound, or this launcher's for standalone calls."""
     reader = _READER.get()
     if reader is None:
-        tools = Path(__file__).resolve().parents[1] / "tools"
+        tools = _LAUNCHER_TOOLS
         path = tools / "tool_startup.py"
         api = runpy.run_path(str(path))
         reader = api["load_git_reader"](tools, startup_source=api["read_source"](

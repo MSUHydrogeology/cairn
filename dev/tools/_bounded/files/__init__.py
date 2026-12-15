@@ -129,43 +129,105 @@ def write_replacing(
         pass
     if require_mode and mode is None and kept_mode is None:
         raise OSError("cannot determine file mode for replacement")
-    name = ".cairn-write-" + secrets.token_hex(8)
-    tmp = name if dir_fd is not None else Path(dst).with_name(name)
-    new_mode = kept_mode if mode is None else mode
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _OPEN_NO_LINK,
-                 0o666 if mode is None else mode, **where)
+    staged = stage_bytes(dst, data, mode=kept_mode if mode is None else mode,
+                         create_mode=0o666 if mode is None else mode,
+                         sync=sync, dir_fd=dir_fd, require_mode=require_mode)
     try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            if new_mode is not None and hasattr(os, "fchmod"):
-                # on the open descriptor, not by name: a name can be swapped for
-                # a link, a descriptor cannot
+        if before_replace is not None:
+            before_replace()
+        replace_staged(staged, dst, dir_fd=dir_fd)
+    except BaseException:
+        discard_staged(staged, dir_fd=dir_fd)
+        raise
+
+
+class StagedFileChanged(OSError):
+    """Promises:
+    - Report loss of the exclusive sibling before publication.
+    """
+
+
+def _check_staged(staged, where):
+    path, created = staged
+    try:
+        current = os.lstat(path, **where)
+    except FileNotFoundError:
+        raise StagedFileChanged("staged file disappeared") from None
+    if (not created.st_ino or not os.path.samestat(current, created)
+            or linked(current) or not stat.S_ISREG(current.st_mode)):
+        raise StagedFileChanged("staged file changed before replacement")
+
+
+def discard_staged(staged, *, dir_fd: int | None = None) -> None:
+    """Promises:
+    - Remove a temporary name only if it still names the file we opened.
+    """
+    where = {} if dir_fd is None else {"dir_fd": dir_fd}
+    try:
+        _check_staged(staged, where)
+        os.unlink(staged[0], **where)
+    except OSError:
+        pass
+
+
+def stage_bytes(
+    dst: Path, data: bytes, *, mode: int | None = None, create_mode: int = 0o666,
+    sync: bool = False, dir_fd: int | None = None, require_mode: bool = False,
+) -> tuple[Path, os.stat_result]:
+    """Promises:
+    - Return the exclusive sibling and its original descriptor identity.
+    - Write, apply the requested mode and optionally sync on the same handle.
+      Fail if a required mode cannot be applied or the name was replaced.
+    - With dir_fd, work by name inside that open directory.
+    """
+    where = {} if dir_fd is None else {"dir_fd": dir_fd}
+    name = ".cairn-write-" + secrets.token_hex(8) + ".tmp"
+    tmp = Path(name) if dir_fd is not None else Path(dst).with_name(name)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _OPEN_NO_LINK,
+                 create_mode, **where)
+    staged = None
+    try:
+        try:
+            staged = tmp, os.fstat(fd)
+            with os.fdopen(fd, "wb", closefd=False) as handle:
+                handle.write(data)
+                handle.flush()
+            if mode is not None and hasattr(os, "fchmod"):
                 try:
-                    os.fchmod(handle.fileno(), new_mode)
+                    os.fchmod(fd, mode)
                 except OSError:
                     if require_mode:
                         raise
-            if require_mode:
-                # Windows exposes only the read-only attribute through chmod.
-                # Compare its writable bit, ignoring executable suffixes.
-                mask = stat.S_IWRITE if os.name == "nt" else 0o7777
+            if require_mode and mode is not None:
                 if not hasattr(os, "fchmod"):
-                    os.chmod(tmp, new_mode, **where)
-                if (os.fstat(handle.fileno()).st_mode ^ new_mode) & mask:
+                    if os.chmod in os.supports_fd:
+                        os.chmod(fd, mode)
+                    else:
+                        _check_staged(staged, where)
+                        os.chmod(tmp, mode, **where)
+                mask = stat.S_IWRITE if os.name == "nt" else 0o7777
+                if (os.fstat(fd).st_mode ^ mode) & mask:
                     raise OSError("cannot restore file mode for replacement")
             if sync:
-                os.fsync(handle.fileno())
-        if before_replace is not None:
-            before_replace()
-        os.replace(tmp, dst, **({} if dir_fd is None else
-                                {"src_dir_fd": dir_fd, "dst_dir_fd": dir_fd}))
+                os.fsync(fd)
+            _check_staged(staged, where)
+        finally:
+            os.close(fd)
+        return staged
     except BaseException:
-        try:
-            os.unlink(tmp, **where)
-        except OSError:
-            pass
+        if staged is not None:
+            discard_staged(staged, dir_fd=dir_fd)
         raise
+
+
+def replace_staged(staged, dst: Path, *, dir_fd: int | None = None) -> None:
+    """Promises:
+    - Check the original sibling identity after caller checks, then rename.
+      On refusal leave cleanup to the owner of the staged file.
+    """
+    _check_staged(staged, {} if dir_fd is None else {"dir_fd": dir_fd})
+    os.replace(staged[0], dst, **({} if dir_fd is None else
+                                  {"src_dir_fd": dir_fd, "dst_dir_fd": dir_fd}))
 
 
 class RegularFileTooLarge(OSError):
@@ -362,7 +424,7 @@ def open_regular(
         return info
 
     before = look()
-    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | (
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOCTTY", 0) | (
         getattr(os, "O_BINARY", 0) if follow_links else _OPEN_NO_LINK)
     fd = os.open(path, flags | getattr(os, "O_BINARY", 0),
                  **({} if dir_fd is None else {"dir_fd": dir_fd}))

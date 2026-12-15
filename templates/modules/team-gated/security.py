@@ -97,13 +97,12 @@ def _startup(command):
         core_source = verified["dev/tools/" + _CORE]
     else:
         startup_source = _read_bootstrap(startup_path)
-        core_source = _read_bootstrap(core_path)
         if command == "audit" and not template:
             # Audit checks its dependencies before import, then performs its
             # usual full installed-apparatus check before scanning.
             root = Path(os.path.abspath(_TOOL_DIR / "../.."))
             audit_records = _audit_records(root)
-            for path, data in ((startup_path, startup_source), (core_path, core_source),
+            for path, data in ((startup_path, startup_source),
                                (_TOOL_DIR / "security.py", _read_bootstrap(_TOOL_DIR / "security.py"))):
                 name = path.relative_to(root).as_posix()
                 if audit_records.get(name) != "sha256:" + hashlib.sha256(data).hexdigest():
@@ -115,9 +114,15 @@ def _startup(command):
         helper.write_bytes(startup_source)
         startup = runpy.run_path(
             str(helper), init_globals={"__cairn_startup_file__": str(startup_path)})
+    if verified is None:
+        core_source = startup["read_source"](core_path, _SOURCE_LIMIT)
+        if audit_records is not None:
+            name = core_path.relative_to(root).as_posix()
+            if audit_records.get(name) != "sha256:" + hashlib.sha256(core_source).hexdigest():
+                raise ValueError("changed audit bootstrap")
     core = startup["load_source"](
         "_cairn_security_core", core_path, core_source,
-        attrs={"__cairn_startup_api__": startup, "__cairn_read_bootstrap__": _read_bootstrap})
+        attrs={"__cairn_startup_api__": startup})
     return core, verified, audit_records, startup_source
 
 

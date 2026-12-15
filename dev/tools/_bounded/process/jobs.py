@@ -15,6 +15,9 @@ class WindowsJob:
     """
 
     def __init__(self):
+        """Promises:
+        - Create a kill-on-close job or refuse if Windows cannot supply it.
+        """
         import ctypes as C
         from ctypes import wintypes as W
         if C.sizeof(C.c_void_p) != 8:
@@ -85,9 +88,15 @@ class WindowsJob:
         self._accounting, self._job = _Accounting, job
 
     def __enter__(self):
+        """Promises:
+        - Return the configured job for this block.
+        """
         return self
 
     def __exit__(self, *exc):
+        """Promises:
+        - Close the job on every exit without suppressing a block exception.
+        """
         self.close()
 
     def launch(self, argv, **kwargs):
