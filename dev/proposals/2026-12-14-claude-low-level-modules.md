@@ -1,11 +1,11 @@
 # Share operating-system services across Cairn’s tools
 
 **Author**: Claude (claude-e4f56026), revised by Codex at the Maintainer’s request
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: proposal usual 5ae54989a (Claude (independent Proposal Reviewer, claude-opus-5-5), 2026-12-14)
 **Rules that apply**: [Conventions](../rules/conventions.md), [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
@@ -26,7 +26,7 @@ At `3f03247fe` I traced how tools get basic operations from unrelated parts of C
 - [The test graph](../tools/_test_graph/core/process.py#L31) uses Session to read a program in blocks with no size limit. [Session](../tools/_session/contained.py#L20) also supports callers that allow a link to a regular file.
 - [Code Map](../tools/_architecture/code_map/filesystem.py#L28) and [the link checker](../tools/_prose/links.py#L788) each implement Windows file access. The link checker even declares Windows process functions it never calls.
 
-Claude’s search at `2250b6a0b` identified seven places that run programs and about 15 files handling restricted file access. Those counts describe candidates. For example, [Session](../tools/_session/lock.py#L38) opens a process to check whether a lock holder is alive. [The graph](../tools/_test_graph/core/process.py#L181) and [audit](../tools/_security/audit/__init__.py#L382) open one to put a worker in a group they can stop together.
+Claude’s search at `2250b6a0b` identified seven runners that start a program with a time limit, an output cap and a process group or job, and about 15 files handling restricted file access. The file count describes candidates. For example, [Session](../tools/_session/lock.py#L38) opens a process to check whether a lock holder is alive. [The graph](../tools/_test_graph/core/process.py#L181) and [audit](../tools/_security/audit/__init__.py#L382) open one to put a worker in a group they can stop together.
 
 ## Proposal
 
@@ -47,13 +47,17 @@ Ship the services in the common install without another module choice. Give file
 
 [Session](../tools/_session/shared.py#L245) loads Git on demand. It already needs a file reader to check the code it loads. [The installer](../../install/_scaffold/lockfile.py#L92) reads the shipped copy before an adopter has any tools. Keep the minimum independent read needed at each entry point to check the first sources. Then pass the loaded services to consumers. Never use a service to approve its own source.
 
+No service imports another by name. `load_source_package` refuses a relative import outside its package and sends an absolute import to Python's normal search path (`tool_startup.py:291`), so an import of `_bounded` by name would run unchecked code from disk. An entry point loads each service from checked bytes and passes it in: process receives inspection, and Git receives files and process. `load_package` refuses a package folder that is not directly in the tool folder (`tool_startup.py:111`), so the first plan extends `tool_startup.py` to load a service folder nested in `_bounded/`, with the same link, place and pin refusals.
+
+These startup reads stay separate, because each checks the loader or the services before any of them can run: Session's `read_regular_bytes` (`_session/contained.py:468`), the installer's read of the shipped copy (`install/_scaffold/lockfile.py:64`) and the Windows Git worker's read of its checked request. The plans keep each one small and record it.
+
 The security sweep and Windows Git worker must carry the exact checked sources they need, verify their hashes and run without looking up replacement code on disk.
 
 ### Migrate by workflow
 
 1. Start with Code Map and the link checker. Share their file operations and remove unused declarations. Prove a file reader can run without loading process code.
 2. Move the remaining shared file work. Have ZIP verification, Archive and the graph use file services directly. Keep Git calls for Git operations. Trace install, upgrade, release, reference models and the Consumer’s protected paths with each move. Keep the Git package’s separate jobs and existing upgrade destination.
-3. Move all seven runners onto shared process management. Build on [audit and verify’s wait function](../tools/_security/core/process.py#L23) and Git’s shutdown order. On Mac and Linux, retain the group leader until cleanup ends so its identifier cannot be reused. On Windows, use one method to put workers in a job before releasing them to run. Preserve Git’s separate output limits, the graph’s live report and Code Map’s worker protocol. Migrate Session’s interpreter check and both Meter calls. A [failed refresh](../tools/_session/handoff.py#L17) still blocks pruning. An unavailable report still allows it. Share process inspection with Session’s lock checks.
+3. Move all seven runners onto shared process management. They are `_git_read` (`posix.py`, `windows.py`), the test graph (`_test_graph/core/process.py`), the security audit (`_security/audit`), security verify (`_security/verify/__init__.py:733`), the Code Map scan supervisor (`_architecture/code_map/cli.py:18`), Session's Meter refresh child (`_session/handoff.py:126`, `:205`, `:311`) and Session's interpreter check (`_session/environment.py:525`). Other calls that start a program follow one rule: a Git read moves to the Git reader, a run of another tool under a time or output limit moves to process, and a Git write or an operator command stays. So `build_release_zip.py:_git` (lines 54–70), which copies the Git reader's settings, and the installer's hooks-path read (`install/_scaffold/upgrade.py:1827`), which repeats `read_hooks_path`, move to the Git reader; `security_check.py`'s Git reads and Bandit runs move by the same rule. `archive.py:607` (`git mv`) and `_test_graph/core/run.py:89` write with Git and stay. `remote.py` (ssh to the project's own machines), `install/labels.py:178` (the issue client's stored-credential read) and `install/_scaffold/merge.py:178` (`git merge-file` on the installer's own temporary files) stay. `archive.py:213` (`check-ignore`) moves if a Git read form covers it, and otherwise stays. Build on [audit and verify’s wait function](../tools/_security/core/process.py#L23) and Git’s shutdown order. On Mac and Linux, retain the group leader until cleanup ends so its identifier cannot be reused. On Windows, use one method to put workers in a job before releasing them to run. Preserve Git’s separate output limits, the graph’s live report and Code Map’s worker protocol. Migrate Session’s interpreter check and both Meter calls. A [failed refresh](../tools/_session/handoff.py#L17) still blocks pruning. An unavailable report still allows it. Share process inspection with Session’s lock checks.
 4. Consolidate Git’s remaining interface in `_git_read/__init__.py`. Remove the old process backends and generic file routines. Retain separate Git-specific code for executable selection, reads and hook indexes. Update the embedded workers and verify the upgrade from the previously shipped single file.
 
 Split these into independently usable plans. Move the installer last, in its own plan, after the file and process plans have proven the services in the tools; if that plan fails, the earlier plans stand. Trace every file candidate, including Meter, intent, remote and installer code. Move the shared operations, remove superseded copies and update their installed counterparts in the same step. Record any independent startup reads and caller-specific policies that remain.
@@ -91,29 +95,14 @@ Guard each shared Promise and refusal class once. Review the existing [Code Map]
 
 ## Signals the change is wrong
 
-A file read requires an unrelated tool, a missing optional module breaks a core command, an uncertain observation permits lock removal, a managed descendant survives either cleanup check, a caller silently changes behavior, or the same fix still requires edits to multiple implementations.
+A file read requires an unrelated tool, a missing optional module breaks a core command, an uncertain observation permits lock removal, a managed descendant survives either cleanup check, a caller silently changes behavior, or the same fix still requires edits to multiple implementations, apart from the named startup reads.
 
 ## Scope delta
 
 - **Scope delta**: preserved. **disposition**: guard. Consolidate the Git interface in the existing package instead of recreating `git_read.py`. Keep the extraction, installer and upgrade work, both cleanup fixes, test consolidation and both smaller cleanups. Add independent loading and process inspection.
 
-## Review -- Claude (independent Proposal Reviewer, claude-opus-5-5) -- 2026-12-14
+## Review outcomes
 
-**Tier**: usual
-
-The proposal aims to give file access, process running and process inspection one owner each, so one fix reaches every tool, and to close two cleanup gaps in security tools. I read commit `2b5c39d6f`. Every cited line matches: verify's `_kill` (`verify/__init__.py:706`) stops only the direct child; audit calls `_kill_tree` only on timeout or overflow (`audit/__init__.py:603`); the link checker declares four Windows process and job functions it never calls (`_prose/links.py:876-883`); the nine named tests exist. I ran no tests.
-
-**Finding 1 (claims).** The text never names "all seven runners". The list was dropped after `3f03247fe` (its line 61). `git grep` finds process starts in 24 tool, release and installer files, not counting shipped copies, including a bounded Git runner in the release tools that copies the Git reader's settings (`build_release_zip.py:54-70`). Satisfier: list the seven by file, as before. Add one line for the others (`build_release_zip.py:_git`, `security_check.py`, `archive.py:213,607`, `remote.py`, `_test_graph/core/run.py:89`, `install/labels.py:178`, `_scaffold/merge.py:178`, `upgrade.py:1827`). For each, say whether it moves or stays and why.
-
-**Finding 2 (design completeness).** The proposal loads the services as separate packages but never says how one reaches another. `load_source_package` refuses a relative import outside its package and sends an absolute import to `sys.path` (`tool_startup.py:291`). So an `import _bounded...` inside Git or process code would load unchecked code from disk. `load_package` also refuses a folder that is not directly in the tool folder (`tool_startup.py:111`). Satisfier, in the Proposal: "No service imports another by name. An entry point loads each one from checked bytes and passes it in. Process receives inspection, and Git receives files and process." Also say whether `tool_startup.py` changes to load nested folders.
-
-**Finding 3 (consistency).** "Keep the minimum independent read" at each entry point leaves startup readers in Session (`contained.py:468`), the installer (`lockfile.py:64`) and the Windows worker. That conflicts with the signal "the same fix still requires edits to multiple implementations." Satisfier: name these readers now. Then either exempt them from that signal or put one bootstrap read in `tool_startup.py`.
-
-**Foundations:**
-
-1. **Should this happen as framed?** Yes, for the file services and both cleanup fixes. Consolidating the process runners is justified for the four that already pair groups with limits.
-2. **How does it fit the project?** It builds on `tool_startup.py` checked loading, Session's contained file code, `_git_read`'s process handling and the sweep and worker embedding. It changes the install inventory and lock hashes.
-3. **Best alternative.** Ship the two cleanup fixes and the file services first, and consolidate the runners after that.
-4. **What would show it wrong.** The wiring between services and the startup readers would need more trusted loader code than the copies it removes.
-
-**Does any rule weaken or disappear?** No rule text is changed. The proposal edits tool docs and Promises only.
+1. Taken: Migrate by workflow, step 3, names the seven runners by file and gives the rule and outcome for each other call that starts a program.
+2. Taken: Install together and load separately now says no service imports another by name, each entry point passes loaded services in, and the first plan extends `tool_startup.py` to load nested service folders.
+3. Taken: Install together and load separately names the three startup reads that stay separate and why; Signals the change is wrong exempts them.
