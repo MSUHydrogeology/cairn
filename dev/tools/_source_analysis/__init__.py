@@ -11,6 +11,8 @@ PACKAGE_FILES = (
     'languages/javascript.py', 'languages/julia.py', 'languages/markdown.py', 'languages/matlab.py',
     'languages/python.py', 'languages/python_syntax.py', 'languages/r.py', 'languages/rust.py',
 )
+# Raise when a reader changes what it stores for an unchanged file; Code Map and the test graph
+# discard saved facts on a mismatch.
 FACTS_FORMAT = 7
 _SOURCE_ANALYSIS = ContextVar('source_analysis', default=None)
 
