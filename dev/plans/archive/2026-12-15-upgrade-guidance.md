@@ -1,7 +1,7 @@
 # Plan: Finish the upgrade with working tools
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-upgrade-guidance.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 5e94c7144 (Codex GPT-6, 2026-12-15), plan security ec9b0e202 (Codex GPT-6, 2026-12-15), code usual 08f34b1ae (Codex GPT-6, 2026-12-15)
@@ -13,7 +13,7 @@ Help agents resolve retained tool edits and obsolete callers before they retire 
 
 ## What exists
 
-The [trials](../release/evidence/v0.12.0-upgrade-trials-2026-12-15.md) found compatible hashes alongside incompatible code. The installer already compares verbatim files, classifies security transitions, lists old paths and selects commands from a retirement table. Its old-path report prints up to twenty matches per section unless the agent requests the full list. The installer should keep doing those jobs without running project code.
+The [trials](../../release/evidence/v0.12.0-upgrade-trials-2026-12-15.md) found compatible hashes alongside incompatible code. The installer already compares verbatim files, classifies security transitions, lists old paths and selects commands from a retirement table. Its old-path report prints up to twenty matches per section unless the agent requests the full list. The installer should keep doing those jobs without running project code.
 
 **Planned symbols.** None. Reuse the report, command registry, file classifications and comparisons. No new functions or public names.
 
@@ -32,7 +32,7 @@ All four trial findings and graph migration guidance. No change to doctrine, gra
 
 On Mac with Cairn Python 3.13.13 I upgraded two disposable projects from tags v0.10.1 and v0.11.0 with installer commit `8669bc3c6` and the collaboration template committed in `952672167`. The first exercised a layout receipt and intermediate commit. Integrity matched 254 and 250 files respectively. Both reports distinguished the runner modes and surfaced old Onboarding offers. The second preview put a Python caller ahead of 24 Markdown references. Its full list kept all 24. An old call outside a retained tool's slots still required manual search.
 
-The second apply preserved a modified graph store module. Integrity passed, a repeat preview flagged the file alongside the matching revision, and conversion failed on the expected missing import. Using the reviewed release code and finalizing just that path restored conversion and current coverage. Both full and starter collaboration guides ended cleanly. The earlier isolated [guard probe](../release/evidence/v0.12.0-upgrade-trials-2026-12-15.md) covers the missing root. Prose gates passed.
+The second apply preserved a modified graph store module. Integrity passed, a repeat preview flagged the file alongside the matching revision, and conversion failed on the expected missing import. Using the reviewed release code and finalizing just that path restored conversion and current coverage. Both full and starter collaboration guides ended cleanly. The earlier isolated [guard probe](../../release/evidence/v0.12.0-upgrade-trials-2026-12-15.md) covers the missing root. Prose gates passed.
 
 I ran `python -B dev/tools/test_graph.py select 5338d25c2 952672167` and the matching coverage comparison. The selector listed 39 development files. I repeated selection and coverage for the review edits through `93b86f60b`. Both comparisons completed. The last coverage report had 540 uncovered and 28 unresolved-guard advisories, with no missing promises or incomplete comparisons. I chose the six files directly checking the changes and ran `python -B dev/tools/test_graph.py run -n 2 --files tests/security/test_git_read_routes.py tests/test_drift_surfacing.py tests/test_installer_advisory_checks.py tests/test_installer_state_checks.py tests/test_security_capability_install.py tests/unit/test_upgrade_components.py`. The first run passed but withheld all six results when I committed the review edits during the run. On Mac with Cairn Python 3.13.13 the rerun at `93b86f60b` recorded all six green, 371 cases passed in 327 seconds. The runner reported 86 stale files outside this check.
 
@@ -40,9 +40,29 @@ I ran `python -B dev/tools/test_graph.py select 5338d25c2 952672167` and the mat
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-15 UTC was 67.3% (3,603 of 5,352 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| verify | gpt-6.3-astra | frontier | 60 | 5166346.8 | none | unknown | none |
+| revision | gpt-6.3-astra | frontier | 21 | 2178581.2 | 360.1 s | unknown | 6 |
+| code-review | gpt-6.3-astra | frontier | 66 | 5719189.2 | 406.1 s | unknown | none |
+| guide | gpt-6.3-astra | frontier | 23 | 1753112.4 | none | unknown | none |
+| Report and callers | gpt-6.3-astra | frontier | 18 | 1127907.6 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 10 | 451124 | none | unknown | none |
+| report | gpt-6.3-astra | frontier | 22 | 1411372.4 | none | unknown | none |
+| plan | gpt-6.3-astra | frontier | 43 | 2941265.2 | none | unknown | none |
+| plan-security-review | gpt-6.3-astra | frontier | 18 | 970993.2 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 14 | 663239.2 | none | unknown | none |
+| report | GPT-6 | medium | unknown | unknown | unknown | 117.248 s (1 run) | unknown |
+| callers | GPT-6 | medium | unknown | unknown | unknown | 198.45 s (1 run) | unknown |
+| guide | GPT-6 | medium | unknown | unknown | unknown | 311.368 s (1 run) | unknown |
+| code-review | GPT-6 | medium | unknown | unknown | unknown | 230.136 s (1 run) | unknown |
+| dev&#47;proposals&#47;2026-12-15-codex-upgrade-guidance.md&#58; revision | gpt-6.3-astra | frontier | 13 | 933976 | none | unknown | none |
+
+Commits: 13 before the archive commit (changed the plan or name it).
 
 ## Review outcomes
 
