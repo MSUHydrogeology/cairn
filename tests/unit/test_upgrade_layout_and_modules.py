@@ -420,6 +420,9 @@ def _work_intents_seed(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture
 def work_intents_project(tmp_path: Path, _work_intents_seed: Path) -> Path:
+    """Promises:
+    - Return an independent copy of the work-intents installation for each case.
+    """
     return _copy_project(_work_intents_seed, tmp_path.resolve())
 
 
@@ -1207,7 +1210,9 @@ def test_adoption_failed_board_stage_does_not_record_success(
 
 @pytest.fixture(scope="module")
 def collision_seed(tmp_path_factory: pytest.TempPathFactory, _work_intents_seed: Path) -> Path:
-    """Stage a package addition over one existing adopter fork."""
+    """Promises:
+    - Stage a package addition over one existing adopter fork for the collision checks.
+    """
     folder = tmp_path_factory.mktemp("collision-seed").resolve()
     target = _copy_project(_work_intents_seed, folder)
     collide = _PKG_DSTS[1]
@@ -1216,6 +1221,9 @@ def collision_seed(tmp_path_factory: pytest.TempPathFactory, _work_intents_seed:
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
     assert s.main(base + ["--stage"]) == 0
     return target
+
+
+_DUMMY_AUTH = "x.py@" + "0" * 64 + "@" + "0" * 64
 
 
 @requires_intent_package

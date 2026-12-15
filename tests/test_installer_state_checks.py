@@ -3090,12 +3090,17 @@ def _recorded_release(tmp_path_factory: pytest.TempPathFactory, _state_seeds):
     lock["cairn_commit"] = _retirement_git(scratch, "rev-parse", "HEAD")
     changed.write_bytes(changed.read_bytes() + b"\n# upstream change\n")
     record["base_hash"] = "sha256:" + "0" * 64  # well formed, not this file's
+    # The one-template release has no module tree or shared source readers.
+    lock["modules"] = []
     lock["files"] = [record]
     return installed, scratch, lock
 
 
 @pytest.fixture
 def release_project(tmp_path: Path, _recorded_release):
+    """Promises:
+    - Give each case its own installed file, release history and matching lock record.
+    """
     installed, history, recorded_lock = _recorded_release
     lock = deepcopy(recorded_lock)
     record, = lock["files"]
