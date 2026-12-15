@@ -73,6 +73,8 @@ _PACKAGE = re.compile(rf'\bpackage\s+({_IDENTIFIER}(?:\s*\.\s*{_IDENTIFIER})*)\s
 _IMPORT = re.compile(rf'\bimport\s+(static\s+)?({_IDENTIFIER}(?:\s*\.\s*{_IDENTIFIER})*\s*\.\s*(?:{_IDENTIFIER}|\*))\s*;')
 _QUALIFIED_TYPE = re.compile(
     rf'{_TYPE_POSITION}({_DOTTED_NAME})|(?<![\w.$])({_DOTTED_NAME})\s+{_IDENTIFIER}\s*(?=[=(;,\[):])')
+_QUALIFIED_CALL = re.compile(rf'(?<![\w.$])({_DOTTED_NAME})\s*\(')
+_LITERAL = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
 
 
 def _visible_type_owners(types, target_package, name, package, path):
@@ -92,28 +94,61 @@ def _qualified_type_links(reference, types, package, path, *, bound=None):
     return [], False
 
 
-def complete_snapshot(code, modules, inputs, config, *, callers=None):
+def _method_calls(parsed, simple_type_links, types, package, path, methods):
+    """Match the qualifier and the member together, within each method."""
+    calls = {}
+    for item in parsed.definitions:
+        if item.kind != 'function':
+            continue
+        text = _LITERAL.sub(' ', '\n'.join(parsed.code[n - 1] or '' for n in sorted(item.own)))
+        for call in _QUALIFIED_CALL.findall(text):
+            qualifier, _, name = re.sub(r'\s+', '', call).rpartition('.')
+            if '.' in qualifier:
+                namespace, _, klass = qualifier.rpartition('.')
+                owners = [(klass, owner, klass) for owner in _visible_type_owners(types, namespace, klass, package, path)]
+            else:
+                if re.search(rf'\b{_IDENTIFIER}\s+{re.escape(qualifier)}\s*[,;)=]', text):
+                    continue
+                owners = simple_type_links(qualifier) or ()
+            for _, owner, klass in owners:
+                method = klass + '.' + name
+                if methods.get((owner, method), set()) & {package, None}:
+                    calls.setdefault(item.name, set()).add((owner, method))
+    return calls
+
+
+def complete_snapshot(code, modules, inputs, config, *, callers=None, source_calls=None):
     """Resolve Java type uses from the supplied source snapshot.
 
     Promises:
     - Link every eligible top-level owner of a source-proven Java reference, respecting import precedence.
     - Keep known links when unresolved references make the answer partial.
     - Resolve links from an explicit set of caller paths when supplied.
+    - When requested, bind class-qualified calls to visible static methods by enclosing function.
     - Mark unreadable tests and required source inputs unavailable. Read only the supplied snapshot.
     """
     summaries = {summary['path']: summary for summary in modules.values()}
     java_paths = {path for path in code if path.endswith('.java')}
-    sources, types = {}, {}
+    sources, types, methods = {}, {}, {}
     for path in sorted(java_paths):
         summary = summaries.get(path)
         parsed = _parse(code[path]) if summary is not None else None
         if parsed is None:
             continue
         text = '\n'.join(line for line in parsed.code if line)
-        text = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', ' ', text)
+        text = _LITERAL.sub(' ', text)
         declared = _PACKAGE.search(text)
         package = re.sub(r'\s+', '', declared[1]) if declared else ''
-        sources[path] = (package, text)
+        sources[path] = (package, text, parsed)
+        if source_calls is not None:
+            for item in parsed.definitions:
+                if item.kind != 'function':
+                    continue
+                header = next((parsed.code[n - 1] for n in sorted(item.own)
+                               if parsed.code[n - 1] and not TABLE.leading.match(parsed.code[n - 1])), '')
+                modifiers = re.match(MODIFIERS, header)[0].split()
+                if 'static' in modifiers and 'private' not in modifiers:
+                    methods.setdefault((path, item.name), set()).add(None if item.public else package)
         for name in summary['topDefs']:
             types.setdefault((package, name), []).append((path, name in summary['public']))
     unreadable = java_paths - sources.keys()
@@ -134,7 +169,7 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
         summary = summaries[path]
         if callers is None and 'fileGuards' not in summary:
             continue
-        package, text = sources[path]
+        package, text, parsed = sources[path]
         links, partial = [], False
         explicit, on_demand = {}, set()
         for static, reference in _IMPORT.findall(text):
@@ -169,6 +204,8 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
                           _visible_type_owners(types, target, name, package, path)]
             return [(name, owner, name) for owner in owners] if owners else None
 
+        if source_calls is not None:
+            source_calls[path] = _method_calls(parsed, simple_type_links, types, package, path, methods)
         body = re.sub(r'\b(?:package|import)\s+[^;]+;', '', text)
         for match in _QUALIFIED_TYPE.finditer(body):
             reference = re.sub(r'\s+', '', match[1] or match[2])
@@ -208,3 +245,6 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
             for guard in guards)
         result[path] = (sorted(set(links)), (), unavailable, partial)
     return result
+
+
+source_bindings = scan.source_bindings(complete_snapshot)

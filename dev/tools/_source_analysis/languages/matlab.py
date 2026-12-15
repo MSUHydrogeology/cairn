@@ -416,7 +416,7 @@ def _previous_line(tokens, k):
 class _Parsed(shared.Parsed):
     parents: tuple[str, ...]
     limited_methods: dict[str, str]
-    receivers: tuple[tuple[int, int, str], ...]
+    functions: tuple[tuple[int, int, str, str | None], ...]
     static_methods: bool
 
 
@@ -476,13 +476,14 @@ def _scan(text):
                 break
         return shared.section_lines(comments, 'Promises')
 
-    found = []
+    found, functions = [], []
     if klass is not None:
         found.append(shared.Definition(klass['name'], 'class', True, classOwn, classLines, help_promises(klass),
                                        uses(classOwn), (klass['first'], klass['last'])))
     for item in defs:
         inClass = item['inClass']
         name = f"{klass['name']}.{item['name']}" if inClass else item['name']
+        functions.append((item['k'], item['stop'], name, item['receiver']))
         promises = help_promises(item)
         found.append(shared.Definition(name, 'function', item['access'] == 'public' if inClass else item is entry, item['span'],
                                  item['span'] | classOwn if inClass else item['span'], promises, uses(item['span']), (item['first'], item['last'])))
@@ -494,7 +495,7 @@ def _scan(text):
                    parents=klass['parents'] if klass else (), static_methods=bool(klass and klass['static']),
                    limited_methods={item['name']: item['access'] for item in defs
                                     if item['access'] != 'public' and '.' not in item['name']},
-                   receivers=tuple((item['k'], item['stop'], item['receiver']) for item in defs if item['receiver']))
+                   functions=tuple(functions))
 
 
 @_source_fact
@@ -616,28 +617,35 @@ def _calls(tokens, receiver=None):
     return calls, own_calls if not reassigned else set(), partial or reassigned
 
 
-@_source_fact
 def source_references(raw):
     """Read callable names from parsed MATLAB source.
 
     Promises:
     - Return callable names, methods called through their own object, and a flag for unsettled references.
+    - Combine calls across the file while keeping each method's object references local to that method.
     """
+    return _references(raw)[:3]
+
+
+@_source_fact
+def _references(raw):
+    """Keep the calls from each function alongside the file's combined references."""
     item = _parsed(raw)
     tokens, _code = _tokenize(line or '' for line in item.code)
     calls, own_calls, partial = set(), set(), item.static_methods
-    cursor = 0
-    for start, stop, receiver in (*item.receivers, (len(tokens), len(tokens), None)):
+    cursor, scoped = 0, {}
+    for start, stop, name, receiver in (*item.functions, (len(tokens), len(tokens), None, None)):
         outside, _own, unknown = _calls(tokens[cursor:start])
         calls.update(outside)
         partial |= unknown
-        if receiver is not None:
+        if name is not None:
             inside, own, unknown = _calls(tokens[start:stop], receiver)
+            scoped.setdefault(name, set()).update(inside)
             calls.update(inside)
             own_calls.update(own)
             partial |= unknown
         cursor = stop
-    return calls, own_calls, partial
+    return calls, own_calls, partial, scoped
 
 
 def _owner_names(path):
@@ -663,7 +671,19 @@ def _parents(path, classes, parsed):
                 todo.extend(parsed[owner].parents)
 
 
-def complete_snapshot(code, modules, inputs, config, *, callers=None):
+def _function_calls(scoped, links):
+    """Apply the file's visible entries only to the functions that call them."""
+    targets = {}
+    for bound, owner, entry in links:
+        targets.setdefault(bound, set()).add((owner, entry))
+    result = {}
+    for caller, names in scoped.items():
+        for name in names & targets.keys():
+            result.setdefault(caller, set()).update(targets[name])
+    return result
+
+
+def complete_snapshot(code, modules, inputs, config, *, callers=None, source_calls=None):
     """Complete MATLAB source links from the supplied snapshot.
 
     Promises:
@@ -672,6 +692,7 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
     - Return a partial answer for unsettled references, keeping the links that can be read.
     - Return unavailable only when a test or a guard target in the snapshot cannot be read.
     - Resolve links from an explicit set of caller paths when supplied.
+    - When requested, bind visible function calls to their enclosing functions.
     """
     summaries = {item['path']: item for item in modules.values()}
     parsed = {path: _parsed(raw) for path, raw in code.items()
@@ -709,7 +730,7 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
             continue
         if callers is None and 'fileGuards' not in summary:
             continue
-        calls, own_calls, partial = source_references(raw)
+        calls, own_calls, partial, scoped = _references(raw)
         links = set()
         folder = path.rpartition('/')[0]
         for name in calls:
@@ -726,7 +747,12 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
                     links.add((method, owner, f'{klass}.{method}'))
                 else:
                     partial = True
+        if source_calls is not None and links:
+            source_calls[path] = _function_calls(scoped, links)
         guards = {guard.partition('::')[0] for guard in summary.get('fileGuards', ())}
         unavailable = any(guard in code and guard not in summaries for guard in guards)
         result[path] = (sorted(links), (), unavailable, partial)
     return result
+
+
+source_bindings = shared.source_bindings(complete_snapshot)

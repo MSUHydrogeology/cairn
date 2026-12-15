@@ -31,10 +31,13 @@ def summarize(path, raw, config, needles=(), *, declarations=False, isTest=False
 
     Promises:
     - Keep qualified module members and include dotted name references when the file is read as a test.
+    - For a source file, give each definition its own Julia call spellings for resolving literal includes.
     - Return None when the shared reader refuses the source.
     """
     result = _source.add_module_members(
         _reader.summarize(path, raw, config, needles, declarations=declarations, isTest=isTest), raw)
     if result is not None and isTest:
         result['chains'] = _source.source_chains(raw)
+    elif result is not None:
+        result['readerCallRefs'] = _source.function_calls(raw)
     return result

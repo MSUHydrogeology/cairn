@@ -190,6 +190,24 @@ def source_chains(raw):
     return {tuple(match.group().split('.')) for match in re.finditer(r'\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*!?)+', text)}
 
 
+def function_calls(raw):
+    """Read call spellings for literal includes.
+
+    Promises:
+    - Return calls by enclosing definition in readable Julia source. Preserve dotted names and a final !.
+    - Exclude comments, strings and the declaration itself. Return an empty map for unreadable input.
+    """
+    parsed = SOURCE_READER.parse(raw)
+    calls = {}
+    if parsed is not None:
+        for item in parsed.definitions:
+            text = _masked('\n'.join(parsed.code[n - 1] or '' for n in sorted(item.own)))
+            names = re.findall(r'(?<![\w.])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*!?)\s*\(', text)
+            own = item.name.rsplit('.', 1)[-1]
+            calls.setdefault(item.name, set()).update(name for name in names if name != own)
+    return calls
+
+
 def summarize(path, raw, config=None, *, declarations=False):
     """Summarize Julia source and its module members.
 

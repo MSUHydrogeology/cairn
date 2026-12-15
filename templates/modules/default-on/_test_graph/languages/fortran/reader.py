@@ -4,7 +4,7 @@
 
 Promises:
 - Recognize ``test_*.f90`` files and name test cases from their ``cairn_begin`` calls.
-- Recognize ``cairn_skip`` forms and use the shared Fortran reader for definitions and snapshot links.
+- Recognize ``cairn_skip`` forms and use the shared Fortran reader for definitions, snapshot links and procedure calls.
 """
 
 import re
@@ -17,6 +17,7 @@ PLUGIN = _source.PLUGIN
 TEST_FILES = TestFiles('.f90', begins='test_')
 snapshot_sources = _source.snapshot_sources
 complete_snapshot = _source.complete_snapshot
+source_bindings = _source.source_bindings
 
 
 _SUBROUTINE = re.compile(_source.PROCEDURE_PREFIX + r'subroutine\s+\w+', re.IGNORECASE)

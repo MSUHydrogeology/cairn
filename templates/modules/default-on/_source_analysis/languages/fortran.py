@@ -54,7 +54,7 @@ _base_parse = scan.table_parser(TABLE)
 def _statements(parsed):
     """Join free-form continuation lines without reading any additional source."""
     pending = ''
-    for line in parsed.code:
+    for number, line in enumerate(parsed.code, 1):
         if not line:
             continue
         line = line.lower().strip()
@@ -63,10 +63,10 @@ def _statements(parsed):
         continued = line.endswith('&')
         pending += (' ' if pending else '') + (line[:-1] if continued else line)
         if not continued:
-            yield pending
+            yield number, pending
             pending = ''
     if pending:
-        yield pending + ' &'
+        yield number, pending + ' &'
 
 
 def _entities(text):
@@ -99,7 +99,7 @@ def _module_facts(parsed):
     derived = False
     uncertain = uses = False
     imports = []
-    for line in _statements(parsed):
+    for _, line in _statements(parsed):
         start = re.match(r'module\s+(?!procedure\b|subroutine\b|function\b)(\w+)\s*$', line)
         if start and current is None:
             current, depth, default, explicit, members, derived, uncertain, uses = start[1], 0, True, {}, {}, False, False, False
@@ -328,13 +328,44 @@ def _complete_owner(owner, owners, eligible):
     return path, members, partial, redirects
 
 
-def complete_snapshot(code, modules, inputs, config, *, callers=None):
+def _procedure_calls(parsed, statements, bindings):
+    """A procedure's own USE overrides a host import under the same spelling."""
+    scopes = {number: item.name for item in parsed.definitions for number in item.own}
+    imports, calls = {}, {}
+    for number, line in statements:
+        scope = scopes.get(number)
+        if scope is None:
+            continue
+        if number in bindings:
+            local = imports.setdefault(scope, {})
+            for bound, source, member in bindings[number]:
+                local.setdefault(bound, set()).add((source, member))
+        elif not _PROCEDURE.match(line):
+            text = re.sub(r'"[^"]*"|' + r"'[^']*'", ' ', line)
+            text = re.sub(r'%\s*\w+', '', text)
+            names = re.findall(r'\bcall\s+(\w+)|\b(\w+)\s*\(', text)
+            calls.setdefault(scope, set()).update(first or second for first, second in names)
+    result = {}
+    for item in parsed.definitions:
+        if item.kind != 'function':
+            continue
+        host, _, name = item.name.rpartition('.')
+        local = imports.get(item.name, {})
+        for bound in calls.get(item.name, ()):
+            targets = local.get(bound, imports.get(host, {}).get(bound, ()))
+            if targets:
+                result.setdefault(name, set()).update(targets)
+    return result
+
+
+def complete_snapshot(code, modules, inputs, config, *, callers=None, source_calls=None):
     """Link Fortran sources to eligible module members in the supplied snapshot.
 
     Promises:
     - Keep eligible module-member and ancestor links when source references remain unsettled.
     - Mark an unreadable test or required source unavailable. Preserve configured root-file dependencies.
     - Use the supplied caller paths and consider all supplied sources eligible when no build is configured.
+    - When requested, bind calls to procedure and host imports in their own scopes.
     - Read only the supplied snapshot. Open no files and run no code.
     """
     settings = config.get('plugins', {}).get(PLUGIN, {})
@@ -383,7 +414,8 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
         if callers is None and 'fileGuards' not in summary:
             continue
         parsed = readable[path]
-        lines = list(_statements(parsed))
+        statements = list(_statements(parsed))
+        lines = [line for _, line in statements]
         guards = {guard.partition('::')[0] for guard in summary.get('fileGuards', ())}
         unavailable = shared_unavailable or any(
             (guard in code and guard not in summaries) or (guard in paths and guard not in readable)
@@ -410,13 +442,15 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
                 for name in used & members.keys():
                     links.update((name, source, member)
                                  for source, member in redirects.get(name, ((target, name),)))
-        for line in lines:
+        bindings = {}
+        for number, line in statements:
             if line.startswith('#') or line.endswith('&') or ';' in line and re.search(r'\buse\b', line):
                 partial = True
             use = _use_entries(line)
             if use is None:
                 partial |= bool(re.match(r'use\b', line))
                 continue
+            bindings[number] = set()
             nature, module, only, aliases, uncertain = use
             if nature == 'intrinsic' or module == 'cairn_test':
                 continue
@@ -433,8 +467,14 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
                     if not members.get(member):
                         partial = True
                     elif bound in parsed.names:
-                        links.update((bound, source, linked) for source, linked in
-                                     redirects.get(member, ((target, member),)))
+                        bindings[number].update((bound, source, linked) for source, linked in
+                                                redirects.get(member, ((target, member),)))
+            links.update(bindings[number])
+        if source_calls is not None:
+            source_calls[path] = _procedure_calls(parsed, statements, bindings)
         partial |= any(member in collisions[source] for _, source, member in links)
         result[path] = (sorted(links), dependencies, unavailable, partial)
     return result
+
+
+source_bindings = scan.source_bindings(complete_snapshot)

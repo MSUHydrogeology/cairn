@@ -4,7 +4,7 @@
 
 Promises:
 - Recognize Java files with a stem ending in ``test`` and name cases from their void methods.
-- Recognize annotation and assumption skip forms and use the shared Java reader for snapshot links.
+- Recognize annotation and assumption skip forms and use the shared Java reader for snapshot links and static calls.
 """
 
 import re
@@ -16,6 +16,7 @@ _source = source_package().java
 PLUGIN = _source.PLUGIN
 TEST_FILES = TestFiles('.java', ends='test')
 complete_snapshot = _source.complete_snapshot
+source_bindings = _source.source_bindings
 
 
 _CASES = scan.Cases(

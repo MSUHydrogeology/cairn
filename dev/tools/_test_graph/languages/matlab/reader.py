@@ -11,6 +11,7 @@ _source = source_package().matlab
 PLUGIN = _source.PLUGIN
 TEST_FILES = TestFiles('.m', begins='test', ends='test', support_prefixes=('+', '@'))
 complete_snapshot = _source.complete_snapshot
+source_bindings = _source.source_bindings
 matlab_declarations = _source.matlab_declarations
 
 

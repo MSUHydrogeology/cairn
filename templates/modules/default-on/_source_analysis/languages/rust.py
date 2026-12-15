@@ -159,8 +159,8 @@ def _bounded_parse(raw):
 
 def _module_paths(parsed, path, available):
     """Return string-masked text and each module declaration's alias, paths and conditional status."""
-    text = '\n'.join(line for line in parsed.code if line)
-    masked = _STRING.sub(lambda match: ' ' * len(match[0]), text)
+    text = '\n'.join(line or '' for line in parsed.code)
+    masked = _STRING.sub(lambda match: re.sub(r'[^\n]', ' ', match[0]), text)
     declarations = []
     attributes_start, previous_end = None, 0
     for match in _MODULE_OR_ATTRIBUTE.finditer(masked):
@@ -189,12 +189,12 @@ def snapshot_sources(code, snapshot, config):
     """Name Rust root files to index for cross-file links.
 
     Promises:
-    - Return only configured root files named by test module declarations and present in the snapshot. Open no files.
+    - Return only configured root files named by module declarations and present in the snapshot. Open no files.
     """
     roots = set(config['rootFiles']) & snapshot.keys()
     found = set()
     for path, raw in code.items():
-        if path.startswith(config['testsPrefix']) and path.endswith('.rs') and (parsed := _bounded_parse(raw)):
+        if path.endswith('.rs') and (parsed := _bounded_parse(raw)):
             _text, declarations = _module_paths(parsed, path, roots)
             for _alias, paths, _conditional in declarations:
                 found.update(roots.intersection(paths))
@@ -260,10 +260,11 @@ def _member_facts(parsed):
     return members
 
 
-def _module_links(text, alias, path, members, *, local=False):
+def _module_links(text, alias, path, members, *, local=False, bindings=None):
     """Link named, grouped and qualified uses of one readable module."""
     prefix = rf'\b{re.escape(alias)}::\s*'
-    imports = re.compile(rf'\buse\s+{prefix}(?:\{{([^}}]*)\}}|({_IDENTIFIER}(?:\s+as\s+{_IDENTIFIER})?))\s*;')
+    scope = r'(?:(?:crate|self)::\s*)?' if bindings is not None and '::' not in alias else ''
+    imports = re.compile(rf'\buse\s+{scope}{prefix}(?:\{{([^}}]*)\}}|({_IDENTIFIER}(?:\s+as\s+{_IDENTIFIER})?))\s*;')
     references, partial = [], False
     for match in imports.finditer(text):
         entries = match[1].rstrip().removesuffix(',').split(',') if match[1] is not None else [match[2]]
@@ -271,7 +272,7 @@ def _module_links(text, alias, path, members, *, local=False):
             parts = re.split(r'\s+as\s+', entry.strip())
             if (len(parts) <= 2 and parts[0] != 'self'
                     and all(re.fullmatch(_IDENTIFIER, part) for part in parts)):
-                references.append((parts[-1], parts[0]))
+                references.append((parts[-1], parts[0], match.start()))
             else:
                 partial = True
     remaining = imports.sub('', text)
@@ -280,14 +281,17 @@ def _module_links(text, alias, path, members, *, local=False):
         if re.match(r'\s*!', remaining[match.end():]):
             partial = True
         else:
-            references.append((alias, match[1]))
+            references.append((alias, match[1], None))
     partial |= bool(re.search(prefix, direct.sub('', remaining)))
     links = []
-    for bound, member in references:
+    for bound, member, offset in references:
         public, test_local, conditional = members.get(member, (False, False, False))
         visible = test_local if local else public
         if visible:
             links.append((bound, path, member))
+            if bindings is not None:
+                key = bound if offset is not None else alias + '::' + member
+                bindings.setdefault(offset, {}).setdefault(key, set()).add((path, member))
         partial |= conditional or not visible
     return links, partial
 
@@ -324,7 +328,32 @@ def _nested_partial(text, links, module_aliases, code, owners):
     return partial
 
 
-def complete_snapshot(code, modules, inputs, config, *, callers=None):
+def _function_calls(parsed, text, bindings):
+    """Scope each USE by its source offset, leaving qualified calls and file imports visible throughout."""
+    functions = [item for item in parsed.definitions if item.kind == 'function']
+    owners = {n: item.name for item in functions for n in item.own}
+    imports = {None: bindings.pop(None, {})}
+    start, line = 0, 1
+    for offset in sorted(bindings):
+        line += text.count('\n', start, offset)
+        start = offset
+        local = imports.setdefault(owners.get(line), {})
+        for name, choices in bindings[offset].items():
+            local.setdefault(name, set()).update(choices)
+    lines = text.split('\n')
+    calls = {}
+    for item in functions:
+        body = '\n'.join(lines[n - 1] for n in sorted(item.own)).partition('{')[2]
+        for name in re.findall(r'(?<![\w.])(\w+(?:::\s*\w+)*)\s*\(', body):
+            name = re.sub(r'\s+', '', name)
+            bare = name.removeprefix('crate::').removeprefix('self::')
+            targets = imports.get(item.name, {}).get(name, imports[None].get(name, imports[None].get(bare)))
+            if targets:
+                calls.setdefault(item.name, set()).update(targets)
+    return calls
+
+
+def complete_snapshot(code, modules, inputs, config, *, callers=None, source_calls=None):
     """Resolve Rust library and test-local imports from the supplied snapshot.
 
     Promises:
@@ -333,6 +362,8 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
     - Bind the manifest for every Rust test, including an unreadable test. Retain required input dependency paths.
     - Mark unreadable required inputs unavailable. Open no files and run no code.
     - Resolve file-local module links for explicitly supplied caller paths without requiring a test setup.
+    - When requested, bind visible calls per enclosing function, including imports from sibling modules declared
+      in the library root. Require the configured Cargo manifest.
     """
     setup = config.get('plugins', {}).get(PLUGIN, {}).get('setup')
     manifest = posixpath.join(posixpath.dirname(setup), 'Cargo.toml') if setup else 'Cargo.toml'
@@ -357,6 +388,8 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
     library_unavailable = blob is None or library_members is None
     owner_members = {target: library_members}
     root_files = set(config.get('rootFiles', ()))
+    library_modules = _module_paths(library_source, target, code)[1] if source_calls is not None and library_source else ()
+    children = {path for _, candidates, _ in library_modules for path in candidates}
     result = {}
     for path, source in code.items():
         selected = path.startswith(config['testsPrefix']) if callers is None else path in callers
@@ -365,7 +398,7 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
         summary = owners.get(path)
         if callers is None and summary is not None and 'fileGuards' not in summary:
             continue
-        manifest_required = callers is None or blob is not None
+        manifest_required = callers is None or blob is not None or (source_calls is not None and setup is not None)
         dependencies = {manifest} if manifest_required else set()
         if library_members is None and target is not None:
             dependencies.add(target)
@@ -374,10 +407,16 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
             result[path] = ([], dependencies, True, False)
             continue
         text, declarations = _module_paths(parsed, path, code)
+        if path in children:
+            for alias, candidates, conditional in library_modules:
+                for scope in ('crate::', 'super::'):
+                    if scope + alias + '::' in text:
+                        declarations.append((scope + alias, candidates, conditional))
         links, partial, module_aliases = [], bool(_CFG.search(text)), set()
+        bindings = {} if source_calls is not None else None
         unavailable = manifest_required and library_unavailable
         if not library_unavailable:
-            links, uncertain = _module_links(text, name, target, library_members)
+            links, uncertain = _module_links(text, name, target, library_members, bindings=bindings)
             partial |= uncertain
             module_aliases.add(name)
         for alias, candidates, conditional in declarations:
@@ -400,12 +439,17 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None):
                         if linked is not None:
                             dependencies.add(linked)
                     continue
-                found, uncertain = _module_links(text, alias, linked, members, local=True)
+                found, uncertain = _module_links(text, alias, linked, members, local=True, bindings=bindings)
                 links.extend(found)
                 partial |= uncertain
                 if found and linked in root_files:
                     dependencies.add(linked)
         links = sorted(set(links))
         partial |= _nested_partial(text, links, module_aliases, code, owners)
+        if source_calls is not None:
+            source_calls[path] = _function_calls(parsed, text, bindings)
         result[path] = (links, dependencies, unavailable, partial)
     return result
+
+
+source_bindings = scan.source_bindings(complete_snapshot)
