@@ -178,7 +178,7 @@ def _site_skills_copy_vendor_name(tmp_path, monkeypatch, capsys) -> str:
         lifecycle.cmd_session_start(SimpleNamespace(
             handoff_marker="Handoff", fallback_commits=1))
     err = capsys.readouterr().err
-    assert "vendor\\u3164" in err
+    assert r"vendor\x9b\u202e\u3164" in err
     assert not (root / ".claude/skills").exists()
     return err
 

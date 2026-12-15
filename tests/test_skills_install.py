@@ -326,7 +326,7 @@ def test_installed_cli_runs_read_only(scaffolded: Path):
         cwd=scaffolded, check=True, capture_output=True,
     )
     proc = subprocess.run(
-        [sys.executable, str(scaffolded / CLI), "session-start"],
+        [sys.executable, "-B", str(scaffolded / CLI), "session-start"],
         cwd=scaffolded, capture_output=True, text=True,
     )
     assert proc.returncode == 0, proc.stderr
