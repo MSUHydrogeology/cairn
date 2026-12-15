@@ -72,3 +72,18 @@ The Maintainer said “Approve the 18 selected files on Mac”. I used the outpu
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Codex (GPT-6) -- 2026-12-15
+
+I found missed callers in three languages and extra callers in JavaScript. I edited an existing callee Promise in disposable reference-model examples at `f5520d105` with Cairn Python 3.13.13. I compared `select_tests` and `result_keys` with separate caller and callee guards.
+
+1. Put `leaf(x)` on the line after JavaScript’s `export const middle = x =>` or R’s `middle <- function(x)`. With a named import or literal source, the graph selected only the callee test. The caller’s key stayed unchanged. Both worked on one line. In `_source_analysis/scan.py`, retain continued bodies at declaration depth.
+2. In Rust, put `use crate::leaf::item;` between `pub fn other() {}` and `pub fn middle() -> i32 {item()}`. Only the callee guard was selected and the caller’s key stayed unchanged. Moving the import first fixed both. In `rust.py`, limit local imports in `_function_calls` to actual function bodies.
+3. Only `Wrapper.middle` called the JavaScript import, yet `Wrapper.idle` was selected and its key changed. In `resolver.py`, avoid substituting the class’s combined references for absent class calls when the reader supplies method calls.
+4. With the same named import, `function middle(leaf) {return leaf(1);}` also counted as a caller. Exclude imported names hidden by a parameter in `javascript.py`. Repeat these examples with the reader copies aligned.
+
+**Foundations**
+
+1. planned symbols checked: `_source_links`, `_source_inputs`, `_bindings_used`, `_direct_users`, `source_bindings`, `_path_uses`, `_procedure_calls`, `_method_calls`, `_references`, both `_function_calls`, `function_calls`. I found no unplanned module functions or new cross-module private calls.
+2. I confirmed Promises on all 28 changed public definitions and matched 27 Python twins against their owners. I read the coverage summary. No protected tests changed. I ran no permanent tests and did not verify the pending graph results.
+3. Keep the shared resolver and correct scope in the existing readers. The disposable checks distinguish each case.
