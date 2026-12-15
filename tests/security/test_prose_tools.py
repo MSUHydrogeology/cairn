@@ -276,8 +276,11 @@ def test_report_reads_a_tree_from_before_the_manifests_moved(tmp_path: Path, old
     _git(repo, "add", "-A"); _git(repo, "commit", "-m", "move the manifests")
     result = _run(repo, "diff", before_move, "HEAD")
     assert result.returncode == 0, result.stderr
-    assert "CHANGED AGENTS.md" in result.stdout
-    assert result.stdout.splitlines()[0].startswith(f"NOTICE first: {old_place}/prose_roots.txt")
+    notices, change, _ = result.stdout.partition("CHANGED AGENTS.md")
+    assert change
+    for name in ("prose_roots.txt", "content_scan_roots.txt"):
+        assert any(line.startswith("NOTICE ") and f"{old_place}/{name}" in line
+                   for line in notices.splitlines())
 
 
 def test_report_uses_explicit_default_branch_and_refuses_missing_metadata(tmp_path: Path) -> None:

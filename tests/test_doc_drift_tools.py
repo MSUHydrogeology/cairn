@@ -581,7 +581,7 @@ def test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mut
     with pytest.raises(AssertionError):
         _assert_discovery_finding(mutant, kind)
     assert mutant.returncode == 0
-    assert re.search(r"(?m)^.*:\s*(?:OK\s*--\s*)?1\s", mutant.stdout)
+    assert re.findall(r"\b\d+\b", mutant.stdout) == ["1"]
     assert (root / "broken.md").exists() and (root / "*.md").exists()
 
     if kind == "snippet":
@@ -609,7 +609,6 @@ def test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mut
             env=_discovery_cli_env(tmp_path / "candidate"),
             text=True, capture_output=True, timeout=30,
         )
-        assert clean.returncode == 0 and re.search(r"(?m)^.*:\s*2\s", clean.stdout)
     else:
         (root / "missing.md").write_text("# Now present\n", encoding="utf-8")
         clean = subprocess.run(
@@ -617,7 +616,7 @@ def test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mut
             env=_discovery_cli_env(tmp_path / "candidate"),
             text=True, capture_output=True, timeout=30,
         )
-        assert clean.returncode == 0 and re.search(r"(?m)^.*:\s*(?:OK\s*--\s*)?2\s", clean.stdout)
+    assert clean.returncode == 0 and re.findall(r"\b\d+\b", clean.stdout) == ["2"]
 
 
 # ---------------------------------------------------------------------------

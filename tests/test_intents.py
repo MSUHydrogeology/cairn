@@ -335,8 +335,9 @@ def test_stage_names_its_run_kind_and_warns_only_when_the_caller_is_unknown(repo
     # Known positive: no matching main transcript, so the caller is unknown and warns.
     bare = repo.intent(*stage, **env)
     assert bare.returncode == 0, bare.stderr
-    warning, = bare.stderr.splitlines()
-    assert session not in warning
+    status, warning = bare.stderr.splitlines()
+    assert "kind=session" in status and warning.strip()
+    assert session not in bare.stderr
 
     transcript = config / "projects/folder" / f"{session}.jsonl"
     transcript.parent.mkdir(parents=True)
@@ -352,19 +353,20 @@ def test_stage_names_its_run_kind_and_warns_only_when_the_caller_is_unknown(repo
     call("toolu_running", answered=False)
     main = repo.intent(*stage, **env)
     assert main.returncode == 0, main.stderr
-    assert warning not in main.stderr
+    assert main.stderr.splitlines() == [status]
     assert repo.records()[-1]["run"] == repo.records()[-2]["run"]
 
     # An identical declaration that already has its result is an earlier one: warn.
     call("toolu_done", answered=True)
     done = repo.intent(*stage, **env)
     assert done.returncode == 0, done.stderr
-    assert warning in done.stderr
+    assert done.stderr.splitlines() == [status, warning]
 
     named = repo.intent(*stage, "--provider", "claude",
                         "--run-kind", "agent", "--run", "agent-native-2", "--parent-session", session, **env)
     assert named.returncode == 0, named.stderr
-    assert warning not in named.stderr
+    agent_status, = named.stderr.splitlines()
+    assert "kind=agent" in agent_status and session not in agent_status
     assert repo.records()[-1]["run"] != repo.records()[-2]["run"]
 
 
