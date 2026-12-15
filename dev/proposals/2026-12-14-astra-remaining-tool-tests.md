@@ -5,14 +5,14 @@
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-14
-**Reviews**: proposal usual 23e7c70f5 (Claude, 2026-12-14)
+**Reviews**: proposal usual 23e7c70f5 (Claude, 2026-12-14); proposal security b384d78fc (Codex, 2026-12-14)
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/working-agreements.md
 
 ## Decision summary
 
 The Maintainer accepted 28 fewer cases in 11 files at light tier and authorized one Security Review for a further 107 cases in 26 files.
 
-The first group keeps the test graph’s exact selection expectations. The second group awaits review and a decision. Together the two groups could remove 82 test functions and 135 cases. These are source counts before host skips. I measured no runtime savings.
+The first group keeps the test graph’s exact selection expectations. The second group has had Security Review and awaits a separate decision. Together the two groups could remove 82 test functions and 135 cases. These are source counts before host skips. I measured no runtime savings.
 
 ## Context
 
@@ -97,7 +97,7 @@ The [protected surfaces rule](../rules/protected-surfaces.md) covers the install
 | `tests/test_security_capability_install.py::test_api_access_security_alone_installs_a_complete_group` | Keep each file and exact expected check list on the API-only row. | `tests/test_security_capability_install.py:307` | Unexpected hosting activation could escape. | 1 |
 | `tests/test_security_capability_install.py::test_web_hosting_security_alone_installs_a_complete_group` | Keep each file and exact expected check list on the hosting-only row. | `tests/test_security_capability_install.py:307` | Unexpected API activation could escape. | 1 |
 | `tests/test_security_capability_install.py::test_f5a_the_lockfile_record_key_set_is_exact_per_destination` | Keep exact per-record keys, literal policy membership and opt-outs on the same two-module lock. | `tests/test_security_capability_install.py:592` | A mapping alone misses a renamed policy. | 1 |
-| `tests/test_security_net.py::test_live_transport_over_real_tls` | Use the trusted local connection. Keep observed and reported peer, literal loopback address, TLS, status and body. | `tests/test_security_net.py:1119` | A payload-specific fault could escape. Keep the observed peer to catch a fixed response. | 1 |
+| `tests/test_security_net.py::test_live_transport_over_real_tls` | Reuse the trusted certificate for both requests. Keep observed and reported peer, literal loopback address, TLS and status. Check each body against its own server: `secure` and `live-tls`. | `tests/test_security_net.py:1119` | A client could return the first body for both peers. Keep the observed peer and both bodies. | 1 |
 | `tests/test_skills_install.py::test_lockfile_records_skills_with_correct_cache_policy` | Check every verbatim command, Git reader and editable skill cache on the same fresh install. | `tests/test_skills_install.py:98` | File presence alone misses a bad cache policy. | 1 |
 | `tests/test_skills_install.py::test_install_does_not_create_meter_consent_or_ledger` | Check all three absences on the install used for binding and ignore checks. | `tests/test_skills_install.py:131` | Correct ignore rules could hide unintended collection. | 1 |
 | `tests/test_web_hosting_security.py::test_a_fully_conformant_local_target_is_clean` | Keep human status, CLEAN and empty observations before the child request. | `tests/test_web_hosting_security.py:441` | The child could succeed despite false human findings. | 1 |
@@ -130,8 +130,8 @@ The [protected surfaces rule](../rules/protected-surfaces.md) covers the install
 | `tests/test_release_members_components.py::test_comparator_refuses_stale_report` | Use the stale row and keep the stdout check. Preserve the stale empty report as a separate call in that row and retain malformed input. | `tests/test_release_members_components.py:127` | An empty report can fail for its contents. Keep the specific stale reason on valid XML. | 1 |
 | `tests/test_release_members_components.py::test_file_field_naming_another_file_is_refused` | Check status 1 for the file disagreement. Keep both slash spellings on Windows in that row, once elsewhere. | `tests/test_release_members_components.py:127` | Dropping the Windows spelling could hide a path mismatch. | 1 |
 | `tests/test_session_launcher_security.py::test_stale_binding_is_not_rewritten` | Compare the original and final binding bytes in the plain-absent row using the same path and command. | `tests/test_session_launcher_security.py:488` | Correct fallback guidance alone could conceal a write. | 1 |
-| `tests/test_session_launcher.py::test_session_start_ep4_fallback_without_handoff` | Use the same five-commit window, initial commit and warning checks in the false-marker case. | `tests/test_session_launcher.py:164` | A fault specific to a one-commit fallback with this window could escape. | 1 |
-| `tests/test_session_launcher.py::test_session_start_skips_absent_intent_tool` | Check success and the absence of an intent error when listing proposals without the tool. | `tests/test_session_launcher.py:180` | An empty-tree-only warning could escape. | 1 |
+| `tests/test_session_launcher.py::test_session_start_ep4_fallback_without_handoff` | Keep the five-commit request and original assertions on the two-commit history before adding the third commit with a misleading marker. Then check the false-marker case. | `tests/test_session_launcher.py:164` | A fallback fault specific to either history could escape if that history were dropped. | 1 |
+| `tests/test_session_launcher.py::test_session_start_skips_absent_intent_tool` | Capture both streams once when listing proposals without the tool. Keep exit zero, the proposal list, and the `intent.py` warning on standard error. | `tests/test_session_launcher.py:180` | Silence could hide that the agent cannot see active claims. | 1 |
 | `tests/test_session_split.py::test_a_launcher_at_another_path_gets_its_own_package` | Keep both distinct package and lock objects before checking their folders on the two loaded launchers. | `tests/test_session_split.py:146` | Distinct paths alone could mask shared state. | 1 |
 | `tests/test_skills_self_heal.py::test_session_start_creates_regular_copy_and_leaves_ignore_bytes` | Check initial success, message, regular files, receipt schema and digest, copied content and ignore bytes before updating the source. | `tests/test_skills_self_heal.py:172` | Refresh could repair an incorrect initial copy. | 1 |
 
@@ -184,6 +184,9 @@ Keep the original if a merge loses an input, route, refusal, negative control, s
 2. Taken. Removed all 13 rows that saved no cases. I also dropped the snapshot merge because `tests/test_verify_counts.py:81` loads the local verifier and the excluded measurement helper.
 3. Taken. The eight shared selection rows retain the named test and all its expected selections.
 4. Taken. Shortened the decision text, context, alternatives and keep list. The evidence tables and inventory retain the requested file-level detail.
+5. Taken. The missing-tool row retains the `intent.py` warning alongside the proposal list and success.
+6. Taken. The fallback row retains the original two-commit history and its assertions before the misleading third commit.
+7. Taken. The TLS row retains both requests and checks each server's own response body.
 
 ## Decision -- Maintainer -- 2026-12-14
 
@@ -192,24 +195,3 @@ Keep the original if a merge loses an input, route, refusal, negative control, s
 **ACCEPTED.** The Maintainer's words, verbatim:
 
 > "Accept 28 and authorize one Security Review for 107"
-
-## Review -- Codex (GPT-6) -- 2026-12-14
-
-**Tier**: Security Review
-
-Sharing setup can preserve the protected checks. Two session rows and the encrypted connection row need corrections.
-
-**Foundations**
-
-1. **Should this happen as framed?** Share identical observations. Keep distinct inputs when they expose different failures.
-2. **How does it fit the project?** The security roster in `tests/security_manifest.py` names files. The proposed moves stay within each file.
-3. **Best alternative.** Keep separate calls in a shared case where one result cannot prove both claims.
-4. **What would show it wrong?** A silent skip or incorrect response body could pass.
-
-**Findings**
-
-1. Preserve the missing-tool warning. `tests/test_session_launcher.py:208` requires `intent.py` in standard error. Checking only success and no error permits silence when the agent cannot see active claims. At line 180 capture both streams once and require that warning alongside the proposal list and exit zero. The installed command issues it at `templates/skills/_lib/_session/handoff.py:322`.
-2. Correct the fallback comparison. `tests/test_session_launcher.py:116` starts with two commits. Line 164 adds a third with a misleading marker. Preserve the original five-commit request and assertions before adding that commit if retaining both history inputs.
-3. Keep both TLS response bodies. At `tests/test_security_net.py:1119` and `tests/test_security_net.py:1375` the servers return `secure` and `live-tls`. A client could contact the right peer yet always return the first body. Reuse the trusted certificate for both requests and check each body against its own server, or retain the separate case.
-
-**Coverage.** At `8179d06ae` I compared the 66 source and destination pairs covering 107 cases in 26 files, including host marks. I matched 38 scanner inputs and seven YAML rejection examples by parsing source. I found no independent reference requiring a removed function name in the release, safety or shipped files I searched. The saved macOS results predate these edits. I ran no tests or graph commands.
