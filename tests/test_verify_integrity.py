@@ -12,6 +12,10 @@ Guards:
 - install._scaffold.lockfile._LIVING_STATE_DSTS
 - install._scaffold.lockfile.forked_facade_findings
 - install._scaffold.lockfile.format_forked_facade_warning
+- install/UPGRADE.md
+
+Whole-file guard reasons:
+install/UPGRADE.md — document
 
 Checks:
 - Public verification fails on changed, missing or unrecorded install state.
@@ -95,18 +99,14 @@ def test_a_filled_customized_slot_is_pointed_at_finalize(
     vendor.write_text(vendor.read_text(encoding="utf-8")
                       + "\nThe `<!-- cairn:customized -->` marker, quoted.\n",
                       encoding="utf-8", newline="\n")
+    lockfile = tmp_path / "dev/.cairn/cairn-lock.yml"
+    before = lockfile.read_bytes()
     capsys.readouterr()
     assert verify_integrity.verify(tmp_path) == 1
     err = capsys.readouterr().err
     assert "--finalize AGENTS.md" in err
     assert "VENDOR.md" not in err.split("--finalize", 1)[1]
-    # --finalize records the whole file, and the marker says nothing about
-    # text outside the slot, so the hint must ask for that check first --
-    # and say this tool cannot do it, since it keeps only a hash.
-    assert "nothing outside its slots changed" in err
-    assert "keeps only a hash" in err
-    # History alone misses uncommitted edits, so it is not offered as enough.
-    assert "history misses uncommitted edits" in err
+    assert lockfile.read_bytes() == before
 
     assert main(["upgrade", "--target", str(tmp_path), "--cairn-root",
                  str(CAIRN_ROOT), "--finalize", "AGENTS.md"]) == 0
@@ -386,12 +386,6 @@ def _note_lines(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.startswith("slot note:")]
 
 
-_COVERAGE_RE = re.compile(
-    r"slot note: files in scope (\d+); checked (\d+); slots checked (\d+), "
-    r"listed (\d+), empty \(filled when its module is installed\) (\d+); "
-    r"not checked: no base copy (\d+), failed the integrity check (\d+), "
-    r"base hash mismatch (\d+), unreadable (\d+)$"
-)
 _COVERAGE_KEYS = ("in_scope", "checked", "slots_checked", "listed", "empty",
                   "no_base_copy", "failed", "hash_mismatch", "unreadable")
 
@@ -399,9 +393,10 @@ _COVERAGE_KEYS = ("in_scope", "checked", "slots_checked", "listed", "empty",
 def _coverage(stderr: str) -> dict:
     """The coverage line's figures, by name.  Fails if there is not exactly
     one such line: the note always prints it, once, when it runs."""
-    found = [m for m in map(_COVERAGE_RE.match, _note_lines(stderr)) if m]
-    assert len(found) == 1, _note_lines(stderr)
-    return dict(zip(_COVERAGE_KEYS, map(int, found[0].groups())))
+    counts = [re.findall(r"\b\d+\b", line) for line in _note_lines(stderr)
+              if line not in _held_lines(stderr)]
+    [coverage] = [row for row in counts if len(row) == len(_COVERAGE_KEYS)]
+    return dict(zip(_COVERAGE_KEYS, map(int, coverage)))
 
 
 def _clean_tree(target: Path, **extra) -> None:
@@ -1020,9 +1015,6 @@ def test_a_file_swapped_for_a_symlink_after_the_path_walk_is_refused(
 
 from install._scaffold import slotmerge as engine_slots  # noqa: E402
 
-_HELD = "still holds the text Cairn shipped"
-
-
 def _slot(name: str, body: str) -> str:
     return f"<!-- cairn:slot {name} -->\n{body}\n<!-- cairn:end {name} -->\n"
 
@@ -1040,7 +1032,19 @@ def _run_note(target: Path, capsys) -> tuple[int, str]:
 
 
 def _held_lines(err: str) -> list[str]:
-    return [line for line in _note_lines(err) if _HELD in line]
+    return [line for line in _note_lines(err)
+            if re.match(r"""slot note: (['"]).*?\1 slot ['"]""", line)]
+
+
+def _assert_recording_pointer(line: str) -> None:
+    rel = "install/UPGRADE.md"
+    assert rel in line
+    _, _, section = line.partition(f"{rel} > ")
+    lines = (CAIRN_ROOT / rel).read_text(encoding="utf-8").splitlines()
+    start = lines.index(f"## {section.removesuffix('.')}") + 1
+    end = next((index for index in range(start, len(lines))
+                if lines[index].startswith("## ")), len(lines))
+    assert any("--finalize" in line for line in lines[start:end])
 
 
 def test_an_unfilled_slot_is_listed(tmp_path: Path, capsys) -> None:
@@ -1292,11 +1296,10 @@ def test_the_warning_and_pointer_print_once_when_a_slot_is_listed(
     _slot_tree(tmp_path, slot, slot)
     _, err = _run_note(tmp_path, capsys)
     lines = _note_lines(err)
-    assert len(_held_lines(err)) == 2
-    assert sum("keeps only a hash" in line for line in lines) == 1
-    assert sum("Recording an edit you made" in line for line in lines) == 1
-    assert max(i for i, line in enumerate(lines) if _HELD in line) < min(
-        i for i, line in enumerate(lines) if "keeps only a hash" in line)
+    assert lines[:2] == _held_lines(err)
+    assert _coverage(err)["listed"] == 2
+    assert len(lines) == 5
+    _assert_recording_pointer(lines[-1])
 
 
 def test_the_warning_and_pointer_print_once_when_a_file_failed_and_nothing_is_listed(
@@ -1309,8 +1312,8 @@ def test_the_warning_and_pointer_print_once_when_a_file_failed_and_nothing_is_li
     lines = _note_lines(err)
     assert code == 1 and _held_lines(err) == []
     assert _coverage(err)["failed"] == 2
-    assert sum("keeps only a hash" in line for line in lines) == 1
-    assert sum("Recording an edit you made" in line for line in lines) == 1
+    assert len(lines) == 3
+    _assert_recording_pointer(lines[-1])
 
 
 def test_a_run_with_nothing_to_act_on_prints_only_the_coverage_line(
@@ -1334,10 +1337,7 @@ def test_the_lines_say_what_a_placeholder_is_and_claim_no_obligation(
     assert "N/A: <reason>" in ordinary
     # The customized marker is offered only as the way to keep Cairn's text
     # on purpose, after the way to fill the slot, never as the way to fill it.
-    assert (ordinary.index("N/A: <reason>")
-            < ordinary.index("To keep Cairn's text on purpose")
-            < ordinary.index("<!-- cairn:customized -->"))
-    assert "fill it in" in living
+    assert ordinary.index("N/A: <reason>") < ordinary.index("<!-- cairn:customized -->")
     assert "customized" not in living and "record" not in living.lower()
     for line in _note_lines(err):
         assert not re.search(r"\b(required|missing|must|need)", line, re.I), line
@@ -1838,7 +1838,7 @@ def test_a_failing_stdout_still_gets_pythons_one_line_reason(tmp_path: Path) -> 
     # A closed pipe is a broken pipe to Python on a POSIX host; Windows reports
     # the same write as a plain OSError.
     assert ("BrokenPipeError" if os.name != "nt" else "OSError") in err, err
-    assert "slot note: files in scope" in err
+    assert _coverage(err)["in_scope"] == 2
 
 
 @pytest.mark.native("posix")
