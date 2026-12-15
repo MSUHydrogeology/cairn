@@ -1,5 +1,7 @@
 # Module: reflections
 
+<!-- promises: Explains how agents keep separate, untracked reflections, how the handoff owner uses them and when older entries are pruned. -->
+
 **Selected when:** default-on — kept by every multi-agent adoption. A solo, single-agent project may omit it; without a second agent to hand off *to*, the cross-agent function the channel exists for is absent (a reflection becomes a personal log). **Adds to:** a section in `dev/agent_collaboration.md`, plus a `dev/reflections/` directory with a tracked `README.md` guide (the per-agent reflection entries themselves stay untracked).
 
 The reflections channel is the **cross-agent handoff surface**: at the goodnight routine each agent writes a short, per-agent retrospective, and the next handoff reads them. It is what lets a new session pick up where another agent left off — the durable record carries decisions; the reflections carry the *experience* of getting there.

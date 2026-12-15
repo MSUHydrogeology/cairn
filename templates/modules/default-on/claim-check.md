@@ -6,6 +6,8 @@
 
 # Module: claim-check
 
+<!-- promises: Explains how to check repository paths and line references and which claims still need a person or agent to verify them. -->
+
 **Selected when:** default-on. **Adds to:** a note in `AGENTS.md` about checking claims and a `claims` command in `dev/tools/prose.py`.
 
 The claim-check module operationalizes **verify-before-asserting**: before a load-bearing claim about the repository — a file path, a line citation — an author checks it rather than asserting it from memory. The checker does the mechanically-checkable subset: it scans a Markdown proposal / plan / doc and hard-flags broken repository paths and out-of-bounds line citations.

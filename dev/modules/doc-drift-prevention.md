@@ -1,5 +1,7 @@
 # Module: doc-drift-prevention
 
+<!-- promises: Is installed only when selected, never by default. Keeps its link to the further-reading page after install. -->
+
 **Selected when:** the project documents code, configuration or examples. **Adds to:** the project's documentation guide and the shared prose command. This module supplies `links` and `snippets`.
 
 Documentation that restates what the code does will drift the moment the code moves -- and stale docs are worse than none, because a reader trusts them. Cairn requires a change to **absorb its docs**, but hand-written docs that *duplicate* a source of truth defeat that: the doc and the source diverge silently. This module names the **authoring-time gates** that make drift a build failure instead of a latent surprise.

@@ -1,5 +1,7 @@
 # Module: issue-capture
 
+<!-- promises: Installs byte for byte as shipped when the module is selected. -->
+
 **Selected when:** the team **uses an issue tracker** to capture gaps and friction — the surface the User Agent and Operator roles in `dev/agent_collaboration.md` write to. A team that tracks nothing, or tracks only in the deliberation record, does not need it; a team with a tracker gets a standing capture discipline so friction becomes a recorded issue rather than a lost remark. **Adds to:** the role roster notes for the User Agent and Operator in `dev/agent_collaboration.md`, plus tracker-agnostic issue templates in the adopting repository.
 
 The User Agent "captures friction as issues," but without a capture surface that is just an instruction. This module supplies the surface — issue structures, a capture-vs-fix rule, and a fallback for when the tracker is unreachable — **without naming a specific tracker.**

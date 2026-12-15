@@ -5,6 +5,8 @@
 
 # Module: documentation-plan
 
+<!-- promises: Installs by default, and a pinned module list that omits it leaves it uninstalled. Names only sections of the installed AGENTS.md that exist there. -->
+
 **Selected when:** default-on — kept by every deployment that may want disciplined placement decisions for its documentation and doctrine artifacts. The cost is one forkable file (`dev/DOCUMENTATION_PLAN.md`) the adopter customizes once, plus three small cross-reference lines the module merges into the core templates. The payoff is structural: the "where does this new doc go?" question has an *algorithmic* answer, and the doctrine-vs-description boundary stays load-bearing instead of eroding. **Adds to:** a forkable placement-decision procedure at `dev/DOCUMENTATION_PLAN.md` (installed by the scaffold; the adopter customizes the worked examples for their own tier vocabulary), plus three short cross-reference lines that land in the adopter's `AGENTS.md` (the `documentation-discipline` slot) and in the adopter's `dev/proposals/_template.md` + `dev/plans/_template.md` (the `documentation-tier-home` slot in each).
 
 The documentation-plan module is the **structural ward against documentation drift** that every multi-author project hits as the doc surface grows. Without it, `AGENTS.md` accretes indefinitely (every operational rule wants to live at root), the doctrine-vs-description boundary blurs, and new content lands at random tiers. The module ships the discipline: a four-layer vision (entry / governing / deliberation / descriptive) + a decision procedure + voice rules + naming conventions + an AGENTS-vs- agent_collaboration boundary rule.
