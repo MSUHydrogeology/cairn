@@ -1,10 +1,10 @@
 # Plan: Keep environment declarations in the worktree
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-project-settings-location.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: plan usual 912d85d86 (Codex, 2026-12-15), plan security 92470c211 (Codex, 2026-12-15)
+**Reviews**: plan usual 912d85d86 (Codex, 2026-12-15), plan security 92470c211 (Codex, 2026-12-15), code usual a3729b645 (Codex, 2026-12-15)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -50,12 +50,15 @@ For the fresh clone, start at the installed agent entry file and find the input 
 
 I followed the installed instructions in two disposable fresh clones with different data folders. Preview wrote nothing, the input requirement came from setup instructions, check showed the missing value before use, and repeat initialization kept the record. Python and native exports used the originating checkout. A linked record was refused and both checkouts stayed clean. The existing session graph case also exercises a linked worktree. The selected Mac, Linux, and Windows batches are running. The interpreted runner fixture also needed the one-read interface. No test cases or host exclusions were added.
 
+The Maintainer pointed out the rule against wording tests. Check the refusal type, the state of the record, and the single line the runner passes on from the reader. In a disposable checkout I found that the Python runner's first read of malformed declarations raised `LifecycleError` before the existing conversion to `ValueError`. The test had replaced that read. Restore the promised refusal and exercise the actual reader.
+
 ## Review outcomes
 
 - Ordinary, discovery — taken in step 4 and the fresh clone walkthrough.
 - Security, read integrity — taken in steps 1 and 2. Read through the checked reader and use one record for native names and values.
 - Security, refused values — taken in step 2 and the replacement probe.
 - Security, deep input — taken at both JSON entry points and in the refusal probes.
+- Code, graph evidence — taken. Record the host results and interpreters under Shown working before archive.
 
 ## Plan costs
 
@@ -64,11 +67,3 @@ I followed the installed instructions in two disposable fresh clones with differ
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review — Codex (independent Reviewer) — 2026-12-15
-
-I found no code defect in the paths I checked. The required graph runs were still in progress at review time, so their results remain an open verification item.
-
-I read the committed changes through `d07ef8c2e`, including the record reader and writer, native child environment, installer retirement, and changed tests. The writer validates declarations under the lock and clears an existing value when a declaration changes; the native child reads names and values together and skips unset values. The changed runner tests retain the prefix, caller override, drop and malformed-record checks. The session test retains malformed, duplicate, stale and undeclared checks. The UTF-8 change in the release test makes its read explicit rather than weakening its assertion.
-
-I searched for the former declaration path and the shared readers in `dev/tools`, `install` and `templates`. The remaining installer reference is the retirement entry; the guide reference explains recovery. I read the available coverage report for `183698c97..0c2c201bf`; it lists the session and runner guards. The plan records disposable probes and upgrade checks, but I did not independently repeat them or run permanent tests. The final cross-platform graph results and their interpreter details still need to be recorded against the committed changes, as required by the plan and `dev/rules/testing.md`.
