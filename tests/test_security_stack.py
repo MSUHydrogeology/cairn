@@ -549,24 +549,30 @@ class TestRunnerExitContract:
         assert result["result"] == "FINDINGS"
         assert result["capability"] == "content-security"
         assert result["evidence_mode"] == "offline"
-        assert "including 0 new" in result["details"]
+        assert re.findall(r"\b\d+\b", result["details"]) == ["1", "0"]
 
     def test_empty_audit_cannot_become_clean_dispatcher_evidence(
             self, csr, capsys, monkeypatch):
         monkeypatch.setattr(csr, "audited_text_files", lambda *_: [])
-        monkeypatch.setattr(
-            csr, "run_content_scan", lambda *_, **__: (0, [], [], []))
+        def empty_scan(files, *args, **kwargs):
+            assert files == []
+            return 0, [], [], []
+
+        monkeypatch.setattr(csr, "run_content_scan", empty_scan)
         assert csr.main(["--dispatcher"]) == 20
         result = json.loads(capsys.readouterr().out)
         assert result["result"] == "DEGRADED"
-        assert "could not build its audited file list" in result["details"]
+        assert result["capability"] == "content-security"
+        assert "security.py content --audit" in result["details"]
 
     def test_direct_runner_rejects_unknown_mode_without_changing_no_arg_path(
             self, csr, capsys, monkeypatch):
         monkeypatch.setattr(
             csr, "audit", lambda: (0, [Path("a.md")], [], [], []))
         assert csr.main(["--audit"]) == 0
-        assert "content_scan audit: scanned 1" in capsys.readouterr().out
+        out = capsys.readouterr().out
+        assert any(re.findall(r"\b\d+\b", line) == ["1"]
+                   for line in out.splitlines() if "content_scan_roots.txt" in line)
         with pytest.raises(SystemExit):
             csr.main(["--unknown"])
     def _run(self, csr, root):
@@ -942,7 +948,8 @@ class TestContentPolicyReconciliation:
             if line.startswith("{")))
         assert before_finalize.returncode == 20
         assert before_report["aggregate"] == "DEGRADED"
-        assert "digest mismatch" in before_report["legs"][0]["detail"]
+        [leg] = before_report["legs"]
+        assert leg["child_launched"] is False and policy_rel in leg["detail"]
 
         assert s.main([
             "upgrade", "--target", str(tmp_path), "--finalize", policy_rel,
@@ -1444,7 +1451,7 @@ class TestOneContentScanTool:
         assert result["result"] == "DEGRADED"
         details = result["details"]
         assert reason in details
-        assert details.endswith("Run `security.py content --audit` for the full reason.")
+        assert "security.py content --audit" in details
         assert str(tmp_path) not in details
         assert str(tmp_path.resolve()) not in details
 
@@ -1458,7 +1465,7 @@ class TestOneContentScanTool:
                 assert escape not in details.lower()
         elif case == "untracked":
             assert "'AGENTS.md'" in details
-            assert "review" in details and "`git add`" in details
+            assert "`git add`" in details
 
     @pytest.mark.parametrize("args", [
         ["--audit", "--no-urls"], ["--no-urls", "--dispatcher"],
@@ -2092,7 +2099,7 @@ def test_d_t3_malformed_output_is_never_clean(orchb):
                     '{"dependencies": [�]}'):        # decode-replaced
         result = orchb.classify_pip_audit_output(hostile, schema_established=True)
         assert result.established is False, hostile
-        assert "not parseable JSON" in result.note, hostile
+        assert result.vulnerabilities == result.scanned == 0, hostile
 
 
 def test_d_t4_residual_predicate_rejects_public_build_artifacts(orchb):

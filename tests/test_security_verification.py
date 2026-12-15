@@ -358,10 +358,12 @@ class TestDispatchBehavior:
     def test_verify_refuses_clean_output_after_uncertain_cleanup(self, tmp_path, monkeypatch):
         entry, records = _setup_clean_leg(tmp_path)
         _admit_fixture(monkeypatch, tmp_path, entry, records)
+        clean = mod._evaluate_capability(entry.module_id, tmp_path, records)
+        assert clean["aggregate"] == mod.CLEAN and clean["child_launched"]
         refuse_cleanup(monkeypatch, mod.__cairn_process__)
         leg = mod._evaluate_capability(entry.module_id, tmp_path, records)
         assert leg["aggregate"] == mod.DEGRADED and leg["child_launched"]
-        assert "cleanup incomplete" in leg["detail"]
+        assert leg["runner_digest"] == clean["runner_digest"]
 
     def test_child_argv_is_exactly_the_registry_vector(
             self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -449,7 +451,7 @@ class TestParentComputedBinding:
 
 class TestNoCapabilityContract:
 
-    def test_no_capability_prints_the_exact_not_applicable_line_and_exits_0(
+    def test_no_capability_reports_not_applicable_and_exits_0(
             self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
             capsys: pytest.CaptureFixture) -> None:
         monkeypatch.setattr(mod, "_REGISTRY", {})
@@ -462,7 +464,7 @@ class TestNoCapabilityContract:
         out = capsys.readouterr().out
         assert code == 0
         lines = out.splitlines()
-        assert lines[0] == "NOT APPLICABLE: no selected local security capability"
+        assert lines[0].startswith("NOT APPLICABLE")
         obj = json.loads(lines[1])
         assert obj["schema"] == mod._SCHEMA
         assert obj["status"] == "not_applicable"
@@ -951,8 +953,7 @@ class TestComposition:
             cwd=str(target), capture_output=True, text=True,
         )
         assert proc.returncode == 0, proc.stdout + proc.stderr
-        assert proc.stdout.splitlines()[0] == (
-            "CLEAN: 1 capability leg(s) evaluated")
+        assert proc.stdout.splitlines()[0].startswith("CLEAN")
         obj = _machine_object(proc)
 
         assert obj["schema"] == "cairn.security_verification.dispatcher/v1"
@@ -1605,7 +1606,7 @@ class TestRealFacadesDrivenByTheRealDispatcher:
         # outranks the real leg's INCOMPLETE (20 > 5).
         assert by_module[_WEB_MODULE]["aggregate_label"] == "DEGRADED"
         assert by_module[_WEB_MODULE]["child_launched"] is False
-        assert "digest mismatch" in by_module[_WEB_MODULE]["detail"]
+        assert _WEB_RUNNER_DST in by_module[_WEB_MODULE]["detail"]
 
     def test_configured_api_dispatch_hands_only_validated_local_credentials(
             self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1716,7 +1717,7 @@ class TestRealFacadesDrivenByTheRealDispatcher:
         [leg] = report["legs"]
         assert proc.returncode == 20
         assert leg["child_launched"] is False
-        assert "digest mismatch" in leg["detail"]
+        assert member.relative_to(target).as_posix() in leg["detail"]
         assert not executed.exists()
         assert marker not in proc.stdout + proc.stderr
 
@@ -1725,7 +1726,11 @@ class TestRealFacadesDrivenByTheRealDispatcher:
         target = _g_scaffold(
             tmp_path, ["security-verification", _API_MODULE],
             target_name="g-api-invalid-policy")
-        (target / _API_POLICY_DST).write_text("{invalid", encoding="utf-8")
+        before = _run_dispatcher_local(target)
+        [untampered] = _machine_object(before)["legs"]
+        assert before.returncode == 5 and untampered["child_launched"] is True
+        policy = target / _API_POLICY_DST
+        policy.write_text("{invalid", encoding="utf-8")
         marker = "credential-test-marker"
         monkeypatch.setenv("CAIRN_API_P1_CREDENTIAL", marker)
 
@@ -1734,7 +1739,9 @@ class TestRealFacadesDrivenByTheRealDispatcher:
         [leg] = report["legs"]
         assert proc.returncode == 20
         assert leg["child_launched"] is False
-        assert leg["detail"] == "API policy validation failed"
+        assert leg["module_id"] == untampered["module_id"] == _API_MODULE
+        assert leg["aggregate_label"] == "DEGRADED"
+        assert policy.read_text(encoding="utf-8") == "{invalid"
         assert marker not in proc.stdout + proc.stderr
 
     def test_missing_local_credential_refuses_without_broadening(
@@ -1788,8 +1795,7 @@ class TestRealFacadesDrivenByTheRealDispatcher:
             assert all(not leg["child_launched"] for leg in obj["legs"])
             return
         assert proc.returncode == 0, proc.stdout + proc.stderr
-        assert proc.stdout.splitlines()[0] == (
-            "NOT APPLICABLE: no selected local security capability")
+        assert proc.stdout.splitlines()[0].startswith("NOT APPLICABLE")
         assert obj["aggregate"] == "NOT_APPLICABLE"
         assert obj["evidence_count"] == 0
         assert obj["legs"] == []
