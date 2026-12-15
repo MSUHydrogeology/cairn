@@ -212,7 +212,7 @@ def result_keys(tree, ids, config, *, partial_tests=None, guard_cache=None, guar
     - Keep partial reader answers eligible for saved results. If supplied, add their test paths to ``partial_tests``.
     - Bind tracked prebuilt compiler inputs to the languages that can read them.
     - Include glob matches as whole files, return the matches through guard_globs when supplied, and mark
-      a malformed declaration unverified so no pass for that test can be saved or reused.
+      a malformed pattern or retired folder guard unverified so no pass for that test can be saved or reused.
     - Use snapshot IDs for inferred whole-file inputs and reject saved passes for explicit reader refusals.
     - Require fresh compiler results when a project enables strict input checks.
     - Bind each checkout-relative program a runner names in ``project_inputs`` to that language's tests by its committed
@@ -366,8 +366,7 @@ def result_keys(tree, ids, config, *, partial_tests=None, guard_cache=None, guar
         put(f'body:{ownerPath}::{ownerName}', digest or _sha256(ids.get(ownerPath, '')), tests)
     tracked = {}
     for kind, test, token in sorted(issues):
-        # An empty marker means the reader found no list, so default links still apply.
-        if kind == 'invalid-header' and token and test in keys:
+        if kind == 'invalid-header' and token in index['invalidPatterns'].get(test, ()) and test in keys:
             keys[test]['plugin:reader:' + test] = 'unverified:' + _blob_of(test, ids)
             keys[test]['invalid:' + token] = 'unverified:guard'
         elif kind in ('unresolved-guard', 'ambiguous-guard', 'unreadable-guard') and test in keys:

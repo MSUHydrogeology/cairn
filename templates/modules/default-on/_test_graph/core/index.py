@@ -176,7 +176,13 @@ def _guard_paths(index, snapshot, cache):
     globs = index['globs'] = cache['globs']
     modules = dict(index['modules'])
     index['pathGuards'] = {}
+    index['invalidPatterns'] = {}
     for test, summary in index['tests'].items():
+        # Other malformed header lines retain their existing advisory behavior.
+        for issue in summary.get('guardIssues', ()):
+            value = issue.strip().strip('`')
+            if value.endswith('/') or any(char in value for char in '*?[]{}\\'):
+                index['invalidPatterns'].setdefault(test, set()).add(issue)
         concrete = {path for token in summary['fileGuards'] for path in globs.get(token, (token,))}
         for path in concrete:
             index['pathGuards'].setdefault(path, set()).add(test)
@@ -389,7 +395,7 @@ def unlinked(index, test):
     """Return whether a test's ``Guards:`` list names nothing, so its reader's default links select it.
 
     Promises:
-    - Return True for an indexed test with no list. A malformed entry does not enable default links.
+    - Return True for an indexed test with no list. A malformed pattern does not enable default links.
     """
     summary = index['tests'].get(test)
-    return summary is not None and not (summary['promises'] or summary['fileGuards'] or any(summary.get('guardIssues', ())))
+    return summary is not None and not (summary['promises'] or summary['fileGuards'] or test in index['invalidPatterns'])

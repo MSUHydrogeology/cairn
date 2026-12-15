@@ -506,7 +506,7 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
         _inventory(index, listing, declarations, edges, err, tokens, tokenOwners, since=(oldIndex, oldListings))
     for kind, path, label in sorted(issues | new):
         level = 'new' if (kind, path, label) in new else 'advisory'
-        detail = keys.guard_diagnostic(label) if kind == 'invalid-header' and label else ''
+        detail = keys.guard_diagnostic(label) if kind == 'invalid-header' and label in index['invalidPatterns'].get(path, ()) else ''
         print(f'{level}\t{kind}\t{_describe((path, label))}' + (f'\t{detail}' if detail else ''), file=err)
     for key in sorted(incomplete):
         print(f'incomplete\t{_describe(key)}', file=err)
