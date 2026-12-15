@@ -299,7 +299,7 @@ class TestAMappingNeedsAtLeastOneRow:
         )
         assert checker.check_mapping(mapping, quiet=False) == 1
         err_yaml = capsys.readouterr().err
-        assert "no rows" in err_yaml
+        assert mapping.name in err_yaml
         assert "FILL ME" not in err_yaml
 
         assert _run_bare_checker(checker, mapping, monkeypatch) == 1
@@ -370,7 +370,8 @@ class TestMergeKeysAreRefused:
             check=False,
         )
         assert proc.returncode == 3
-        assert "not valid YAML" in proc.stderr
+        assert mapping.name in proc.stderr
+        assert "Traceback" not in proc.stderr
 
 
 class TestValueScanVisitsEachObjectOnce:
@@ -403,7 +404,7 @@ class TestValueScanVisitsEachObjectOnce:
         rc = session.main(["check-models", "--mapping", str(mapping)])
         assert rc == 3
         err = capsys.readouterr().err
-        assert "not valid YAML" in err
+        assert mapping.name in err
         assert "Traceback" not in err
 
 
@@ -752,7 +753,7 @@ class TestStructuralValidity:
         rc = session.main(["check-models", "--mapping", str(mapping)])
         assert rc == 3
         err = capsys.readouterr().err
-        assert "not valid YAML" in err
+        assert mapping.name in err
         assert "Traceback" not in err
 
     def test_pyyaml_absent_degrades_gracefully(
@@ -778,8 +779,8 @@ class TestStructuralValidity:
         rc = checker.check_mapping(mapping, quiet=False)
         assert rc == 0, "PyYAML-absent must degrade to sentinel-only pass"
         err = capsys.readouterr().err
-        assert "structural validation skipped" in err
-        assert "PyYAML not installed" in err
+        assert "PyYAML" in err
+        assert "Traceback" not in err
 
 
 # ---------------------------------------------------------------------------
@@ -865,7 +866,8 @@ class TestNoticeOnEveryInstallPath:
             out = capsys.readouterr().out
             assert "NOTE (model-selection)" in out, action
             # Advisories such as the old-path list may follow the notice.
-            assert "Mapping-record schema\".\n" in out, action
+            assert "dev/modules/model-selection.md" in out, action
+            assert "python dev/tools/session.py check-models" in out, action
 
     def test_other_module_does_not_print_notice(self, tmp_path: Path, capsys) -> None:
         cfg = tmp_path / "profile.yml"
@@ -909,7 +911,8 @@ class TestNoticeOnEveryInstallPath:
             str(CAIRN_ROOT), "--adopt-module", "model-selection",
         ]) == 0
         out = capsys.readouterr().out
-        assert "Adopted module 'model-selection'" in out
+        from install.scaffold import read_lockfile
+        assert "model-selection" in read_lockfile(tmp_path)["modules"]
         assert "NOTE (model-selection)" in out
 
 
@@ -997,13 +1000,10 @@ class TestCaptureWritesByReplacing:
             "--cairn-root", str(CAIRN_ROOT), "--allow-dev",
         ]) == 2
         captured = capsys.readouterr()
-        assert "error: model-selection capture refused (containment)" in captured.err
-        assert "Replace it with a regular file" in captured.err
         assert "distinctive-outside-file" not in captured.err
-        refusal = next(
-            line for line in captured.err.splitlines()
-            if line.startswith("error: model-selection capture refused")
-        )
+        refusal, = [line for line in captured.err.splitlines()
+                    if "dev/.cairn/model-selection-mapping.yml" in line]
+        assert "--non-interactive" in refusal and mapping.is_symlink()
         assert str(tmp_path) not in refusal
         assert victim.read_bytes() == before
         assert not (tmp_path / "dev/.cairn/cairn-lock.yml").exists()

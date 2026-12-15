@@ -50,8 +50,9 @@ def test_a_plan_is_named_the_same_whether_bare_or_archived_and_untied_work_says_
     assert [g["replies"] for g in report["untied"]] == [3, 4]
     text = render(report)
     assert "2,000+" in text and "unknown" in text and "|" not in text
-    assert report["untied"][0]["causes"][0]["replies"] == 3
-    assert "no assignment detail" in text
+    cause, = report["untied"][0]["causes"]
+    assert cause["replies"] == 3
+    assert cause["reason"] and cause["reason"] in text
     assert report["attribution"]["all"] == {"assigned": 4, "recorded": 11, "percent": 36.4}
     assert "36.4% (4 of 11 replies)" in text
 
@@ -87,10 +88,10 @@ def test_render_day_bounds_large_tables_and_preserves_latest_day_totals():
     assert len(output_lines) <= 40
     assert len(text.encode("utf-8")) <= 6 * 1024
     assert all(len(line) <= 160 for line in output_lines)
-    assert f"Meter day {latest}" in output_lines[0]
+    assert latest in output_lines[0]
     assert "60 replies" in output_lines[0] and "2,900+" in output_lines[0]
     assert "100.0% (60 of 60 replies)" in output_lines[1]
     assert report["attribution"]["all"]["percent"] == 99.2
     assert "source_too_large" in output_lines[2] and "partial" not in text
     assert "antigravity_unattributed" in report["coverage"]["incomplete"]
-    assert "more rows not shown; run meter.py refresh --report for full tables" in output_lines[-1]
+    assert "meter.py refresh --report" in output_lines[-1]

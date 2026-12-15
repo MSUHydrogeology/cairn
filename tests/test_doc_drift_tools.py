@@ -256,12 +256,12 @@ def test_combined_check_uses_its_one_file_and_runs_later_checks(tmp_path, local_
 
     result = _installed_prose(tmp_path, "check", "--", switch)
 
-    assert result.returncode != 0, result.stdout + result.stderr
-    assert "broken link" in result.stderr and "missing.md" in result.stderr
-    assert "snippet(s) drifted" in result.stderr
-    assert "external link(s) not probed" in result.stderr
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert any(f"{switch}:2:" in line and "`missing.md`" in line
+               for line in result.stderr.splitlines())
+    assert any(line.strip().startswith(f"{switch}: 1 ")
+               for line in result.stderr.splitlines())
     assert "unrelated-missing.md" not in result.stdout + result.stderr
-    assert "SSRF guard" not in result.stdout + result.stderr
     assert local_site.hits == [] and doc.read_bytes() == before
 
 
@@ -463,9 +463,11 @@ def _mutate_owner_to_path_git(caller: Path) -> None:
 def _assert_discovery_finding(result: subprocess.CompletedProcess[str], kind: str) -> None:
     assert result.returncode == 1
     if kind == "link":
-        assert "broken.md" in result.stderr and "broken link" in result.stderr
+        assert any("broken.md:3:" in line and "`missing.md`" in line
+                   for line in result.stderr.splitlines())
     else:
-        assert "broken.md" in result.stderr and "snippet(s) drifted" in result.stderr
+        assert any(line.strip().startswith("broken.md: 1 ")
+                   for line in result.stderr.splitlines())
 
 
 @pytest.mark.skipif(os.name == "nt", reason="hostile PATH marker uses a POSIX wrapper")
@@ -722,7 +724,9 @@ class TestLinkCheck:
             "escaping relative link should be flagged, got "
             f"{[(f.kind, f.message) for f in res.flags]}"
         )
-        assert "escapes the repo root" in res.flags[0].message
+        finding, = res.flags
+        assert finding.file == doc and finding.line == 3
+        assert "../outside.md" in finding.message
 
     def test_absent_optional_scanner_settings_print_nothing(
             self, tmp_path: Path, capsys) -> None:

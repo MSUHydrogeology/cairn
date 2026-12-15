@@ -51,6 +51,7 @@ from install._scaffold.lockfile import read_lockfile  # noqa: E402
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
+_MODEL_MAPPING = "dev/.cairn/model-selection-mapping.yml"
 _COORDINATION_ROUTE = "**Coordination** in `dev/agent_collaboration.md`"
 
 
@@ -322,6 +323,16 @@ def test_reinstall_does_not_seed_over_project_owned_board_text(tmp_path: Path) -
         tmp_path / "dev/modules/README.md").read_text(encoding="utf-8")
 
 
+def _mapping_waits(slot: str) -> list[str]:
+    return [
+        line.partition(":")[2].strip()
+        for task in slot.split("* [ ]")
+        if _MODEL_MAPPING in task
+        for line in task.splitlines()
+        if line.strip().startswith("**Waiting on Maintainer**:")
+    ]
+
+
 class TestModelMappingWaitingSeed:
     @pytest.mark.parametrize("preset", ("collaborative-team", "high-rigor-legacy"))
     def test_seed_renders_and_board_lists_it(self, tmp_path: Path, preset: str) -> None:
@@ -331,16 +342,16 @@ class TestModelMappingWaitingSeed:
         if preset == "collaborative-team":
             for task_text in (
                 _COORDINATION_ROUTE,
-                "Install the work-intent git hooks",
-                "Read `dev/modules/dual-review.md`",
-                "Walk `dev/modules/onboarding/agent-team-onboarding.md`",
-                "Convene the team + agents in your first session",
+                "install-hook",
+                "dev/modules/dual-review.md",
+                "dev/modules/onboarding/agent-team-onboarding.md",
+                "`team-roster`",
             ):
                 assert task_text in slot, f"expected task text {task_text!r} at canonical axes"
             assert "**dual-review**" not in slot
             assert "**coordination-tiers**" not in slot
         assert "id: fill-model-selection-mapping" not in slot
-        assert "**Waiting on Maintainer**: fill the model mapping" in slot
+        wait, = _mapping_waits(slot)
         assert read_lockfile(tmp_path) is not None
         board = subprocess.run(
             [sys.executable, str(CAIRN_ROOT / "dev/tools/board.py"),
@@ -348,7 +359,9 @@ class TestModelMappingWaitingSeed:
             capture_output=True, text=True, check=False,
         )
         assert board.returncode == 0, board.stderr
-        assert "fill the model mapping" in board.stdout
+        assert wait
+        assert any("dev/PLANNING.md" in line and wait in line
+                   for line in board.stdout.splitlines())
 
     @pytest.mark.parametrize(
         ("preset", "complexity"),
@@ -359,13 +372,14 @@ class TestModelMappingWaitingSeed:
         self, tmp_path: Path, preset: str, complexity: str | None,
     ) -> None:
         assert _scaffold(tmp_path, preset=preset, complexity=complexity) == 0
-        assert "**Waiting on Maintainer**: fill the model mapping" not in _seed_slot(tmp_path)
+        assert not _mapping_waits(_seed_slot(tmp_path))
 
     def test_explicit_module_removal_keeps_guarded_reminder(self, tmp_path: Path) -> None:
         assert _scaffold(
             tmp_path, preset="collaborative-team", remove_model_selection=True
         ) == 0
-        assert "**Waiting on Maintainer**: fill the model mapping" in _seed_slot(tmp_path)
+        wait, = _mapping_waits(_seed_slot(tmp_path))
+        assert wait
         assert not (tmp_path / "dev/.cairn/model-selection-mapping.yml").exists()
 
 
@@ -384,7 +398,7 @@ def test_agent_team_single_drops_both_module_surfaces(tmp_path: Path) -> None:
     assert lock.get("files"), "lockfile has no files[] -- looks malformed"
     slot = _seed_slot(tmp_path)
     for surface in (
-        "Install the work-intent git hooks",
+        "install-hook",
         _COORDINATION_ROUTE,
         "dev/modules/dual-review.md",
         "agent-team-onboarding.md",
@@ -425,11 +439,11 @@ def test_high_rigor_legacy_agent_team_single_drops_its_two_gated_seeds(
     rc = _scaffold(tmp_path, preset="high-rigor-legacy", agent_team="single")
     assert rc == 0
     slot = _seed_slot(tmp_path)
-    assert "Install the work-intent git hooks" not in slot
+    assert "install-hook" not in slot
     assert "agent-team-onboarding.md" not in slot
     # Unconditional seeds must survive.
-    assert "Confirm the existing project maintainer's authority" in slot
-    assert "Read `dev/modules/security.md`" in slot
+    assert "`team-roster`" in slot
+    assert "dev/modules/security.md" in slot
 
 
 def test_solo_greenfield_is_a_no_op_it_carries_no_gated_seed(tmp_path: Path) -> None:
@@ -438,7 +452,7 @@ def test_solo_greenfield_is_a_no_op_it_carries_no_gated_seed(tmp_path: Path) -> 
     rc = _scaffold(tmp_path, preset="solo-greenfield", agent_team="single")
     assert rc == 0
     slot = _seed_slot(tmp_path)
-    assert "Try the `session-start` skill" in slot
+    assert "python dev/tools/session.py session-start" in slot
 
 
 # --- Regression: the live install must write a clean lockfile -----------
