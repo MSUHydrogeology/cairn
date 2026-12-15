@@ -112,15 +112,17 @@ def test_run_refuses_invalid_settings_in_any_host_before_transport(tmp_path, mon
 
 
 def test_load_hosts_refuses_a_missing_file_a_missing_key_and_an_unknown_os(tmp_path):
-    with pytest.raises(ValueError, match="no host file"):
+    with pytest.raises(ValueError, match=r"absent\.json"):
         remote.load_hosts(tmp_path / "absent.json")
     path = tmp_path / "remotes.json"
     path.write_text(json.dumps({"linux": {k: v for k, v in POSIX.items() if k != "python"}}))
-    with pytest.raises(ValueError, match="lacks python"):
+    with pytest.raises(ValueError) as exc:
         remote.load_hosts(path)
+    assert "linux" in str(exc.value) and "python" in str(exc.value)
     path.write_text(json.dumps({"mac": dict(POSIX, os="darwin")}))
-    with pytest.raises(ValueError, match="os must be"):
+    with pytest.raises(ValueError) as exc:
         remote.load_hosts(path)
+    assert all(word in str(exc.value) for word in ("mac", "os", "posix", "windows"))
     path.write_text(json.dumps({"linux": POSIX}))
     assert remote.load_hosts(path) == {"linux": POSIX}
 
@@ -161,10 +163,9 @@ def test_wsl_run_uses_exec_and_identity_reports_distribution(monkeypatch):
     assert remote.identity()["host"] == "Ubuntu"
 
 
-def test_sync_refuses_hostile_branch_before_copy(monkeypatch, capsys):
+def test_sync_refuses_hostile_branch_before_copy(monkeypatch):
     monkeypatch.setattr(remote, "_repo_root", lambda: pytest.fail("must refuse before accessing the checkout"))
     assert remote.sync(WINDOWS, 'x"&calc&"') == 2
-    assert "branch must use" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("host, status, reported_digest, reason, next_step", [

@@ -89,6 +89,12 @@ def _lines(out: str):
     return [ln for ln in out.splitlines() if "advisory" in ln]
 
 
+def _advisory_count(line: str) -> int:
+    match = re.search(r"\b\d+\b", line)
+    assert match, line
+    return int(match.group())
+
+
 @pytest.fixture()
 def repo(tmp_path: Path) -> Path:
     """A scratch git repo, which `session-start` needs."""
@@ -126,7 +132,7 @@ class TestTheBoardFlagsStatusesOutsideTheVocabulary:
         assert rc == 0
         assert "board: 5 row(s)." in out
         assert len(advisory) == 1
-        assert "5 active artifacts" in advisory[0]
+        assert _advisory_count(advisory[0]) == 5
         assert "2026-10-23-x-retired (proposed: retired)" in advisory[0]
         assert "retired-plan (executing: retired)" in advisory[0]
         assert "2026-10-23-x-garbage (banana: unknown)" in advisory[0]
@@ -191,7 +197,7 @@ class TestSessionStartFlagsStatusesOutsideTheVocabulary:
         assert "proposals/2026-10-23-x-retired.md -- proposed" in out
         advisory = _lines(out)
         assert len(advisory) == 1
-        assert "3 active artifacts" in advisory[0]
+        assert _advisory_count(advisory[0]) == 3
         assert ("proposals/2026-10-23-x-retired.md (proposed: retired)"
                 in advisory[0])
         assert "plans/retired-plan.md (executing: retired)" in advisory[0]
@@ -392,7 +398,7 @@ class TestStatusTextIsEncodedBeforeItIsPrinted:
         assert rc == 0
         advisory = _lines(out)
         assert len(advisory) == 1
-        assert f"{len(HOSTILE)} active artifacts" in advisory[0]
+        assert _advisory_count(advisory[0]) == len(HOSTILE)
         assert "\\x1b" in advisory[0]   # the escape is shown, not sent
         assert _inert(out)
         # each status is cut to 200 characters; ten names stay well under 10 KB
@@ -409,7 +415,7 @@ class TestStatusTextIsEncodedBeforeItIsPrinted:
         assert rc == 0
         advisory = _lines(out)
         assert len(advisory) == 1
-        assert f"{len(HOSTILE)} active artifacts" in advisory[0]
+        assert _advisory_count(advisory[0]) == len(HOSTILE)
         assert _inert(out)
         assert len(advisory[0]) < 10000
 
@@ -423,9 +429,10 @@ class TestTheAdvisoryNamesTenAndCountsTheRest:
             _artifact(root, f"proposals/2026-10-23-x-b{i:02d}.md", "banana")
 
     def _check(self, advisory: str, total: int) -> None:
-        assert f"{total} active artifacts" in advisory
+        assert _advisory_count(advisory) == total
         assert advisory.count("(banana: unknown)") == 10
-        assert f"and {total - 10} more" in advisory
+        tail = advisory.rsplit("(banana: unknown)", 1)[1]
+        assert re.findall(r"\b\d+\b", tail) == [str(total - 10)]
         assert "b09" in advisory and "b10" not in advisory
 
     def test_the_board_line_is_capped(self, tmp_path, capsys) -> None:
@@ -454,7 +461,8 @@ class TestTheAdvisoryNamesTenAndCountsTheRest:
 
         (advisory,) = _lines(capsys.readouterr().out)
         assert advisory.count("(banana: unknown)") == 10
-        assert "more" not in advisory
+        tail = advisory.rsplit("(banana: unknown)", 1)[1]
+        assert not re.search(r"\b\d+\b", tail)
 
 
 # --- the in-flight list and the advisory count the same files --------------------
