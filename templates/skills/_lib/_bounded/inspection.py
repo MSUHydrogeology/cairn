@@ -74,6 +74,10 @@ def group_empty(group_id: int, deadline: float) -> bool:
             os.killpg(group_id, 0)
         except ProcessLookupError:
             return True
+        except PermissionError:
+            # Darwin can report EPERM while the last killed member exits.
+            # Retry until our deadline. Only ESRCH confirms disappearance.
+            pass
         except OSError:
             return False
         if time.monotonic() >= deadline:

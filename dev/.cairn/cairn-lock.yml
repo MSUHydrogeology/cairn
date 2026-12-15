@@ -450,7 +450,7 @@
     },
     {
       "dst": "dev/tools/_bounded/inspection.py",
-      "hash": "sha256:c9b365c7c8313a4aa5db8daa7eceba4b146f3e7efbf51fce7b5b483464e1db43",
+      "hash": "sha256:f8068ab2e360d47f028d3fa057d2c67bf3488bdc07b432f645caa1f2e2b05cb1",
       "src": "skills/_lib/_bounded/inspection.py",
       "verbatim": true
     },
