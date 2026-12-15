@@ -99,7 +99,7 @@ def _git_read_helper():
 
     Promises:
     - Read ``tool_startup.py`` and each ``_git_read/`` file of the shipped kernel
-      with ``_git_read_plain_bytes`` and build the package from those bytes.
+      with checked regular-file reads and build the package from those bytes.
     - Raise ``RuntimeError`` when a file is missing, linked, oversized or fails
       to load.
     """
@@ -130,7 +130,8 @@ def _git_read_helper():
                 copy, init_globals={"__cairn_startup_file__": startup_path})
         module = startup["load_source_package"](
             "_cairn_verified_engine_git_read", folder,
-            lambda name: read(os.path.join(folder, name)),
+            lambda name: startup["read_source"](os.path.join(folder, name),
+                                                 _GIT_READ_MAX_BYTES, root=lib),
             startup_source=startup_source)
     except Exception:
         raise RuntimeError("Git read helper binding failed") from None

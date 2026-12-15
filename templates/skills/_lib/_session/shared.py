@@ -182,11 +182,10 @@ def source_syntax(startup):
     - Execute only bounded regular source from the installed Python syntax module.
     - Do not load any other language reader.
     """
-    from .contained import read_regular_bytes
 
     root, folder = _source_location(startup)
     path = folder / "languages" / "python_syntax.py"
-    data = read_regular_bytes(path, 1024 * 1024, root=root)
+    data = startup["read_source"](path, 1024 * 1024, root=root)
     return startup["load_source"]("_cairn_python_syntax", path, data)
 
 
@@ -201,14 +200,13 @@ def source_package(startup):
       on each call.
     """
     global _SOURCE_PACKAGE
-    from .contained import read_regular_bytes
 
     root, folder = _source_location(startup)
     if _SOURCE_PACKAGE is None:
         try:
             package = startup["load_source_package"](
                 "_cairn_source_analysis", folder,
-                lambda name: read_regular_bytes(folder / name, 1024 * 1024, root=root),
+                lambda name: startup["read_source"](folder / name, 1024 * 1024, root=root),
                 child_package="languages")
         except (OSError, ImportError, SyntaxError, RuntimeError, ValueError) as exc:
             raise LifecycleError("source readers are unavailable. Check the _source_analysis installation.") from exc
@@ -236,6 +234,26 @@ def source_package(startup):
     return package
 
 
+_SERVICES = {}
+
+
+def bounded_service(name):
+    """Return a service bound to this Session installation.
+
+    Promises:
+    - Reuse each service within this package, sharing inspection with process.
+    - Raise LifecycleError if the requested service cannot be loaded.
+    """
+    if name not in _SERVICES:
+        try:
+            load = sys.modules[__package__].__cairn_load_service__
+            inspection = bounded_service("inspection") if name == "process" else None
+            _SERVICES[name] = load(name, folder=tool_folder(), inspection=inspection)
+        except (AttributeError, ImportError, OSError, RuntimeError, SyntaxError, ValueError) as exc:
+            raise LifecycleError(f"could not load the {name} service") from exc
+    return _SERVICES[name]
+
+
 _GIT_READ_MODULE = None
 
 
@@ -247,7 +265,7 @@ def load_git_read_helper():
 
     Promises:
     - Read ``tool_startup.py`` and each file of ``_git_read/`` beside it with
-      ``read_regular_bytes`` and build the package from those bytes with
+      the startup reader and build the package from those bytes with
       ``load_source_package``, passing the startup bytes for the Windows worker.
     - Raise ``LifecycleError`` when a file is missing, linked, oversized or
       fails to load.
@@ -255,14 +273,14 @@ def load_git_read_helper():
     global _GIT_READ_MODULE
     if _GIT_READ_MODULE is not None:
         return _GIT_READ_MODULE
-    from .contained import read_regular_bytes
+    read_source = sys.modules[__package__].__cairn_read_source__
 
     folder = tool_folder()
     package = folder / "_git_read"
     try:
         startup_file = folder / "tool_startup.py"
         startup_path = str(startup_file)
-        startup_source = read_regular_bytes(startup_file, _GIT_READ_SOURCE_MAX, root=folder)
+        startup_source = read_source(startup_file, _GIT_READ_SOURCE_MAX, root=folder)
         # Run the bytes just read from a private copy, as the release check does.
         with tempfile.TemporaryDirectory(prefix="cairn-session-startup-") as private:
             copy = Path(private) / "tool_startup.py"
@@ -271,7 +289,7 @@ def load_git_read_helper():
                 str(copy), init_globals={"__cairn_startup_file__": startup_path})
         module = startup["load_source_package"](
             "_cairn_verified_session_git_read", package,
-            lambda name: read_regular_bytes(package / name, _GIT_READ_SOURCE_MAX, root=folder),
+            lambda name: startup["read_source"](package / name, _GIT_READ_SOURCE_MAX, root=folder),
             startup_source=startup_source)
     except Exception:
         raise LifecycleError("Git read helper binding failed") from None

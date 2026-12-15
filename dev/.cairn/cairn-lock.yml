@@ -898,7 +898,7 @@
     },
     {
       "dst": "dev/tools/_session/shared.py",
-      "hash": "sha256:99538e41c1cb2f57c2c72b5da1ee6cea4967e6717bb786bfb036e77d70aa45c5",
+      "hash": "sha256:02f371b41aafb39d2a9365f92bb0e5eae42f4669230c62cce3c582477a5a5b03",
       "src": "skills/_lib/_session/shared.py",
       "verbatim": true
     },
@@ -1575,7 +1575,7 @@
     {
       "base_hash": "sha256:9d014c3c0e0eebef001a0081285c06174918bbe3ccc3cb22c2368fa64774707f",
       "dst": "dev/tools/tool_startup.py",
-      "hash": "sha256:9b9bc271b2b963c1af58e786b51da341ba6c20a3982ba873a22e4005f3b30aa2",
+      "hash": "sha256:5a40cb992f45d9a52863b320c661bf3931b9cf8cdcc44fc49e72e299a16bd6ea",
       "src": "skills/_lib/tool_startup.py",
       "verbatim": true
     },

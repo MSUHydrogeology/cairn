@@ -34,6 +34,7 @@ import importlib.machinery
 import importlib.util
 import os
 import re
+import stat
 import sys
 import types
 from pathlib import Path
@@ -126,6 +127,8 @@ def load_package(tool_dir, package: str, module_name: str, *, attrs=None):
     loaded = importlib.util.module_from_spec(spec)
     loaded.__cairn_tool_dir__ = folder
     loaded.__cairn_tool_rel__ = folder.relative_to(root).as_posix()
+    loaded.__cairn_load_service__ = load_service
+    loaded.__cairn_read_source__ = read_source
     for name, value in (attrs or {}).items():
         setattr(loaded, name, value)
     sys.modules[module_name] = loaded
@@ -219,10 +222,12 @@ def _package_files(init_source, child_package):
 
 
 def load_source_package(name, folder, sources, *, pins=None, startup_source=None,
-                        child_package=None):
+                        child_package=None, attrs=None):
     """Build a package from caller-checked source bytes and return it.
 
     Promises:
+    - Supply caller-provided dependencies from *attrs* to the initializer
+      before it runs. They do not replace the package's source records.
     - Take the package's file names from the ``PACKAGE_FILES`` tuple of the
       supplied ``__init__.py`` without running it, and raise ``RuntimeError``
       before any file runs for a mapping whose names are not exactly those
@@ -334,6 +339,8 @@ def load_source_package(name, folder, sources, *, pins=None, startup_source=None
         module, loader = build(fullname, members[stem], is_package=stem in ("", child_package))
         started[stem] = module
         if parent is None:
+            for key, value in (attrs or {}).items():
+                setattr(module, key, value)
             module.__cairn_sources__ = types.MappingProxyType(dict(supplied))
             module.__cairn_startup_source__ = startup_source
         else:
@@ -353,3 +360,134 @@ def load_source_package(name, folder, sources, *, pins=None, startup_source=None
             del sys.modules[key]
         raise
     return package
+
+
+def _source_identity(path, root):
+    """Identify each real directory and the regular leaf below a trusted root."""
+    try:
+        parts = path.relative_to(root).parts
+    except ValueError as exc:
+        raise OSError("source outside its root") from exc
+    if not parts or ".." in parts:
+        raise OSError("invalid source location")
+    chain = []
+    here = root
+    for index, part in enumerate(parts):
+        here /= part
+        info = here.lstat()
+        expected = stat.S_ISREG if index == len(parts) - 1 else stat.S_ISDIR
+        if (not expected(info.st_mode) or not info.st_ino
+                or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise OSError("missing or redirected source")
+        chain.append((info.st_dev, info.st_ino))
+    return chain, info
+
+
+def read_source(path, limit, *, root=None):
+    """Read a small file before the full filesystem service is available.
+
+    Promises:
+    - Return bytes of a regular file at or below the byte limit. Check
+      components below the trusted root or from the drive when omitted.
+    - Raise OSError on a redirect, escape, changed identity or contents
+      detected during the read, or excess bytes.
+    """
+    path = Path(path).absolute()
+    base = Path(root).absolute() if root is not None else Path(path.anchor)
+    chain, before = _source_identity(path, base)
+    if before.st_size > limit:
+        raise OSError("source over size limit")
+    flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+             | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0))
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
+            raise OSError("source changed before open")
+        data = stream.read(limit + 1)
+        final = os.fstat(stream.fileno())
+    current, after = _source_identity(path, base)
+    # Windows path and handle reports can use different clocks for ctime.
+    if (chain != current or before.st_size != len(data)
+            or before.st_ctime_ns != after.st_ctime_ns
+            or opened.st_ctime_ns != final.st_ctime_ns
+            or any(not os.path.samestat(before, item) or before.st_size != item.st_size
+                   or before.st_mtime_ns != item.st_mtime_ns
+                   or (os.name != "nt" and before.st_ctime_ns != item.st_ctime_ns)
+                   or (os.name == "nt" and getattr(before, "st_birthtime_ns", None)
+                       != getattr(item, "st_birthtime_ns", None))
+                   for item in (opened, final, after))):
+        raise OSError("source changed during read")
+    return data
+
+
+def load_service(name, *, folder=None, sources=None, pins=None, inspection=None):
+    """Start one installed service or an exact, self-contained source capture.
+
+    Promises:
+    - Load only files, inspection or process. Give process the supplied
+      inspection service or load it beside process for a disk load.
+    - With supplied bytes, require all dependencies in memory. Reject bad
+      member sets, missing dependencies and mismatched pins before use.
+    - On disk load only regular bounded sources at a known tool location.
+    """
+    if name not in ("files", "process", "inspection"):
+        raise RuntimeError("unknown tool service")
+    base = Path(folder) if folder is not None else tool_dir()
+    directory = base / "_bounded"
+    if sources is None:
+        _place_of(base)
+        if base.resolve(strict=True) != base:
+            raise OSError("redirected tool location")
+    elif not isinstance(sources, (dict, types.MappingProxyType)):
+        raise RuntimeError("expected captured service sources")
+    module_name = "_cairn_bounded_" + name
+    if name == "inspection":
+        path = directory / "inspection.py"
+        if sources is None:
+            sources = {path.name: read_source(path, 256 << 10, root=base)}
+        if set(sources) != {path.name} or not isinstance(sources[path.name], bytes):
+            raise RuntimeError("invalid inspection source")
+        data = sources[path.name]
+        if pins is not None and dict(pins) != {path.name: hashlib.sha256(data).hexdigest()}:
+            raise RuntimeError("inspection source does not match its pin")
+        return load_source(module_name, path, data,
+                           attrs={"__cairn_sources__": types.MappingProxyType(dict(sources))})
+    attrs = {}
+    if name == "process":
+        if inspection is None:
+            if sources is not None:
+                raise RuntimeError("captured process needs inspection")
+            inspection = load_service("inspection", folder=base)
+        attrs["__cairn_inspection__"] = inspection
+    package = directory / name
+    if sources is None:
+        sources = lambda member: read_source(package / member, 256 << 10, root=base)
+    return load_source_package(module_name, package, sources, pins=pins, attrs=attrs)
+
+
+def load_git_reader(folder, *, startup_source, sources=None, pins=None, services=None):
+    """Bind the Git reader to this installation or the caller's exact capture.
+
+    Promises:
+    - Retain the startup bytes for the worker. Inject files and process
+      before running the Git package.
+    - Never complete a captured package or its dependencies from disk.
+      Refuse a missing service, malformed source set or mismatched pin.
+    """
+    base = Path(folder)
+    package = base / "_git_read"
+    if sources is None:
+        _place_of(base)
+        if base.resolve(strict=True) != base:
+            raise OSError("redirected tool location")
+        sources = lambda member: read_source(package / member, 256 << 10, root=base)
+        if services is None:
+            services = {key: load_service(key, folder=base) for key in ("files", "process")}
+    elif not isinstance(sources, (dict, types.MappingProxyType)):
+        raise RuntimeError("expected captured Git sources")
+    if services is None or set(services) != {"files", "process"} or not startup_source:
+        raise RuntimeError("incomplete Git dependencies")
+    return load_source_package("_cairn_git_read", package, sources, pins=pins,
+                               startup_source=startup_source,
+                               attrs={"__cairn_files__": services["files"],
+                                      "__cairn_process__": services["process"]})
