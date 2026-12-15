@@ -53,6 +53,7 @@ Guards:
 - dev.tools._test_graph.core.config.config_path
 - dev.tools._test_graph.core.config.moved_key
 - dev.tools._test_graph.core.config.exact_entry
+- dev.tools._test_graph.core.config.read_pyproject
 - dev.tools._test_graph.core.config.read_pyproject_bytes
 - dev.tools._test_graph.core.guards.member
 - dev.tools._test_graph.core.guards.owner_names

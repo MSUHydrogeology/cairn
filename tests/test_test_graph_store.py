@@ -36,6 +36,8 @@ Guards:
 - dev.tools._test_graph.languages.python.runner.launch_pytest
 - dev.tools._test_graph.languages.python.environment.measure
 - dev.tools._test_graph.languages.python.environment.measure_roots
+- dev.tools._test_graph.languages.python.environment.observe
+- dev.tools._test_graph.languages.python.environment.identity
 - dev.tools._test_graph.core.status.status_command
 - dev.tools._test_graph.core.status._board_file_reason
 - dev.tools._test_graph.languages.python.marks.excluded_on_platform
@@ -1368,6 +1370,14 @@ def test_watched_versions_come_from_the_installation_roots_and_ambiguity_is_refu
     version, root = measured["versions"]["pytest"]
     assert version == metadata.version("pytest") and root in measured["roots"]
     assert environment.measure(set()) == {"roots": [], "versions": {}}
+
+    observed = environment.observe({"pytest"})
+    assert observed["measurement"] == measured
+    assert observed["imports"]["pytest"]["file"] == str(pytest.__file__)
+    fingerprint = environment.identity(measured)
+    assert environment.identity(dict(reversed(measured.items()))) == fingerprint
+    changed = dict(measured, versions={"pytest": [version + ".1", root]})
+    assert environment.identity(changed) != fingerprint
 
 
 def test_a_changed_tools_pytest_version_changes_the_environment_and_the_release_origin(project, monkeypatch):

@@ -6,6 +6,7 @@ Guards:
 - dev.tools._test_graph.core.run.run_ordinary
 - dev.tools._test_graph.core.run.log_run
 - dev.tools._test_graph.core.status.board_report
+- dev.tools._test_graph.core.status.render_board
 - dev.tools._test_graph.core.status.status_command
 - dev.tools._test_graph.core.select.select_tests
 - dev.tools._test_graph.core.select.failure_spread
