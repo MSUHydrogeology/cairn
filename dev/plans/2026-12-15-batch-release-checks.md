@@ -1,7 +1,7 @@
 # Plan: Batch release checkout verification
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-batch-release-checks.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 101453232 (GPT-6.2 Sol, 2026-12-15), plan security 7601d70bf (GPT-6.3 Astra, 2026-12-15)
@@ -49,6 +49,10 @@ Use a disposable repository to exercise initial and later comparisons, including
 - Ordinary 1 taken. Shown working pairs a late change with a clean control and traces the references.
 - Ordinary 2 taken. Step 1 requires successful close before listing each file.
 - Security 1 taken. Shown working distinguishes the initial byte comparison from preflight. Step 2 uses the existing object format reader.
+
+## Implementation closeout -- Codex -- 2026-12-15
+
+The full Bandit command now completes with all six comparisons. The independent code review in `4fb6c555b` required no revision and remains below. No plan work remains. The candidate security scans and release graph checks belong to cut Steps 3 and 5.
 
 ## Plan costs
 
