@@ -48,7 +48,9 @@ Suppose a plotting notebook and a batch report each match observations to model 
 
 In a Git checkout, Code Map automatically saves per-file analysis in `code-map/facts.json` under the common Git directory. Linked worktrees share this cache. Code Map still reads the source and checks its contents. It reuses matching outline and comparison data. To resolve callers it still parses the current sources, since a change in another file can change which definition a name refers to. Code Map does not read the graph’s `test-graph/facts.json` or its test results. A scan that reaches its time limit can leave the facts it completed for the next run.
 
-Use `--cache-dir DIR` to override the Git default or to cache a scan of a standalone folder. Choose an existing directory outside the scanned files. Code Map falls back to an uncached scan when it has no usable cache location. The scanned sources stay read-only. You can delete the cache to reclaim space.
+Code Map can overwrite an existing `facts.json` in the cache directory. If you set `--cache-dir DIR`, choose an existing folder outside the scanned files. Use a folder you trust and reserve it for this cache. The cache contains names and text from your code. Its checksum detects damage but cannot tell you who wrote it.
+
+Use this option to override the Git default or to cache a scan of a standalone folder. Code Map falls back to an uncached scan when it has no usable cache location. The scanned sources stay read-only. You can delete the cache to reclaim space.
 
 ## Fixed Limits
 

@@ -60,7 +60,7 @@ The command in `dev/tools/meter.py` loads three built-in readers from `dev/tools
 
 ### Collection limits and recovery
 
-Meter skips links under approved source roots. A refresh resumes from a verified complete line and can read limited earlier context. It checks the file through the end of the read before saving usage. `rebuild --json` uses the same collection path and does not backfill older logs. The old project export `dev/measurement/meter.json` is unused.
+Meter skips links under approved source roots. A refresh resumes from a verified complete line and can read limited earlier context. It checks the file through the end of the read before saving usage. `rebuild --json` uses the same collection path and does not backfill older logs. Meter no longer reads usage exported to the project’s measurement folder.
 
 Meter normally combines older replies into daily totals after 14 days or earlier to keep about 50,000 individual events. It keeps the plan, step and assignment status. Older totals may lack the cause of a missing assignment. Recent recovery preserves direct counts, established assignments and daily totals. A fresh conflict can invalidate an inherited link.
 

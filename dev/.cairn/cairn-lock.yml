@@ -48,7 +48,7 @@
     },
     {
       "dst": "CHANGELOG.md",
-      "hash": "sha256:7ac493bead0ba275dc635cf0eda286965f2cf221da14b27cd6309a959c2bedbf",
+      "hash": "sha256:42bf97c0c999541d164c1c9eaf1dc34ff5e49c051ba8120aca30ab2d3957716e",
       "living_state": true,
       "src": "core/CHANGELOG.md",
       "unrecoverable_base": true,
@@ -168,7 +168,7 @@
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:67509a37bb95cda26e7266bc81fdd8fcbf25322ec9f2b53c06b46859eeebe8a4",
+      "hash": "sha256:58f6f4e62672bac79a3f0173e0b9b7be622835739fcbd5816f9bd2885e9189eb",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
