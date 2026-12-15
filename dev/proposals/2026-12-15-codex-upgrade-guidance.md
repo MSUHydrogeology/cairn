@@ -49,3 +49,21 @@ A warning conceals local edits, the abbreviated report loses a finding from the 
 ## Scope delta
 
 **Scope delta**: preserved. The separate adopter upgrades stay with their owners.
+
+## Review -- Codex (GPT-6) -- 2026-12-15
+
+**Tier**: usual
+
+An agent should be able to finish an upgrade even when integrity passes with an incompatible local tool. I checked the trial record, upgrade guide, installer, content command and existing assertions at `7d33bc945`. I did not repeat the trials or run permanent tests.
+
+1. **Keep the failed comparison meaningful.** `tests/security/test_git_read_routes.py` lines 788–794 require the old success message on a safe Git read and exclude it on a refused read. Changing only the positive assertion would let a refused read claim success alongside “unavailable”. Update both assertions for the recorded revision, preserve the checks that no program ran and align `tests/test_drift_surfacing.py` lines 92–93. Include a second preview after apply with the local graph edit still present, as in trial 2.
+2. **Show what the full list misses.** `install/_scaffold/upgrade.py` lines 6316–6328 and 6404–6416 search indexed files and normally inspect only filled slots in recorded files. A preserved Python tool with no slots can call a retired helper without a hit or a skipped-file warning. Before removal, tell the agent to search preserved code and untracked automation separately. Check this with a local tool containing an old call. Keep the scan limits.
+
+**Foundations**
+
+1. **Should this happen as framed?** The failed graph import shows why a separate startup check matters.
+2. **How does it fit the project?** The existing comparisons and bounded scan can guide manual repair.
+3. **Best alternative.** A guide alone would leave the installer recommending the wrong self-audit command.
+4. **What would show it wrong.** Following the instructions silently drops a check or overwrites a project edit.
+
+**Does any rule weaken or disappear?** None proposed. The project still decides which edits to carry forward.
