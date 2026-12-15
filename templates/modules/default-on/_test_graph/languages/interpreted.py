@@ -345,6 +345,7 @@ def run(row, root, paths, *, config, workers=None, progress=None, approved=None,
       and runner options. Return the row's own report after checking its inputs again.
     - For other rows, return status and verified evidence. Start one child per
       file, or one for all files when requested by the row, within the worker limit.
+      Pass runner options to each execution unit.
     - For rows that report verified progress per file, refuse an unapproved
       runtime binding and call progress only after that file's evidence passes verification.
     """
@@ -372,14 +373,14 @@ def run(row, root, paths, *, config, workers=None, progress=None, approved=None,
     try:
         if workers is None or workers < 2 or len(units) < 2 or row.one_child:
             for unit in units:
-                evidence = _one(row, launch, unit, extra, stop, stamp=stamp)
+                evidence = _one(row, launch, unit, extra, stop, options, stamp=stamp)
                 results.update(evidence['files'])
                 if live is not None:
                     _note(folder, evidence)
                     progress(folder)
         else:
             with ThreadPoolExecutor(max_workers=min(workers, len(units))) as pool:
-                pending = {pool.submit(_one, row, launch, unit, extra, stop, stamp=stamp) for unit in units}
+                pending = {pool.submit(_one, row, launch, unit, extra, stop, options, stamp=stamp) for unit in units}
                 try:
                     while pending:
                         done, pending = wait(pending, return_when=FIRST_COMPLETED)

@@ -322,10 +322,13 @@ def _listed_roots(tree, roots):
 
 def _test_guards(tree, config, issues=None):
     """Return the symbol and file guards a test declares."""
-    section = scan.section_lines((ast.get_docstring(tree) or '').splitlines(), 'Guards')
-    if section is None or issues is not None and not any(line.strip() for line in section):
+    section = scan.section_lines((ast.get_docstring(tree) or '').splitlines(), 'Guards', issues=issues)
+    if section is None:
         if issues is not None:
             issues.add('')
+        return set(), set()
+    if issues is not None and not any(line.strip() for line in section):
+        issues.add('empty guards')
         return set(), set()
     symbols, files = set(), set()
     afterList = False
@@ -344,8 +347,11 @@ def _test_guards(tree, config, issues=None):
             if issues is not None:
                 issues.add(line)
             continue
-        if '/' in entry or entry in config['rootFiles']:
-            files.add(entry)
+        if '/' in entry or '::' in entry or entry in config['rootFiles']:
+            if scan.guard_entry(entry, allow_dot_parts=True):
+                files.add(entry)
+            elif issues is not None:
+                issues.add(line)
         elif re.fullmatch(_GUARD_NAME, entry):
             symbols.add(entry)
         elif issues is not None:

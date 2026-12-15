@@ -268,15 +268,18 @@ def release_only_files(root):
     return frozenset() if roster is None else roster.release_only_paths(root)
 
 
-def launch_plugin(backend, root, paths, workers=None, mark=None, *, config, fingerprint=None, **options):
+def launch_plugin(backend, root, paths, workers=None, mark=None, *, config, fingerprint=None, guard_globs=None, **options):
     """Launch a registered framework with its own execution and evidence transport.
 
     Promises:
     - Return ``(status, raw)`` from the runner of ``backend`` for ``paths``.
     - For a runner that reports its runtime, pass the approved identity from ``fingerprint`` and raise
       ``ValueError`` when the reported runtime does not match it.
+    - Pass the graph's resolved guard matches to a runner that requests them.
     """
     runner = runner_for(backend)
+    if getattr(runner, 'uses_guard_globs', False):
+        options['guard_globs'] = guard_globs
     if runner.reports_runtime and fingerprint is not None:  # a runner that reports live checks its runtime against this first
         options['approved'] = environment.fingerprint_programs(fingerprint).get(environment.runner_identity_key(backend))
     status, raw = runner.run(root, paths, config=config, workers=workers, mark=mark, **options)
@@ -310,6 +313,13 @@ def _unverified_inputs(paths, keys, config):
             if not key or test_graph_keys.key_mismatch(key, key):
                 unverified.add(path)
     return unverified
+
+
+def _print_invalid_guards(paths, files, err):
+    for path in sorted(paths):
+        info = files.get(path, {})
+        if info.get('invalid_guard'):
+            print(f"{test_graph_paths.display(path)}: {info['reason']}", file=err)
 
 
 def run_command(root, out, err, *, config, named, candidate):
@@ -359,6 +369,7 @@ def run_command(root, out, err, *, config, named, candidate):
     candidate.verify()
     selections = {}
     report = test_graph_status.board_report(board, tree, ids, config=config, cache=selections)  # one report drives the run and its misses
+    _print_invalid_guards(chosenFiles, report['files'], err)
     keys = report['keys']
     if unverified := _unverified_inputs(chosenFiles, keys, config):
         print(f'nothing recorded: unverified inputs for {test_graph_paths.display(min(unverified))}', file=err)
@@ -386,7 +397,7 @@ def run_command(root, out, err, *, config, named, candidate):
         for backend, files in environment.plugin_batches(paths, config).items():
             try:
                 status, found = launch_plugin(backend, root, files, None, markExpr, config=config,
-                                               fingerprint=fingerprint, release=True)
+                                               fingerprint=fingerprint, release=True, guard_globs=report['guard_globs'])
             except (OSError, ValueError, RuntimeError) as error:
                 return 4, None, str(error)
             batch, why = fold_plugin(backend, root, files, status, found, None, markExpr, config=config, release=True)
@@ -859,6 +870,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
             print(f'{len(deselected - masked)} test file(s) deselected by the host roster', file=out)
         if masked:
             print(f"{len(masked)} test file(s) deselected by this platform's skip mark", file=out)
+    _print_invalid_guards(applicable, files, err)
     saved = _read_recipe(pathStore, board, config)
     pending = saved if resume else None
     if resume:
@@ -1568,7 +1580,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
                 status, found = launch_plugin(backend, root, files, workers, batch.mark, config=config,
                                                fingerprint=plan.fingerprint, approved_scope=len(files) > limit,
                                                progress=(live_saver(runner_for(backend), batch, files)
-                                         if live and runner_for(backend).live_progress else None))
+                                         if live and runner_for(backend).live_progress else None), guard_globs=plan.report['guard_globs'])
                 results, why = fold_plugin(backend, root, files, status, found, workers, batch.mark,
                                             config=config, unrecorded=notRecorded)
             except (OSError, RuntimeError, ValueError) as error:

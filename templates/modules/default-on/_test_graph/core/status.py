@@ -385,6 +385,7 @@ def board_report(board, tree, ids, *, config, cache=None):
         ``unguarded``: the ``(path, name)`` pairs the changes since the newest recorded commit leave unguarded;
         ``keys``: ``{test path: key}`` of today's tree; ``since``: callable giving the selector's answer for
         the changes since a commit, or None when that commit cannot be read.
+        ``guard_globs``: the admitted matches by pattern for today's tree.
 
     ``cache`` (a dict, optional) keeps these answers across calls with the same ``tree`` and ``ids``.
     """
@@ -393,7 +394,10 @@ def board_report(board, tree, ids, *, config, cache=None):
     def today():
         if 'keys' not in cache:
             partial_tests = set()
-            cache['keys'] = test_graph_keys.result_keys(tree, ids, config, partial_tests=partial_tests)
+            guard_globs = {}
+            cache['keys'] = test_graph_keys.result_keys(tree, ids, config, partial_tests=partial_tests,
+                                                       guard_globs=guard_globs)
+            cache['guardGlobs'] = guard_globs
             cache['readerPartial'] = frozenset(partial_tests)
         return cache['keys']
 
@@ -458,10 +462,12 @@ def board_report(board, tree, ids, *, config, cache=None):
                     (unguarded[0].startswith(config['packagePrefix']) if config['packagePrefix']
                      else paths.kind(unguarded[0], config) == 'code')
                     for unguarded in moved['unguarded']))
+        if issues := sorted(name.removeprefix('invalid:') for name in current or () if name.startswith('invalid:')):
+            info.update(invalid_guard=True, reason=', '.join(test_graph_keys.guard_diagnostic(token) for token in issues))
         files[path] = info
     newest = since(_newest_commit(board))
     return {'files': files, 'unguarded': newest['unguarded'] if newest is not None else [],
-            'keys': keys, 'since': since}
+            'keys': keys, 'since': since, 'guard_globs': cache.get('guardGlobs', {})}
 
 
 def print_unguarded(unguarded, out):

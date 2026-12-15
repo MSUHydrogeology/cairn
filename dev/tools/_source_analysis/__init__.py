@@ -13,7 +13,7 @@ PACKAGE_FILES = (
 )
 # Raise when a reader changes what it stores for an unchanged file; Code Map and the test graph
 # discard saved facts on a mismatch.
-FACTS_FORMAT = 7
+FACTS_FORMAT = 8
 _SOURCE_ANALYSIS = ContextVar('source_analysis', default=None)
 
 

@@ -732,7 +732,8 @@ def run_release_spot_check(candidate, board, path_store, seed, out, err, *, conf
             out.write(verdict.getvalue())
             raise ValueError('resolve the release gaps first')
         tree, ids = trees.read_worktree(candidate.root, config, err)
-        files = status.board_report(board, tree, ids, config=config)['files']
+        report = status.board_report(board, tree, ids, config=config)
+        files = report['files']
         pool = sorted(path for path in candidate.files if files.get(path, {}).get('state') == 'green')
         size = (len(pool) + 9) // 10
         if not 0 < size <= candidate.batch_limit:
@@ -749,7 +750,7 @@ def run_release_spot_check(candidate, board, path_store, seed, out, err, *, conf
         results, codes = {}, []
         for backend, batch in environment.plugin_batches(paths, config).items():
             code, raw = run.launch_plugin(backend, candidate.root, batch, config=config, release=True,
-                                       fingerprint=fingerprint, shuffle_seed=seed)
+                                       fingerprint=fingerprint, shuffle_seed=seed, guard_globs=report['guard_globs'])
             candidate.verify()
             if candidate.origin(run.release_fingerprint(candidate.root, config)) != origin:
                 raise ValueError('the release environment changed during execution')

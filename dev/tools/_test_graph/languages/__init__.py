@@ -52,6 +52,8 @@ other languages implement only some (for example ``progress_check`` and ``projec
   redirect it, a missing worker package). An ordinary run asks before it converts or reads the graph's store; a preview,
   which changes nothing, asks after reading the saved identities; a resumed run asks again with its saved worker count.
 - ``applies_marks`` (flag): the runner honors ``mark``, so the core may split its canaries by program marker.
+- ``uses_guard_globs`` (flag): the runner receives ``guard_globs`` with the graph's admitted matches by pattern,
+  including an empty tuple for a pattern that matches no file.
 - ``clerical_keys`` (set), ``program_keys``, ``moved_keys``, ``requires_settings``, ``validate_settings(entry)``: which keys of the
   language's table entry change no result (``settings_hash`` leaves them out), which it accepts, which an older table kept at
   the top level, and the check of them. ``root_file_keys`` (set) names the entry keys whose value is a settings file in
@@ -227,7 +229,7 @@ _READER_CONFIG_KEYS = ('hash', 'testsPrefix', 'rootFiles', 'kinds', 'packagePref
 # the format of facts.json changes. A shared reader's change raises _source_analysis.FACTS_FORMAT
 # instead; facts.json records that number too. Nothing checks either raise; a forgotten one leaves
 # stale facts in use until each file's bytes change.
-FACTS_FORMAT = 8
+FACTS_FORMAT = 9
 FACTS_LIMIT = 32 * 1024 * 1024
 FACTS_MAX_ENTRIES = 20_000
 _TAG = '__t'

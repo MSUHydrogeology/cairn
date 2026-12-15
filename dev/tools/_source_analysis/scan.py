@@ -37,6 +37,7 @@ DECLARATION = re.compile(r'^(Promises|Guards|Calls):\s*(.*)$', re.IGNORECASE)
 _HEADING = re.compile(r'[A-Za-z][A-Za-z0-9 /-]*:.*')
 _UNDERLINE = re.compile(r'-{3,}|={3,}')
 _FILE_PATH_PART = re.compile(r'[A-Za-z0-9_+@.-]+')
+_GLOB_PART = re.compile(r'[A-Za-z0-9_+@.*-]+')
 
 
 def header_lines(lines, marker, skip=None):
@@ -60,30 +61,43 @@ def header_lines(lines, marker, skip=None):
             return
 
 
-def file_path(value):
+def file_path(value, *, allow_dot_parts=False):
     """Check the spelling of a file path in a declaration.
 
     Promises:
     - Accept repository-relative paths of at most 240 characters with nonempty slash-separated parts.
-    - Reject path parts that start or end with a dot. Open no files.
+    - Reject traversal and, unless allowed, path parts that start or end with a dot. Open no files.
     """
     parts = value.split('/')
     return bool(value) and len(value) <= 240 and all(
-        _FILE_PATH_PART.fullmatch(part) and not part.startswith('.') and not part.endswith('.')
+        _FILE_PATH_PART.fullmatch(part) and part not in ('.', '..')
+        and (allow_dot_parts or not part.startswith('.') and not part.endswith('.'))
         for part in parts
     )
 
 
-def guard_entry(value):
+def _glob_path(value):
+    """Validate a guard pattern rooted in a literal directory."""
+    first, *rest = value.split('/')
+    return len(value) <= 240 and bool(rest) and file_path(first) and all(
+        part == '**' or (_GLOB_PART.fullmatch(part) and '**' not in part
+                         and not part.startswith('.') and not part.endswith('.'))
+        for part in rest
+    )
+
+
+def guard_entry(value, *, allow_dot_parts=False):
     """Check the spelling of a guard entry.
 
     Promises:
-    - Accept a file path, a folder path ending in ``/``, or a file path and member name joined by ``::``.
+    - Accept a file path, a path glob rooted in a literal directory, or a file path and member name joined by ``::``.
+    - Honor the caller's dot-part allowance for literal paths.
     """
-    if value.endswith('/') and '::' not in value:
-        return file_path(value[:-1])
     path, separator, member = value.partition('::')
-    return file_path(path) and (not separator or bool(facts.MEMBER_NAME.fullmatch(member)))
+    if '*' in path:
+        return not separator and _glob_path(path)
+    return file_path(path, allow_dot_parts=allow_dot_parts) and (
+        not separator or bool(facts.MEMBER_NAME.fullmatch(member)))
 
 
 def _indent(line):
@@ -113,18 +127,27 @@ def _lists(comments):
     return [(name, text, entries) for name, _indent_at, text, entries in found]
 
 
-def section_lines(comments, name):
+def section_lines(comments, name, *, issues=None):
     """Return the lines of one list in a block of comment or docstring text.
 
     Promises:
     - Return the lines of the named list in a comment or docstring block under the shared section rule, or None when
       the block has none. Each line keeps its indent relative to the block.
     - Pass over a declaration with text after its colon, which no list starts.
+    - When given an issue set, record inline and repeated declarations.
     """
+    result = None
     for section, text, entries in _lists(comments):
-        if section == name.lower() and not DECLARATION.fullmatch(text)[2]:
-            return entries
-    return None
+        if section != name.lower():
+            continue
+        if DECLARATION.fullmatch(text)[2] or result is not None:
+            if issues is not None:
+                issues.add(text)
+        else:
+            result = entries
+            if issues is None:
+                break
+    return result
 
 
 def sections(comments):
@@ -185,7 +208,8 @@ def declarations(comments):
     """
     found, issues = sections(comments)
     if issues:
-        raise ValueError('invalid declaration: use "- exact/repository/file" lines, one list of each kind')
+        raise ValueError(f'invalid declaration {issues[0]!r}. Use repository-relative paths, one list of each kind. '
+                         'A guard can use a path glob such as "dir/**".')
     return FileDeclarations(tuple(found.get('promises', ())),
                             tuple(dict.fromkeys(found.get('guards', ()))),
                             tuple(dict.fromkeys(found.get('calls', ()))))

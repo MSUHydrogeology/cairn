@@ -48,6 +48,7 @@ _START = ('r = matlabroot; p = split(string(path), pathsep); '
           'test_graph_matlab_runner')
 
 program_keys = frozenset({'python'})
+uses_guard_globs = True
 
 
 def project_inputs(entry):
@@ -138,12 +139,20 @@ def _matlab_name(path):
     return '.'.join(name)
 
 
-def _file_request(root, tracked, name):
+def _file_request(root, tracked, name, guard_globs=None):
     path, source = shared.committed_file(root, tracked, name)
     declaration = matlab_declarations(source)
     sources = {name: path}
     dependencies = set(declaration.calls)
-    for guard in dict.fromkeys(entry.partition('::')[0] for entry in declaration.guards):
+    guards = {}
+    for entry in declaration.guards:
+        if '*' in entry:
+            if guard_globs is None or entry not in guard_globs:
+                raise ValueError(f'MATLAB guard {entry!r} has no graph resolution')
+            guards.update(dict.fromkeys(guard_globs[entry]))
+        else:
+            guards[entry.partition('::')[0]] = None
+    for guard in guards:
         if guard == name:
             continue
         if not guard.endswith('.m'):
@@ -244,7 +253,7 @@ def _execute(unit):
     launch, runtime, folder = unit.launch, unit.launch.runtime, unit.folder
     items = []
     for name in launch.paths:
-        item, guarded = _file_request(launch.root, launch.tracked, name)
+        item, guarded = _file_request(launch.root, launch.tracked, name, unit.options.get('guard_globs'))
         items.append(item)
         launch.verified.update(guarded)
     setup = launch.config['plugins']['matlab']['setup']
