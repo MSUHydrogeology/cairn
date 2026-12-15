@@ -1,7 +1,7 @@
 # Plan: Finish the upgrade with working tools
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-upgrade-guidance.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 5e94c7144 (Codex GPT-6, 2026-12-15), plan security ec9b0e202 (Codex GPT-6, 2026-12-15)
