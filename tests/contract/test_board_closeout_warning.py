@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -69,7 +70,8 @@ def test_home_less_item_warns_without_changing_stdout(tmp_path, capsys):
 
 def test_home_placeholder_and_fenced_items(tmp_path, capsys):
     _plan(tmp_path, body="Not run: one check.\nHome: <roadmap row>\n")
-    assert "has no Home" in _run(tmp_path, capsys=capsys)[2]
+    code, _, err = _run(tmp_path, capsys=capsys)
+    assert code == 0 and "2026-01-01-example.md:7" in err
     _plan(tmp_path, body="```text\nNot run: fenced.\n```\n")
     assert _run(tmp_path, capsys=capsys)[2] == ""
 
@@ -100,8 +102,8 @@ def test_warning_escapes_untrusted_name_and_never_shows_closeout(tmp_path, capsy
     code, out, err = _run(tmp_path, capsys=capsys)
     assert code == 0
     assert "\x1b" not in err and "\x01" not in err
-    assert "board: warning -- 2026-01-01-\\x1b" in err
-    assert "…:7 has no Home" in err
+    assert "2026-01-01-\\x1b" in err
+    assert "…:7" in err
     assert len(err.splitlines()) == 1 and len(err.splitlines()[0]) < 100
     assert "PRIVATE" not in out + err
 
@@ -111,7 +113,9 @@ def test_warning_caps_output_at_five_plus_summary(tmp_path, capsys):
     _plan(tmp_path, body=items)
     warnings = _run(tmp_path, capsys=capsys)[2].splitlines()
     assert len(warnings) == 6
-    assert warnings[-1] == "board: warning -- 7 more not shown"
+    for index, line in enumerate(warnings[:-1]):
+        assert f"2026-01-01-example.md:{7 + 2 * index}" in line
+    assert re.findall(r"\d+", warnings[-1]) == ["7"]
 
 
 def test_board_copies_are_byte_equal():
@@ -164,9 +168,11 @@ def test_advisory_read_failure_and_unsafe_source(tmp_path, capsys, monkeypatch, 
     monkeypatch.setattr(Path, "read_text", read_text)
     code, out, err = _run(tmp_path, capsys=capsys)
     assert code == 0 and "2026-01-01-example" in out
-    assert "closeout check incomplete" in err
+    assert reads == 2
+    assert "dev/plans/2026-01-01-example.md" in err
 
     path.unlink()
     path.mkdir()
     code, out, err = _run(tmp_path, capsys=capsys)
-    assert code == 1 and "not a regular file" in err
+    assert code == 1 and "dev/plans/2026-01-01-example.md" in err
+    assert path.is_dir()

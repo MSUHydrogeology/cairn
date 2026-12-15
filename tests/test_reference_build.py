@@ -158,7 +158,7 @@ def test_store_is_fixed_and_a_link_is_refused(tmp_path):
 
 def test_a_wrong_hash_is_refused_and_writes_nothing(tmp_path):
     folder, spec = _folder(tmp_path), _load(tmp_path, _fetch_spec())
-    with pytest.raises(ValueError, match="pinned SHA-256"):
+    with pytest.raises(ValueError, match=r"gson\.jar"):
         engine.build(spec, "java", folder, lambda *_: None, fetch=lambda url: b"other")
     store = folder / "packages" / "java"
     assert list(store.iterdir()) == []
@@ -180,8 +180,9 @@ def test_a_fetched_file_changed_after_fetch_is_refused_at_hand_out(tmp_path):
     engine.build(spec, "java", folder, lambda *_: None, fetch=lambda url: DATA)
     assert engine.provide(spec, "java", folder, "gson").endswith("packages/java/gson.jar")
     (folder / "packages/java/gson.jar").write_bytes(b"changed")
-    with pytest.raises(ValueError, match="differs"):
+    with pytest.raises(ValueError, match=r"gson\.jar"):
         engine.provide(spec, "java", folder, "gson")
+    assert (folder / "packages/java/gson.jar").read_bytes() == b"changed"
 
 
 def test_only_https_and_no_redirect_off_https(tmp_path):
@@ -223,11 +224,14 @@ def test_a_failed_step_writes_no_stamp_and_removes_the_old_one(tmp_path):
     assert stamp.is_file()
     spec = _load(tmp_path, _setup_spec(), **{"lock.txt": "two"})
 
-    def fail(steps, phase):
-        raise ValueError("step failed")
+    failure = ValueError("step failed")
 
-    with pytest.raises(ValueError, match="step failed"):
+    def fail(steps, phase):
+        raise failure
+
+    with pytest.raises(ValueError) as exc:
         engine.build(spec, "julia", folder, fail)
+    assert exc.value is failure
     assert not stamp.exists()
     with pytest.raises(ValueError, match="build first"):
         engine.provide(_load(tmp_path, {**_setup_spec(), "provides": {"python": "bin/python"}}, **{"lock.txt": "two"}),
@@ -246,15 +250,16 @@ def test_r_stamp_is_withheld_on_a_version_mismatch(tmp_path):
             (store / "jsonlite" / "DESCRIPTION").write_text(f"Package: jsonlite\nVersion: {version}\n", encoding="utf-8")
         return run
 
-    with pytest.raises(ValueError, match="no stamp"):
+    with pytest.raises(ValueError) as exc:
         engine.build(spec, "r", folder, install("2.0.1"))
+    assert "jsonlite" in str(exc.value) and "2.0.0" in str(exc.value)
     assert not (store / engine.STAMP).exists()
     engine.build(spec, "r", folder, install("2.0.0"))
     assert (store / engine.STAMP).is_file()
 
 
 def test_a_spec_naming_an_unknown_verify_is_refused(tmp_path):
-    with pytest.raises(ValueError, match="verify is one of"):
+    with pytest.raises(ValueError, match="anything-else"):
         _load(tmp_path, {**_setup_spec(), "verify": "anything-else"}, **{"lock.txt": "one"})
 
 

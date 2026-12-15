@@ -197,7 +197,7 @@ def test_session_start_preserves_locally_edited_copy(
     assert rc == 0
     assert copied.read_text(encoding="utf-8") == "local edit\n"
     assert (root / "dev/.cairn/skill-copy-receipt.json").read_bytes() == receipt_before
-    assert "locally changed copy preserved" in out + _err
+    assert "session-start/SKILL.md" in out + _err
 
 
 def test_session_start_preserves_unrecorded_copy(
@@ -214,7 +214,7 @@ def test_session_start_preserves_unrecorded_copy(
     assert copied.read_text(encoding="utf-8") == "user-owned bytes\n"
     receipt = root / "dev/.cairn/skill-copy-receipt.json"
     assert not receipt.exists() or "session-start/SKILL.md" not in _receipt(root)["files"]
-    assert "unrecorded copy preserved" in out + _err
+    assert "session-start/SKILL.md" in out + _err
 
 
 def test_session_start_preserves_and_reports_retired_copy(
@@ -231,7 +231,10 @@ def test_session_start_preserves_and_reports_retired_copy(
 
     assert rc == 0
     assert copied.read_bytes() == old_copy
-    assert "session-start/SKILL.md: retired copy left in place" in out + _err
+    assert "session-start/SKILL.md" in out + _err
+    assert _receipt(root)["files"]["session-start/SKILL.md"] == hashlib.sha256(
+        old_copy
+    ).hexdigest()
 
 
 def test_session_start_preserves_legacy_link_for_owner(
@@ -254,7 +257,8 @@ def test_session_start_preserves_legacy_link_for_owner(
     assert rc == 0
     assert legacy.is_symlink()
     assert marker.read_bytes() == before
-    assert ".claude/skills is an unowned redirect; preserved for its owner" in out + err
+    assert set(outside.iterdir()) == {marker}
+    assert ".claude/skills" in out + err
 
 
 @pytest.mark.parametrize("redirect", ["symlink", "junction"])

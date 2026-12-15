@@ -82,7 +82,8 @@ def test_live_holder_blocks_even_past_lease(repo, monkeypatch, unknown):
     lock_path = lifecycle._state_dir(repo)
     lock_path.mkdir(parents=True)
     import socket
-    (lock_path / "handoff.lock").write_text(json.dumps({
+    path = lock_path / "handoff.lock"
+    path.write_text(json.dumps({
         "pid": __import__("os").getpid(),  # alive (this process)
         "host": socket.gethostname(),
         "agent": "other",
@@ -92,9 +93,11 @@ def test_live_holder_blocks_even_past_lease(repo, monkeypatch, unknown):
     monkeypatch.setenv("CAIRN_HANDOFF_OWNER", "1")
 
     lock = lifecycle.HandoffLock(repo, "owner")
-    with pytest.raises(lifecycle.LifecycleError) as exc:
+    original = path.read_bytes()
+    with pytest.raises(lifecycle.LockHeld) as exc:
         lock.acquire()
-    assert "already in progress" in str(exc.value)
+    assert path.as_posix() in str(exc.value)
+    assert path.read_bytes() == original
 
 
 def _dead_pid() -> int:
@@ -113,8 +116,9 @@ def test_only_an_expired_lease_of_a_dead_holder_is_reclaimed(repo, capsys):
         lifecycle.HandoffLock(repo, "owner").acquire()
     _held(path, pid=pid)
     with lifecycle.HandoffLock(repo, "owner", foreign_after=900):
-        assert path.exists()
-        assert "reclaiming a stale handoff lock" in capsys.readouterr().err
+        assert json.loads(path.read_bytes())["pid"] == os.getpid()
+        assert str(pid) in capsys.readouterr().err
+    assert not path.exists()
 
 
 class _Fn:
