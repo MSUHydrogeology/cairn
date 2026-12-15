@@ -69,3 +69,13 @@ I did not run tests, the graph, or time the proposed setup. I did not prove that
 1. **What already exists?** Session-scoped installations and adoption seeds, project copies, a minimal discovery builder and a stage builder already provide the pieces named above.
 2. **Is the arc complete?** The four test files, shared fixture, fixture descriptions and Guards are in scope; the plan requires comparison with the post-merge baseline and graph-selected checks after implementation.
 3. **Is there a simpler set of changes, including fewer tests?** Reuse the existing builders and keep setup local where inputs differ, as planned. Removing distinct cases would not preserve the accepted scope.
+
+## Code review -- Codex (independent Reviewer) -- 2026-12-14
+
+**Findings:** none.
+
+I compared the changes at `2a23405e8` and `4ec98485a` with `92f7b02c3` and the accepted plan. I traced the changed setup, assertions and marks, including the real fresh-install and hardlink cases, the fourteen damaged baselines, the Git failure matrix, and the eight profile inputs. The profile cases now require apply to succeed and install the staged note; the clean control reads the recovered values. The relocated-stage control checks the copied project and the original. The metadata cache removes a project before changing it and returns it only after the refusal, output and unchanged-state assertions pass. I found no concrete lost outcome in the paths I traced.
+
+Planned symbols checked: `_copy_project`, `_edited_seed`, `_state_seeds`, `_recorded_release`, `_work_intents_seed`, `_metadata_projects`, and `_apply_profile_stage`. I searched for project-copy, seed and profile-stage helpers, including the existing `world`, `empty_adoption_seed` and `_plant_stage` helpers. The new local fixtures use the existing builders for distinct inputs; I found no suitable general copy and Git-rebinding helper to reuse. The added functions are test helpers or fixtures; no new production public function needs a `Promises:` block.
+
+I read the selector output in `/private/tmp/cairn-test-edit.aut5ELdo/upgrade`; it names seven files. The coverage report and selected run had not completed at this review. I did not run permanent tests, independently check every assertion, measure installation or copy counts, or run on Windows. The plan still requires completed graph evidence, the comparison and counts, and demonstrations of the missing-stage and failed-cache paths before closeout.
