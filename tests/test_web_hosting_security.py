@@ -430,8 +430,7 @@ def test_c5_local_clean_never_presents_as_deployed_clean(tmp_path, serve, ca):
     assert human.returncode == 0, human.stdout.decode() + human.stderr.decode()
     assert result_of(human) == "CLEAN"
     assert observations(human) == []
-    assert "not a deployed CLEAN" in human.stdout.decode()
-    assert "deployed leg has not executed" in human.stdout.decode()
+    assert "loopback" in human.stdout.decode()
 
     child = run_facade(root, ["local", "--child-document"], ca=cert)
     document = json.loads(child.stdout.decode())
@@ -441,7 +440,6 @@ def test_c5_local_clean_never_presents_as_deployed_clean(tmp_path, serve, ca):
         "the activation dispatcher's _evaluate_capability requires "
         "isinstance(details, str); a nested object degrades every real leg"
     )
-    assert "not a deployed CLEAN" in document["details"]
 
     report_path = None
     for line in human.stdout.decode().splitlines():

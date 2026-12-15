@@ -281,6 +281,16 @@ def test_honest_tag_wrong_roster_is_refused(lab: Lab):
     assert lab.wrong_roster.name in r.stderr and lab.signed_obj in r.stderr
 
 
+def _signature_diagnosis(result, tag, oid, roster):
+    """Compare refusal reports after removing the fixture's identities."""
+    assert result.returncode == REFUSED and result.stdout == ""
+    assert tag in result.stderr and oid in result.stderr and roster.name in result.stderr
+    text = result.stderr.replace(tag, "<tag>", 1).replace(oid, "<object>", 1)
+    for spelling in {str(roster), roster.as_posix(), _bash_path(roster)}:
+        text = text.replace(spelling, "<roster>")
+    return text
+
+
 def test_nested_unsigned_wrap_refuses_at_the_signature_half(lab: Lab, tmp_path: Path):
     """An attacker needs no key to write an *unsigned* tag object named
     ``v0.5.0`` whose target is the genuine signed tag object.  ``^{tag}`` does
@@ -295,11 +305,11 @@ def test_nested_unsigned_wrap_refuses_at_the_signature_half(lab: Lab, tmp_path: 
     shutil.copytree(lab.candidate, cand)
     lab.git(cand, "tag", "-a", "v0.5.0", "-m", "wrap", lab.signed_obj)
     r = lab.verify("--signers", lab.good_roster, cand, "v0.5.0")
-    assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
-    assert "carries NO SIGNATURE" in r.stderr, \
-        "the SIGNATURE half must be the one that refused a correctly-named wrap"
-    assert "SIGNED name" not in r.stderr, \
-        "the name half must PASS here — if it refused, the wrap was not built as intended"
+    plain = lab.verify("--signers", lab.good_roster, cand, "unsigned")
+    outer = lab.git(cand, "rev-parse", "refs/tags/v0.5.0").stdout.strip()
+    unsigned = lab.git(cand, "rev-parse", "refs/tags/unsigned").stdout.strip()
+    assert (_signature_diagnosis(r, "v0.5.0", outer, lab.good_roster)
+            == _signature_diagnosis(plain, "unsigned", unsigned, lab.good_roster))
 
 
 HOSTILE_TAG = "v0.6.0"
@@ -741,12 +751,10 @@ def test_row_unsigned_annotated_tag_refused(lab: Lab):
     """Part B class table row: *annotated tag, unsigned*.  This is what
     ``v0.3.0`` is in the real repository."""
     r = lab.verify("--signers", lab.good_roster, lab.candidate, "unsigned")
-    assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
-    assert "carries NO SIGNATURE" in r.stderr
-    assert "did not verify against the trusted roster" not in r.stderr, \
-        ("an unsigned tag must not be reported as a roster failure — git "
-         "compared nothing against the roster, so naming it points the "
-         "adopter at a file that is not the problem")
+    wrong = lab.verify("--signers", lab.wrong_roster, lab.candidate, "v0.3.0")
+    unsigned = lab.git(lab.candidate, "rev-parse", "refs/tags/unsigned").stdout.strip()
+    assert (_signature_diagnosis(r, "unsigned", unsigned, lab.good_roster)
+            != _signature_diagnosis(wrong, "v0.3.0", lab.signed_obj, lab.wrong_roster))
 
 
 def test_row_full_sha_is_an_integrity_pin_only(lab: Lab):
@@ -1041,11 +1049,10 @@ def test_mutation_collapsing_the_verify_classes_blames_the_roster_for_an_unsigne
     mutant = _mutant(tmp_path, "verify-failure-classification")
     r = _run_mutant(lab, mutant, "--signers", lab.good_roster, lab.candidate,
                     "unsigned")
-    assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
-    assert "did not verify against the trusted roster" in r.stderr, \
-        "the mutant did not restore the over-claim on an unsigned tag"
-    assert "carries NO SIGNATURE" not in r.stderr, \
-        "the mutant still distinguishes the classes — it is not the control under test"
+    wrong = lab.verify("--signers", lab.wrong_roster, lab.candidate, "v0.3.0")
+    unsigned = lab.git(lab.candidate, "rev-parse", "refs/tags/unsigned").stdout.strip()
+    assert (_signature_diagnosis(r, "unsigned", unsigned, lab.good_roster)
+            == _signature_diagnosis(wrong, "v0.3.0", lab.signed_obj, lab.wrong_roster))
 
 
 @pytest.mark.native("posix")

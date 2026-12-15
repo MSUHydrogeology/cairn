@@ -965,7 +965,7 @@ class TestComposition:
         assert obj["evidence_count"] == 1
         assert obj["legs"][0]["module_id"] == "content-security"
         assert obj["legs"][0]["aggregate_label"] == "CLEAN"
-        assert "tripwire, not proof" in obj["legs"][0]["detail"]
+        assert obj["legs"][0]["evidence_mode"] == "offline"
 
     def test_the_dispatcher_reports_a_planted_finding_from_the_merged_scanner(
             self, tmp_path: Path) -> None:
