@@ -517,14 +517,91 @@ def _verify_committed_index(
             f"(missing={missing}, extra={extra}, changed={changed})")
 
 
-def _verify_committed_checkout(repo_root: Path, head: str) -> None:
-    """Require the checkout to contain exactly *head*'s blob bytes.
+def _checkout_bytes(root: Path, rel: str, mode: str) -> bytes:
+    """Read a checked regular file or the literal target of a contained link."""
+    path = root / rel
+    try:
+        metadata = path.lstat()
+        if mode == "120000":
+            if not stat.S_ISLNK(metadata.st_mode):
+                raise _RepoStateError(
+                    f"committed symlink {rel!r} is not a symlink on disk")
+            data = os.fsencode(os.readlink(path))
+            resolved = path.resolve(strict=True)
+            if resolved != root and root not in resolved.parents:
+                raise _RepoStateError(
+                    f"committed symlink {rel!r} resolves outside the "
+                    "detached checkout")
+        elif mode in {"100644", "100755"}:
+            if not stat.S_ISREG(metadata.st_mode):
+                raise _RepoStateError(
+                    f"committed file {rel!r} is not a regular file on disk")
+            if os.name != "nt":
+                is_executable = bool(metadata.st_mode & stat.S_IXUSR)
+                if is_executable != (mode == "100755"):
+                    raise _RepoStateError(
+                        f"committed file {rel!r} has the wrong executable mode")
+            data = path.read_bytes()
+        else:
+            raise _RepoStateError(
+                f"committed path {rel!r} has unsupported mode {mode!r}")
+    except _RepoStateError:
+        raise
+    except (OSError, RuntimeError) as exc:
+        raise _RepoStateError(
+            f"could not read detached checkout path {rel!r} ({exc})") from None
+    return data
 
-    ``git worktree add`` can apply configured checkout filters, and ordinary
-    status honors ignore rules. Neither is an exact-byte oracle. This verifier
-    compares every leaf to the object id in ``ls-tree`` using Git's blob hash,
-    rejects extra ignored leaves, and refuses symlinks that resolve outside the
-    detached tree.
+
+def _verify_initial_blobs(root: Path, head: str,
+                          expected: dict[str, tuple[str, str]]) -> dict[str, bytes]:
+    """Bind the observed bytes to Git IDs before loading the checked reader."""
+    width = _OBJECT_FORMAT_WIDTH[_repository_object_format(root)]
+    fingerprints = {}
+    paths = bytearray()
+    try:
+        parent = Path(tempfile.gettempdir()).resolve(strict=True)
+        if parent.is_relative_to(root):
+            raise _RepoStateError("choose a temporary directory outside the checkout")
+        with tempfile.TemporaryDirectory(dir=parent, prefix="cairn-blobs-") as temp:
+            # Git's line protocol sees only generated names. It never reopens
+            # project paths or follows a project symlink to read its contents.
+            for index, (rel, (mode, _)) in enumerate(expected.items()):
+                data = _checkout_bytes(root, rel, mode)
+                copy = Path(temp) / str(index)
+                name = os.fsencode(copy.as_posix())
+                if b"\n" in name or b"\r" in name or name.startswith(b'"'):
+                    raise _RepoStateError("ambiguous temporary path for git hash-object")
+                with copy.open("xb") as output:
+                    if output.write(data) != len(data):
+                        raise _RepoStateError(f"incomplete temporary copy of {rel!r}")
+                paths.extend(name + b"\n")
+                fingerprints[rel] = hashlib.sha256(data).digest()
+            proc = _git_bytes_at(root, "hash-object", "--no-filters", "--stdin-paths",
+                                 input_bytes=bytes(paths))
+    except OSError as exc:
+        raise _RepoStateError(f"could not stage checkout bytes for Git ({exc})") from None
+
+    lines = (proc.stdout or b"").split(b"\n")
+    if proc.returncode or len(lines) != len(expected) + 1 or lines.pop() != b"":
+        raise _RepoStateError(f"git hash-object failed or returned an invalid list for {head}")
+    for (rel, (_, oid)), actual in zip(expected.items(), lines, strict=True):
+        if len(oid) != width or not _is_full_sha(oid) or actual != oid.encode("ascii"):
+            raise _RepoStateError(
+                f"detached checkout path {rel!r} does not match commit {head}")
+    return fingerprints
+
+
+_CheckoutReference = tuple[str, dict[str, tuple[str, str]], dict[str, bytes]]
+
+
+def _verify_committed_checkout(repo_root: Path, head: str,
+                               reference: _CheckoutReference | None = None) -> _CheckoutReference:
+    """Require exactly the committed paths, modes, link targets, and bytes.
+
+    Each process asks Git to identify its first read. Later reads compare
+    fresh bytes against that verified read, including in the parent's second
+    checkout. Never rely on status, checkout filters, or file timestamps.
     """
     try:
         root = repo_root.resolve(strict=True)
@@ -543,41 +620,17 @@ def _verify_committed_checkout(repo_root: Path, head: str) -> None:
             "detached checkout does not contain exactly the committed paths "
             f"(missing={missing}, extra={extra})")
 
-    for rel, (mode, oid) in expected.items():
-        path = root / rel
-        try:
-            metadata = path.lstat()
-            if mode == "120000":
-                if not stat.S_ISLNK(metadata.st_mode):
-                    raise _RepoStateError(
-                        f"committed symlink {rel!r} is not a symlink on disk")
-                data = os.fsencode(os.readlink(path))
-                resolved = path.resolve(strict=True)
-                if resolved != root and root not in resolved.parents:
-                    raise _RepoStateError(
-                        f"committed symlink {rel!r} resolves outside the "
-                        "detached checkout")
-            elif mode in {"100644", "100755"}:
-                if not stat.S_ISREG(metadata.st_mode):
-                    raise _RepoStateError(
-                        f"committed file {rel!r} is not a regular file on disk")
-                if os.name != "nt":
-                    is_executable = bool(metadata.st_mode & stat.S_IXUSR)
-                    if is_executable != (mode == "100755"):
-                        raise _RepoStateError(
-                            f"committed file {rel!r} has the wrong executable mode")
-                data = path.read_bytes()
-            else:
-                raise _RepoStateError(
-                    f"committed path {rel!r} has unsupported mode {mode!r}")
-        except _RepoStateError:
-            raise
-        except (OSError, RuntimeError) as exc:
-            raise _RepoStateError(
-                f"could not read detached checkout path {rel!r} ({exc})") from None
-        if _blob_oid_at(repo_root, data) != oid:
+    if reference is None:
+        return head, expected, _verify_initial_blobs(root, head, expected)
+    initial_head, entries, fingerprints = reference
+    if head != initial_head or expected != entries:
+        raise _RepoStateError(f"checkout tree changed since verification of {initial_head}")
+    for rel, (mode, _) in expected.items():
+        data = _checkout_bytes(root, rel, mode)
+        if hashlib.sha256(data).digest() != fingerprints[rel]:
             raise _RepoStateError(
                 f"detached checkout path {rel!r} does not match commit {head}")
+    return reference
 
 
 class _ObjectIntegrityError(_RepoStateError):
@@ -629,7 +682,8 @@ def _fsck_from_sterile_context(repo_root: Path) -> None:
 
 
 @contextmanager
-def _detached_checkout(head: str, *, parent_repo: Path | None = None) -> Iterator[Path]:
+def _detached_checkout(head: str, reference: _CheckoutReference, *,
+                       parent_repo: Path | None = None) -> Iterator[Path]:
     """Yield an exact-byte detached worktree from the selected repository."""
     if parent_repo is None:
         parent_repo = CAIRN_ROOT
@@ -650,9 +704,9 @@ def _detached_checkout(head: str, *, parent_repo: Path | None = None) -> Iterato
             added = True
             _populate_committed_index(checkout, head)
             _materialize_committed_checkout(checkout, head)
-            _verify_committed_checkout(checkout, head)
+            _verify_committed_checkout(checkout, head, reference)
             yield checkout
-            _verify_committed_checkout(checkout, head)
+            _verify_committed_checkout(checkout, head, reference)
         finally:
             if added:
                 proc = _git_at(parent_repo, "worktree", "remove", "--force", str(checkout))
@@ -1047,10 +1101,10 @@ def _run_bound_bandit(expected_head: str) -> int:
     try:
         if sys.version_info[:2] != (3, 13) or _head_commit() != expected_head:
             raise ValueError("use Python 3.13 at the requested full release commit")
-        _verify_committed_checkout(CAIRN_ROOT, expected_head)
+        reference = _verify_committed_checkout(CAIRN_ROOT, expected_head)
         _READER.set(_release_reader())
         result = run_bandit()
-        _verify_committed_checkout(CAIRN_ROOT, expected_head)
+        _verify_committed_checkout(CAIRN_ROOT, expected_head, reference)
         return result
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"security_check: bound Bandit refused ({exc}).", file=sys.stderr)
@@ -1069,9 +1123,9 @@ def _run_release_bandit(expected_head: str) -> int:
         print("security_check: Bandit requires the requested current commit.", file=sys.stderr)
         return 1
     try:
-        _verify_committed_checkout(CAIRN_ROOT, head)
+        reference = _verify_committed_checkout(CAIRN_ROOT, head)
         _READER.set(_release_reader())
-        with _detached_checkout(head) as checkout:
+        with _detached_checkout(head, reference) as checkout:
             result = _release_reader().__cairn_process__.run(
                 [sys.executable, "-I", "-B", str(checkout / "dev/release/security_check.py"),
                  _BANDIT_CHILD, head],
@@ -1080,7 +1134,7 @@ def _run_release_bandit(expected_head: str) -> int:
                 raise RuntimeError(result.reason)
         if repo_state_postflight(head) != 0:
             return 1
-        _verify_committed_checkout(CAIRN_ROOT, head)
+        _verify_committed_checkout(CAIRN_ROOT, head, reference)
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"security_check: release Bandit refused ({exc}).", file=sys.stderr)
         return 1
