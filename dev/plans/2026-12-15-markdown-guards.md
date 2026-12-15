@@ -1,7 +1,7 @@
 # Plan: Remove wording dependencies from Cairn's tests
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-markdown-guards.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 256b582cf (GPT-6.1 Terra, 2026-12-15), plan security d62d615b8 (GPT-6.2 Sol, 2026-12-15)
