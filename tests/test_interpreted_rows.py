@@ -681,10 +681,14 @@ def test_parallel_files_overlap_and_a_failing_file_fails_the_run(stub_repo, monk
     root, config, log = stub_repo
     monkeypatch.setenv("STUB_SLEEP", "1")
     monkeypatch.setenv("STUB_FAIL", "b.test")
-    started = time.monotonic()
     status, evidence = interpreted.run(_stub_row(), root, _paths("a", "b", "c"), config=config, workers=3)
-    assert status == 1 and time.monotonic() - started < 2.8  # three one-second children ran together
+    assert status == 1
     assert evidence["files"][_paths("b")[0]]["outcomes"]["case"]["failed"]
+    events = [line.split() for line in log.read_text().splitlines()]
+    starts = [float(event[1]) for event in events if event[0] == "start"]
+    ends = [float(event[1]) for event in events if event[0] == "end"]
+    assert len(starts) == len(ends) == 3
+    assert max(starts) < min(ends)
 
 
 @pytest.mark.native("posix")
