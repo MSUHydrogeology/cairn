@@ -1,10 +1,10 @@
 # Plan: Remove wording dependencies from Cairn's tests
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-markdown-guards.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: none yet
+**Reviews**: plan usual 256b582cf (GPT-6.1 Terra, 2026-12-15), plan security d62d615b8 (GPT-6.2 Sol, 2026-12-15)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Verification](../agent_collaboration.md#verification)
 
 ## Build summary
@@ -24,6 +24,16 @@ The graph selects whole test files. The template checks in `tests/unit/test_upgr
 3. **Other assertions.** Work by test family across the inventory. For each removed phrase identify the remaining observation in the plan or its linked commit. For refusals retain the input, exact refusal class or return status, distinguishing facts, path or offending identifier, and promised effects. Check unchanged files, absence of writes or launches, redaction, and escaped untrusted output where applicable. Verify the two installer warnings independently and keep the forged-line control. For the operator case in `tests/release/test_upgrade.py`, keep the mismatch and affected path, successful finalize, and exact preservation of both parties’ inputs. Keep machine interfaces, numeric limits, security controls, and fixture content. Avoid substituting a shorter phrase, a generic exception, or mere nonempty output. If behavior cannot be distinguished, resolve it before cutting the assertion. Preserve host marks, skip rules, and scientific controls. Add no permanent cases.
 4. **Guidance.** In `dev/rules/testing.md` and `templates/core/dev/rules/testing.md`, replace the wording exception with the accepted rule. Explain what property of a generated document justifies a guard. Ask about harmless rephrasing once in Sweep C of `dev/release/RELEASE_PROCESS.md`. Keep the collaboration rule. Refresh affected install records through the existing release procedure.
 
+**Work assignments.** The coordinator owns `tests/unit/`, the tests outside `tests/`, non-test-prefixed files directly in `tests/`, guidance, and verification. Three implementers divide the other tests.
+
+- A through P covers `test_*.py` directly in `tests/` whose first letter after the prefix is a through p. Include the Markdown citation test and both fork warnings.
+- Q through Z covers the other `test_*.py` directly in `tests/`, plus `tests/contract/` and `tests/integration/`.
+- Release and security covers `tests/release/` and `tests/security/`.
+
+Each implementer searches their own files, checks actual output and source, names the surviving checks in commit bodies, and reports any gaps. The coordinator runs the graph. Search leads from the disposable read are in the coordinator’s private scratch directory. Commit only owned paths and release claims. No edits to graph code.
+
+**Protected distinctions.** In the fork fixture require the confirmed finding for the supplied facade and engine, the trusted comparison, and the escaped version independently. Probe the loss of the finding and of escaping separately. Keep the forged-line control. For missing, empty, and incomplete review metadata first apply with the tracked path still regular. Keep the original directory and preservation checks too. Confirm that complete observations reach the live collision. In the reference models keep the overflow input, case refusal, and absence of outputs in each native suite.
+
 ## Scope check
 
 The Maintainer added, “One modification: removing wording pins that might exist in other files as well.” Follow the evidence across the repository. No doctrine surface. No changes to graph machinery, configuration, release requirements, or production behavior. Agent evaluations belong to v0.13. Keep the existing code review and one plan-stage Security Review for protected checks.
@@ -32,6 +42,12 @@ The Maintainer added, “One modification: removing wording pins that might exis
 
 Use disposable comparisons with `test_graph.py select` for an ordinary sentence change to the shipped agent guide and a real upgrade edit. Confirm only the former leaves the expensive file out and still reaches the component file. Check broken substitution, lost project content, a missing citation, and a forged diagnostic using disposable inputs or the kept negative controls. Compare the guard changes and read the final diff for losses. Run `test_graph.py coverage`, inspect the selected development files and affected release files, and preview before running permanent tests through the graph. Obtain the required count approval above ten. Record timings, environment checks, host, interpreter, and gaps. Run claims, links, snippets, neutrality, board, and integrity checks. Archive with Meter.
 
+## Review outcomes
+
+1. Ordinary review found no defect. I included the additional loader checks in the inventory.
+2. Security, fork advisory — taken under Protected distinctions. Check the finding and the version independently.
+3. Security, directory observations — taken under Protected distinctions. Separate invalid metadata from an actual directory collision.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
@@ -39,20 +55,3 @@ Use disposable comparisons with `test_graph.py select` for an ordinary sentence 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Plan review -- GPT-6.1 Terra (Reviewer) -- 2026-12-15
-
-**Findings:** None.
-
-**Coverage:** I compared the plan at `2f80db63f` with the accepted proposal and its Maintainer modification. I read the citation reader and its nonempty-source controls in `tests/test_documentation_plan_module.py`, the component test locations, and the guide-dependent upgrade fixtures in `tests/unit/test_upgrade_layout_and_modules.py`. I repeated the plan's warning search against `tests/test_engine_copy_fallback_contained.py` and searched assertions on command output across tests and examples; the latter found wording in `tests/test_scaffold_loader_checks.py`. The inventory step includes those surfaces. I checked that the plan retains the citation controls, fixture independence, and the two warning conditions, and that it calls for the graph selection comparisons and negative controls in the accepted proposal.
-
-I did not run tests or exhaustively classify the repository's assertions. The scope of the inventory and the adequacy of each replacement remain to be established during implementation; a search alone cannot prove the absence of indirectly constructed wording pins. The independent Security Review covers the protected checks.
-
-## Plan Security Review -- GPT-6.2 Sol (Internal Security Reviewer) -- 2026-12-15
-
-I read the accepted proposal and plan at `2f80db63f`, checked the two installer files against the test roster, and traced the advisory and directory refusals from the CLI to their checks. I ran no tests or planted faults.
-
-1. **Anchor each advisory assertion in a separate fact.** The project lockfile supplies the hostile version. The running checkout supplies the trusted comparison. The renderer attaches version skew to an existing fork finding. The protected test therefore needs positive evidence that the CLI emits the confirmed fork for the fixture’s facade and engine, and separate evidence that it emits the version comparison with the escaped recorded value. The escaped value alone could remain even if the fork verdict disappears or becomes unconfirmed. Specify both observations, retain the forbidden standalone line check, and exercise the existing case against independent loss of the fork verdict and of escaping. See `tests/test_engine_copy_fallback_contained.py:192`, `install/_scaffold/lockfile.py:674`, and `install/_scaffold/upgrade.py:6942`.
-2. **Isolate malformed review data from a live directory.** The existing parameterized apply test creates a directory even for missing, empty, and incomplete `directory_observed` metadata. An unrelated refusal can share the same status and leave the same bytes intact. Before cutting the diagnostic checks, require evidence that those metadata variants refuse with the tracked path still regular and that complete metadata then reaches the independent live-directory refusal. Reuse the existing fixture and a disposable paired comparison. Keep the lock, cache, directory contents and stage preservation checks. See `tests/unit/test_upgrade_layout_and_modules.py:1939` and `install/_scaffold/upgrade.py:4652`, `:4692`, and `:5054`.
-
-The existing installer component and apply fixtures cover these observations. The checks need no production interface or permanent test case.
