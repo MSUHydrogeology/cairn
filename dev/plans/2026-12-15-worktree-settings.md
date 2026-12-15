@@ -1,7 +1,7 @@
 # Plan: Keep environment declarations in the worktree
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-project-settings-location.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 912d85d86 (Codex, 2026-12-15), plan security 92470c211 (Codex, 2026-12-15)
