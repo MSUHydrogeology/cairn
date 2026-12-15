@@ -41,3 +41,16 @@ Use `test_graph.py select 5338d25c2 HEAD` and `coverage 5338d25c2 HEAD` on the c
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex GPT-6 -- 2026-12-15
+
+**Foundations**
+
+1. **What already exists?** I traced plan and stage to `_print_upgrade_report` and plan and apply to `_old_path_lines`. The existing classifications and retirement labels cover both runner locations.
+2. **Is the arc complete?** The proposal and trials are covered, with two gaps in the advice an agent sees.
+3. **Is there a simpler set of changes, including fewer tests?** Keep the existing checks. The disposable preview and a direct read can settle both points.
+
+1. **Put the caller check before removal.** At `9fd649887`, `install/_scaffold/upgrade.py` lines 7207–7232 print the removal command before listing callers or skipped files. An agent following the preview could remove the helper that the trial test needs. Apply Plain Language 10, “Put conditions and warnings before the step they apply to”. Move the command below the report and condition it on reviewing the full list and resolving remaining callers, including those outside the scan. Check that order in the late-caller example. Keep the printed command and labels together under “Files Cairn stopped shipping” as `tests/test_installer_state_checks.py` lines 2918–2935 require.
+2. **Describe the count precisely.** In `install/_scaffold/lockfile.py`, `_behind_by_n` counts commits reachable from the selected revision but absent from the recorded one. I got zero from `git rev-list --count 9fd649887..938ddd706` even though the revisions differ. Describe that one-way count in the distance message. Reserve a match for the equality branch. This needs no extra Git reads.
+
+I reviewed the committed sources and trial evidence. I did not run permanent tests or try an upgrade.
