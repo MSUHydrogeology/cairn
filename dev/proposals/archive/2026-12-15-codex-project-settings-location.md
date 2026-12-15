@@ -6,7 +6,7 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual 5b9eff300 (Codex, 2026-12-15)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Development environments](../rules/development-environment.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Development environments](../../rules/development-environment.md)
 
 ## Decision summary
 
@@ -14,7 +14,7 @@ Stop installing `dev/environment_settings.json` and keep declarations and values
 
 ## Context
 
-The [project settings plan](../plans/archive/2026-12-14-project-environment-settings.md) put the file at the top of `dev/`. At `8c98d0d8e`, four other project configuration files in the installer's `_LIVING_STATE_DSTS` already live in `dev/.cairn/`. They cover model selection, measurements, API access, and web hosting. The installer preserves project edits to these files.
+The [project settings plan](../../plans/archive/2026-12-14-project-environment-settings.md) put the file at the top of `dev/`. At `8c98d0d8e`, four other project configuration files in the installer's `_LIVING_STATE_DSTS` already live in `dev/.cairn/`. They cover model selection, measurements, API access, and web hosting. The installer preserves project edits to these files.
 
 The feature is in the 0.12.0 changelog. No local release tag contains the introducing commit `e5eb2bbb6`. I checked the v0.11.0 installer and templates and found no environment settings file. A project that tried a development checkout could still have one.
 
