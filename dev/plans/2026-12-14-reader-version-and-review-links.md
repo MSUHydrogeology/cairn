@@ -1,7 +1,7 @@
 # Plan: Check the shared readers' version in the graph's fact cache and remove Code Map's link ceiling
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-reader-version-and-review-links.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
 **Reviews**: plan usual cd1ee8b05 (Claude (independent Plan Reviewer, claude-opus-5-5), 2026-12-14)
