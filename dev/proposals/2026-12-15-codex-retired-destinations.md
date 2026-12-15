@@ -1,8 +1,8 @@
 # Limit automatic removal to versions released at each destination
 
 **Author**: Codex GPT-6.3 Astra (Strategy)
-**Status**: awaiting-decision
-**Proposed tier**: heavy
+**Status**: accepted
+**Tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual f3f04c062 (Codex GPT-6.3 Astra, 2026-12-15)
@@ -58,3 +58,11 @@ Stop if an unsupported copy disappears, a proven unchanged copy loses eligibilit
 
 1. Taken. The summary and rationale explain the apply refusal. Verification compares the two security guide handoffs through removal.
 2. Taken. The documentation and verification sections distinguish named retention from clearing a deleted file's record and check integrity after each.
+
+## Decision -- Maintainer -- 2026-12-15
+
+**Tier**: heavy
+
+**ACCEPTED**. The Maintainer wrote
+
+> Okay, I accept the retirement fix proposal at heavy tier. Go ahead with the plan and reviews, then implement through archival and resume the cut.
