@@ -3025,6 +3025,7 @@ _RELEASED_INVENTORY_DIGESTS: dict[str, tuple[str, ...]] = {
     "claim-check": (
         "1cb8523abe476b20ffd70086b690dca12082bcb2fc584f3d6173ee15a5d6ab3a",
         "b00d739c2784e4517291fea28e2b33cac716df2f1acf633f3d49f4da9fb71bb5",
+        "899e4a6884223a347acb683abe6b74cf0400b2ff7124a8890df71ac56dcb1ab0",
     ),
     "content-security": (
         "413522468b71373e44058f862d1612eb80535aa7dccef7d8c794fe4648476fdb",
@@ -3038,6 +3039,7 @@ _RELEASED_INVENTORY_DIGESTS: dict[str, tuple[str, ...]] = {
     "doc-drift-prevention": (
         "7d9e55c940097765151531ef8e9b3db9689751df88d58e86a141f2c36f58da00",
         "85ef6527fd42780546f33d1ac1331aa658a162e3d454dd40501539f0c5f6472f",
+        "f4615d729c1c548db32c366761f981832f5325e99cf915d487bed2cf0125bda6",
     ),
     "documentation-plan": (
         "c2857d22f7b2c0d155a945b7c45aa13b3fefd866057296734ac8f7445193e0f1",
@@ -3055,6 +3057,7 @@ _RELEASED_INVENTORY_DIGESTS: dict[str, tuple[str, ...]] = {
     "model-selection": (
         "9a4bde4ef12c7f8c81dab3a5883f8b0647c1b152e9853e85641d00c13c94843b",
         "729e1c574737d0106a676966e1d3917cc15d58e104d1e5f154ec24087206512d",
+        "d5178022b78d61adb7739d4a64ca59cd08160518ab1d972d75b7c4803b7a502e",
     ),
     "portable-security-sweeps": (
         "fa34137e2668454509cd5dbd45dc5427273e448680d2ab66393413c1c71046ba",
