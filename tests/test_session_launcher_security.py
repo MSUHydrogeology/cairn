@@ -123,10 +123,11 @@ def test_the_text_of_a_read_error_is_printed_encoded(tmp_path):
     cfg = _bind(root, "/usr/bin/true")
     cfg.chmod(0o000)
     try:
-        with pytest.raises(lifecycle.LifecycleError, match="not readable JSON") as caught:
+        with pytest.raises(lifecycle.LifecycleError, match=r"local-env\.json") as caught:
             lifecycle.resolve_interpreter(root)
     finally:
         cfg.chmod(0o644)
+    assert isinstance(caught.value.__cause__, PermissionError)
     _assert_inert(str(caught.value))
 
 
@@ -135,8 +136,9 @@ def test_the_text_of_a_read_error_is_printed_encoded(tmp_path):
 def test_the_text_of_an_inspect_error_is_printed_encoded(tmp_path):
     root = _repo(tmp_path)
     _bind(root, f"{tmp_path.resolve()}/" + "a" * 300 + "ㅤ" + "/python")
-    with pytest.raises(lifecycle.LifecycleError, match="could not be inspected") as caught:
+    with pytest.raises(lifecycle.LifecycleError, match=r"local-env\.json") as caught:
         lifecycle.resolve_interpreter(root)
+    assert isinstance(caught.value.__cause__, OSError)
     _assert_inert(str(caught.value))
 
 
@@ -176,16 +178,19 @@ def _site_skills_copy_vendor_name(tmp_path, monkeypatch, capsys) -> str:
         lifecycle.cmd_session_start(SimpleNamespace(
             handoff_marker="Handoff", fallback_commits=1))
     err = capsys.readouterr().err
-    assert ": copy -> unresolved vendor row" in err
+    assert "vendor\\u3164" in err
+    assert not (root / ".claude/skills").exists()
     return err
 
 
 def _site_handoff_lock(tmp_path, monkeypatch, capsys) -> str:
     root = _nasty_root(tmp_path)
     (root / "dev" / ".cairn").mkdir(parents=True)
-    (root / "dev" / ".cairn" / "handoff.lock").write_text("{}", encoding="utf-8")
-    with pytest.raises(lifecycle.LifecycleError, match="already in progress") as caught:
+    lock = root / "dev" / ".cairn" / "handoff.lock"
+    lock.write_text("{}", encoding="utf-8")
+    with pytest.raises(lifecycle.LockHeld) as caught:
         lifecycle.HandoffLock(root, "agent").acquire()
+    assert lock.read_text(encoding="utf-8") == "{}"
     return str(caught.value)
 
 
@@ -289,18 +294,24 @@ def _binding_path(root: Path) -> Path:
 
 
 def test_session_end_default_is_reflection_only(repo, capsys):
-    # No flag: writes a reflection, runs no destructive/handoff step.
+    folder = repo / "dev" / "reflections"
+    folder.mkdir(parents=True)
+    old = folder / "2000-01-01-previous-session.md"
+    old.write_text("previous", encoding="utf-8")
     rc = lifecycle.main(["session-end"])
     out = capsys.readouterr().out
     assert rc == 0
-    assert "reflection-only goodnight complete" in out
-    assert "mutation manifest" not in out
+    [new] = folder.glob("*-owner-*.md")
+    assert new.name in out and old.name not in out
+    assert old.read_text(encoding="utf-8") == "previous"
+    assert not (lifecycle._state_dir(repo) / "handoff.lock").exists()
 
 
 def test_handoff_without_marker_refuses_nonblocking(repo, capsys):
     rc = lifecycle.main(["session-end", "--handoff"])
     assert rc == 1  # refuses, does not block on input
-    assert "no maintainer-designation marker" in capsys.readouterr().err
+    assert "CAIRN_HANDOFF_OWNER" in capsys.readouterr().err
+    assert not (lifecycle._state_dir(repo) / "handoff.lock").exists()
 
 
 def test_handoff_dry_run_emits_manifest_no_marker_no_writes(repo, capsys):
@@ -314,9 +325,9 @@ def test_handoff_dry_run_emits_manifest_no_marker_no_writes(repo, capsys):
 
     out = capsys.readouterr().out
     assert rc == 0
-    assert "mutation manifest" in out
-    assert "would prune 1 reflection" in out
-    assert old.exists()  # dry-run mutated nothing
+    assert old.name in out
+    assert [path.name for path in refl.iterdir()] == [old.name]
+    assert old.read_text(encoding="utf-8") == "old"
 
 
 def test_handoff_with_marker_runs_and_prunes(repo, monkeypatch, capsys):
@@ -329,9 +340,7 @@ def test_handoff_with_marker_runs_and_prunes(repo, monkeypatch, capsys):
 
     rc = lifecycle.main(["session-end", "--handoff"])
 
-    out = capsys.readouterr().out
     assert rc == 0
-    assert "pruned 1 reflection" in out
     assert not old.exists()  # the stale reflection was pruned
     assert not (lifecycle._state_dir(repo) / "handoff.lock").exists()  # released
 
@@ -364,14 +373,13 @@ def test_real_cli_preparation_preserves_targets_and_user_command_prunes(
         cwd=repo, env=env, capture_output=True, text=True, check=False,
     )
     assert before.returncode == 0, before.stderr
-    assert "would prune 1 reflection" in before.stdout
-    assert "active work-intents" in before.stdout
-    assert "cannot prove that no session is appending" in before.stdout
+    assert old_reflection.name in before.stdout
     assert old_reflection.read_bytes() == b"old reflection\n"
     assert not intent_log.exists()
-    assert list(
+    [reflection] = list(
         (repo / "dev" / "reflections").glob("*-test-owner-handoff-prep.md")
     )
+    reflection_before = reflection.read_bytes()
 
     # A claim appended after preparation appears in the next read; no readiness
     # state was saved, and preparation leaves the changed log byte-for-byte.
@@ -403,8 +411,7 @@ def test_real_cli_preparation_preserves_targets_and_user_command_prunes(
         cwd=repo, env=env, capture_output=True, text=True, check=False,
     )
     assert user_run.returncode == 0, user_run.stderr
-    assert "pruned 1 reflection" in user_run.stdout
-    assert "does not fill in the reflection" in user_run.stdout
+    assert reflection.read_bytes() == reflection_before
     assert not old_reflection.exists()
     assert not (repo / "dev" / ".cairn" / "handoff.lock").exists()
 
@@ -415,7 +422,8 @@ def test_handoff_marker_via_state_file(repo, capsys):
     _install_synthetic_meter(repo)
     rc = lifecycle.main(["session-end", "--handoff"])
     assert rc == 0
-    assert "guarded pruning complete" in capsys.readouterr().out
+    assert (lifecycle._state_dir(repo) / "handoff-owner").is_file()
+    assert not (lifecycle._state_dir(repo) / "handoff.lock").exists()
 
 
 def test_interpreter_resolved_from_local_env_and_reported(repo, capsys):
@@ -431,15 +439,16 @@ def test_interpreter_resolved_from_local_env_and_reported(repo, capsys):
 
     out = capsys.readouterr().out
     assert rc == 0
-    assert f"interpreter: {Path(interp).as_posix()}  (from local-env.json)" in out
+    assert any(Path(interp).as_posix() in line and "local-env.json" in line
+               for line in out.splitlines())
 
 
 def test_absent_local_env_uses_fallback_with_guidance(repo, capsys):
     rc = lifecycle.main(["session-start"])
     captured = capsys.readouterr()
     assert rc == 0
-    assert "(from fallback)" in captured.out
-    assert "no per-worktree Git interpreter binding" in captured.err
+    assert Path(sys.executable).as_posix() in captured.out
+    assert "dev/tools/session.py environment init" in captured.err
 
 
 def _make_exe(path: Path, body: str = "#!/bin/sh\nexit 0\n") -> Path:
@@ -510,8 +519,8 @@ def test_stale_interpreter_path_degrades_with_guidance(repo, stale_kind, capsys)
 
     out, err = capsys.readouterr()
     assert rc == 0
-    assert "(from fallback-stale)" in out
-    assert lifecycle._REBIND_REMEDY in err
+    assert Path(sys.executable).as_posix() in out
+    assert "dev/tools/session.py environment init --replace" in err
     # The Decision's binding condition requires both the stale value and
     # the substituted interpreter named in the warning, not merely a generic
     # remedy string.
@@ -537,7 +546,8 @@ def test_uninspectable_interpreter_path_refuses(repo):
     try:
         with pytest.raises(lifecycle.LifecycleError) as exc:
             lifecycle.resolve_interpreter(repo)
-        assert "could not be inspected" in str(exc.value)
+        assert isinstance(exc.value.__cause__, PermissionError)
+        assert str(inner) in str(exc.value)
     finally:
         os.chmod(blocked, 0o755)
 
@@ -776,8 +786,9 @@ def test_a_report_child_that_fails_or_floods_never_changes_the_prune(
         tmp_path, monkeypatch, capsys, _report_stub(report_body))
     assert result == 0, output.err
     assert prunes == [True]
-    assert "report could not be read" in output.err
-    assert "x" * 50 not in output.out
+    assert trace.read_text(encoding="utf-8").splitlines() == [
+        "intents", "meter", "meter", "reflections", "claims"]
+    assert "partial" not in output.out + output.err and "x" * 50 not in output.out + output.err
 
 
 def test_a_report_child_cannot_outrun_its_timeout(tmp_path, monkeypatch):

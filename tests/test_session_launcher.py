@@ -131,7 +131,7 @@ def test_session_start_lists_commits_since_handoff(repo, monkeypatch, capsys):
     # and the pre-handoff commits do not.
     assert "work after the handoff" in out
     assert "initial commit" not in out
-    assert "commits since last 'Handoff' handoff" in out
+    assert "add a thing" not in out
 
 
 def test_session_start_finds_a_lowercase_handoff_commit(repo, monkeypatch, capsys):
@@ -146,7 +146,7 @@ def test_session_start_finds_a_lowercase_handoff_commit(repo, monkeypatch, capsy
     # The marker matches in any letter case, so the range starts at the commit.
     assert "work after the handoff" in captured.out
     assert "initial commit" not in captured.out
-    assert "commit found" not in captured.err
+    assert "--handoff-marker" not in captured.err
 
 
 def test_session_start_a_mid_subject_handoff_is_not_the_marker(repo, monkeypatch, capsys):
@@ -158,7 +158,7 @@ def test_session_start_a_mid_subject_handoff_is_not_the_marker(repo, monkeypatch
     captured = capsys.readouterr()
     assert rc == 0
     assert "initial commit" in captured.out  # the fallback window shows history
-    assert "no 'Handoff' commit found" in captured.err  # the loud note
+    assert "--handoff-marker" in captured.err
 
     _commit(repo, "notes on the handoff: x")
 
@@ -167,10 +167,9 @@ def test_session_start_a_mid_subject_handoff_is_not_the_marker(repo, monkeypatch
     captured = capsys.readouterr()
     assert rc == 0
     assert "initial commit" in captured.out  # the fallback window, not a range
-    # Stable fragments, not the whole note: the status, the window and the remedy.
-    assert "no 'Handoff' commit found" in captured.err
-    assert "last 5" in captured.err
+    assert "notes on the handoff: x" in captured.out
     assert "--handoff-marker" in captured.err
+    assert any(re.search(r"\b5\b", line) for line in captured.err.splitlines())
     assert "freshly-bootstrapped" not in captured.err
 
 
@@ -208,9 +207,10 @@ def test_session_end_writes_reflection_scaffold(repo, monkeypatch, capsys):
     written = list(refl_dir.glob("*-tester-sess01.md"))  # <date>-<agent>-<session>
     assert len(written) == 1
     body = written[0].read_text(encoding="utf-8")
-    assert "Session reflection -- tester" in body
-    assert "## What shipped" in body
-    assert "## How Cairn worked" in body
+    title, *_ = body.splitlines()
+    assert title.startswith("# ") and "tester" in title and "sess01" in title
+    assert "AGENTS.md" in body
+    assert sum(line.startswith("## ") for line in body.splitlines()) >= 2
 
 
 def test_session_end_dry_run_writes_nothing(repo, monkeypatch, capsys):
@@ -393,10 +393,11 @@ def test_handoff_dry_run_does_not_touch_the_intent_surface(
     monkeypatch.chdir(root)
     before = (root / "dev" / "intents.jsonl").read_bytes()
 
-    rc = lifecycle.main(["session-end", "--handoff", "--dry-run"])
+    rc = lifecycle.main(["session-end", "--handoff", "--dry-run",
+                         "--intent-grace-days", "93"])
     out, _ = capsys.readouterr()
     assert rc == 0
-    assert "would prune released work-intent pairs" in out, out
+    assert "93d" in out, out
     assert (root / "dev" / "intents.jsonl").read_bytes() == before
 
 

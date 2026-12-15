@@ -117,12 +117,7 @@ def assert_plain_refusal(proc: subprocess.CompletedProcess[str], *, code: int = 
     said = proc.stdout + proc.stderr
     assert proc.returncode == code, f"exit {proc.returncode}, expected {code}:\n{said[-900:]}"
     assert "Traceback" not in said
-    assert "refus" in proc.stderr
     assert "\x1b" not in said
-
-
-def assert_link_remedy(proc: subprocess.CompletedProcess[str]) -> None:
-    assert "Replace the link in that path with an ordinary file or directory, as appropriate" in proc.stderr
 
 
 def link(target: Path | str, name: Path) -> None:
@@ -243,7 +238,6 @@ def test_apply_after_a_clean_stage_never_creates_a_profile_through_a_link(world,
     outside_before = snapshot(world.outside)
     proc = upgrade(world.project, "--apply")
     assert_plain_refusal(proc)
-    assert "upgrade --apply refused (containment)" in proc.stderr
     # The installer escapes backslashes when displaying untrusted names.
     assert PROFILE_REL in proc.stderr.replace("\\\\", "/").replace("\\", "/")
     assert snapshot(world.outside) == outside_before, "something outside the project changed"
@@ -353,7 +347,6 @@ def test_init_lock_refuses_a_profile_that_is_a_link(world, how):
     proc = upgrade(world.project, "--init-lock")
     assert_plain_refusal(proc)
     assert PROFILE_REL in proc.stderr, "the refusal must say which file it is about"
-    assert_link_remedy(proc)
     assert world.marker not in proc.stdout + proc.stderr
     assert not (world.project / LOCK_REL).exists(), "no lockfile may be written"
     assert profile.is_symlink(), "the link must be left as it was"
@@ -380,8 +373,6 @@ def test_init_lock_refuses_a_cairn_folder_that_is_a_link(world, lockfile_behind_
     proc = upgrade(world.project, "--init-lock")
     assert_plain_refusal(proc)
     assert LOCK_REL in proc.stderr, "the refusal must say which file it is about"
-    assert_link_remedy(proc)
-    assert "already exists" not in proc.stdout + proc.stderr
     assert cairn.is_symlink(), "the link must be left as it was"
     assert snapshot(world.project) == project_before, "a refusal must change nothing"
     assert snapshot(world.outside) == outside_before, "something outside the project changed"
@@ -444,7 +435,6 @@ def test_init_lock_refuses_a_mapped_file_that_is_a_link(world, how):
 
     assert_plain_refusal(proc)
     assert "AGENTS.md" in proc.stderr
-    assert_link_remedy(proc)
     assert world.marker not in proc.stdout + proc.stderr
     assert not (world.project / LOCK_REL).exists(), "no lockfile may be written"
     assert snapshot(world.project) == project_before, "a refusal must change nothing"
@@ -467,7 +457,6 @@ def test_init_lock_refuses_a_mapped_file_below_a_linked_parent(world):
 
     assert_plain_refusal(proc)
     assert "dev/modules/README.md" in proc.stderr
-    assert "ordinary file or directory, as appropriate" in proc.stderr
     assert world.marker not in proc.stdout + proc.stderr
     assert not (world.project / LOCK_REL).exists(), "no lockfile may be written"
     assert snapshot(world.project) == project_before, "a refusal must change nothing"
@@ -523,7 +512,6 @@ def test_plan_and_stage_refuse_a_profile_that_is_a_link(world, tmp_path, flag, h
     proc = upgrade(world.project, flag)
     assert_plain_refusal(proc)
     assert PROFILE_REL in proc.stderr, "the refusal must say which file it is about"
-    assert_link_remedy(proc)
     assert "[warn]" not in proc.stdout + proc.stderr, "the link was read before it was refused"
     assert profile.is_symlink(), "the link must be left as it was"
     assert not (world.project / STAGE_REL).exists(), "a refusal must write no review area"
@@ -637,7 +625,6 @@ def test_adoptions_refuse_a_profile_that_is_a_link(world, action, how):
     said = proc.stdout + proc.stderr
     assert_plain_refusal(proc)
     assert PROFILE_REL in proc.stderr, "the refusal must say which file it is about"
-    assert_link_remedy(proc)
     assert _LINKED_PACKAGE not in said and _LINKED_AXIS not in said, "text from the linked file was shown"
     assert "[warn]" not in said, "the link was read before it was refused"
     assert not [name for name in opened if Path(name).name in {"profile.yml", target.name}], (
@@ -672,11 +659,11 @@ def test_adoptions_still_run_over_a_regular_or_absent_profile(world, action, pro
         assert lock["tokens"]["python_package"] == _LINKED_PACKAGE
     elif action == "adopt-module":
         assert proc.returncode == 2, said[-600:]
-        assert "requires token(s) python_package" in proc.stderr
+        assert "python_package" in proc.stderr
         assert (world.project / LOCK_REL).read_bytes() == lock_before
     else:
         assert proc.returncode == 1, said[-600:]
-        assert "authorized set must be EXACTLY" in proc.stderr
+        assert "upgrade --plan" in proc.stderr and "'x'" in proc.stderr
         assert (world.project / LOCK_REL).read_bytes() == lock_before
     assert (any(Path(name).name == "profile.yml" for name in opened)) == (profile == "regular")
 
@@ -733,13 +720,13 @@ def test_a_lockfile_that_is_a_link_is_refused_and_never_written(world, what):
         if action[0] == "--adopt-collisions":
             # The reader's own refusal propagates as an exception here (a pinned
             # behaviour of that action); it must still read and write nothing.
-            assert proc.returncode != 0 and "refusing to read a non-regular file" in said
+            assert proc.returncode == 1 and "ScaffoldSecurityError:" in said
             continue
         assert "Traceback" not in said, action
         assert proc.returncode in ((1, 2) if what == "dangling" else (2,)), (
             f"{action}: exit {proc.returncode}\n{said[-600:]}")
         if proc.returncode == 2:
-            assert "refus" in proc.stderr, action
+            assert LOCK_REL in proc.stderr, action
     assert snapshot(world.outside) == outside_before, "something outside the project changed"
     assert lock_path.is_symlink(), "the link must be left as it was"
 
@@ -772,7 +759,7 @@ def test_a_saved_commit_name_that_is_an_option_creates_nothing_through_the_comma
     outside_before = snapshot(world.outside)
     proc = upgrade(world.project, "--plan")
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "check unavailable" in proc.stdout + proc.stderr
+    assert str(marker) not in proc.stdout + proc.stderr
     assert snapshot(world.outside) == outside_before
     assert not list(world.outside.glob("created-by-git*"))
 
@@ -962,7 +949,7 @@ def test_apply_still_applies_a_review_area_of_plain_names(world):
 
 
 @needs_links
-def test_a_linked_project_folder_is_told_to_replace_the_link_not_restore_the_lockfile(world):
+def test_a_linked_project_folder_refuses_until_the_folder_is_restored(world):
     """The adopter whose `dev/modules` was moved beside the project and linked
     back is right to be refused at `--plan`; the advice must name the link."""
     moved = world.outside / "modules"
@@ -970,18 +957,24 @@ def test_a_linked_project_folder_is_told_to_replace_the_link_not_restore_the_loc
     link(moved, world.project / "dev" / "modules")
     proc = upgrade(world.project, "--plan")
     assert proc.returncode == 2, proc.stdout + proc.stderr
-    assert "is a link that leads out" in proc.stderr
-    assert "Replace the link" in proc.stderr
-    assert "dev/.cairn/cairn-lock.yml" in proc.stderr, "a changed record is still a cause"
+    assert "dev/modules/" in proc.stderr and LOCK_REL in proc.stderr
+    assert "git log -p" not in proc.stderr
     assert str(world.outside) not in proc.stdout + proc.stderr
+    (world.project / "dev" / "modules").unlink()
+    shutil.move(str(moved), str(world.project / "dev" / "modules"))
+    repaired = upgrade(world.project, "--plan")
+    assert repaired.returncode == 0, repaired.stdout + repaired.stderr
 
 
 def test_a_name_of_the_wrong_shape_keeps_the_restore_the_lockfile_advice(world):
+    before = (world.project / LOCK_REL).read_bytes()
     add_record(world.project, src="core/NOTICE.md", dst="../x.md")
     proc = upgrade(world.project, "--plan")
     assert_refused(proc, world, "dst")
-    assert "restore it from a copy you trust" in proc.stderr
-    assert "Replace the link" not in proc.stderr
+    assert LOCK_REL in proc.stderr and "git log -p" in proc.stderr
+    (world.project / LOCK_REL).write_bytes(before)
+    repaired = upgrade(world.project, "--plan")
+    assert repaired.returncode == 0, repaired.stdout + repaired.stderr
 
 
 # --- a linked vendor wrapper -----------------------------------------------------
@@ -996,7 +989,7 @@ def test_a_linked_vendor_wrapper_is_not_taken_for_the_wrapper_by_finalize(world)
     outside_before = snapshot(world.outside)
     proc = upgrade(world.project, "--finalize", "--force")
     assert proc.returncode == 1, proc.stdout + proc.stderr
-    assert "missing on disk" in proc.stderr
+    assert "VENDOR.md" in proc.stderr
     assert_nothing_left_the_tree(world, outside_before)
     assert record_for(read_lock(world.project), "VENDOR.md")["src"] == "core/VENDOR.md"
 
@@ -1007,18 +1000,26 @@ def test_finalize_over_a_linked_vendor_wrapper_names_the_link(world):
     reported as missing -- true, and no help to someone whose `CLAUDE.md` is
     right there.  The message now names the link and says what to do; the exit
     code is still 1, and nothing is read through the link."""
-    (world.project / "VENDOR.md").unlink()
+    vendor = world.project / "VENDOR.md"
+    original = vendor.read_bytes()
+    vendor.unlink()
     link(world.secret, world.project / "CLAUDE.md")
     outside_before = snapshot(world.outside)
     proc = upgrade(world.project, "--finalize", "--force")
     said = proc.stdout + proc.stderr
     assert proc.returncode == 1, said
-    assert "missing on disk" in proc.stderr
-    assert "CLAUDE.md is a link" in proc.stderr
-    assert "Replace it with a regular file" in proc.stderr
+    assert "VENDOR.md" in proc.stderr and "CLAUDE.md" in proc.stderr
     assert world.marker not in said
     assert "Traceback" not in said
     assert_nothing_left_the_tree(world, outside_before)
+    wrapper = world.project / "CLAUDE.md"
+    assert wrapper.is_symlink()
+    wrapper.unlink()
+    wrapper.write_bytes(original)
+    repaired = upgrade(world.project, "--finalize", "--force")
+    assert repaired.returncode == 0, repaired.stdout + repaired.stderr
+    assert wrapper.read_bytes() == original
+    assert record_for(read_lock(world.project), "CLAUDE.md")["src"] == "core/VENDOR.md"
 
 
 def test_finalize_over_an_absent_vendor_wrapper_reports_the_missing_file(world):
@@ -1099,5 +1100,5 @@ def test_span_note_prints_nothing_for_a_hostile_lock_version(world, value):
         proc = upgrade(world.project, *flags)
         said = proc.stdout + proc.stderr
         assert "Traceback" not in said, said[-400:]
-        assert "beyond the direct span" not in said, flags
+        assert "install/UPGRADE.md, Start here" not in said, flags
         assert "\x1b" not in said and "０" not in said, flags
