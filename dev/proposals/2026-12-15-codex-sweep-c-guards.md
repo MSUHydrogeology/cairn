@@ -1,11 +1,11 @@
 # Connect the remaining Sweep C Promises to their tests
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-15
-**Reviews**: none yet
+**Reviews**: proposal usual b629d5bd0 (Codex GPT-6, 2026-12-15)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md)
 
 ## Decision summary
@@ -31,6 +31,8 @@ Add these symbols to the existing Guards lists. Keep each test in its current su
 
 Add `reference-model` as a `listed` root in [Cairn’s graph table](../../pyproject.toml). The selector compares tracked file identities for the existing explicit guards. Update the outside-root comments in [build](../../tests/test_reference_build.py) and [CLI](../../tests/test_reference_cli.py). Retain their computed-load guards. Cairn already checks the build specifications as data. No model suite joins Cairn’s roster. Changing the roots changes the environment fingerprint, so the graph checks the canary.
 
+In the existing loop over real build specifications, compare the loaded `Spec.link` with the linker arguments in the JSON file, in order. Expect an empty list when the file omits them.
+
 ## Rationale
 
 An edit to a guarded function should select the test that checks it. Two functions in the store test need actual assertions to earn guards. No new test case, guard removal, plugin or graph algorithm change is needed. The module guides already have template inventory and link checks. Apply prose gates to the installed pages. Do not attach unrelated tests to those copies.
@@ -55,20 +57,11 @@ A relevant edit misses its test. A model source or model test edit starts a Cair
 
 None. Keep existing tests and all their assertions.
 
-## Review -- Codex (GPT-6) -- 2026-12-15
+## Review outcomes
 
-**Tier**: usual
+1. Taken. The build test will check the order and default of the linker arguments without fixing their values in the test.
+2. Taken. Compare the selected tests and saved keys across the full Cairn test inventory for model source edits and edits to the models’ own tests. Neither should affect any Cairn test. Run no model suite in Cairn.
 
-The useful boundary is that a build instruction selects Cairn’s infrastructure checks and an edit to a model stays with that model.
+## Maintainer addition -- 2026-12-15
 
-1. **Check the order promised by `Spec.link`.** [The CLI](../../reference-model/reference_cli.py#L550) passes those arguments to the linker. The [expansion check](../../tests/test_reference_cli.py#L165) accepts any nonempty list of resolved strings. If the property reversed the two arguments from [the C specification](../../reference-model/c/build.json), that check would still pass. In [the existing real-spec loop](../../tests/test_reference_build.py#L130), keep the loaded spec and compare its `link` with the declared list, or an empty list when omitted. That checks order and the default without pinning a compiler flag.
-2. **Check the negative control across Cairn’s tests.** A [listed root](../tools/_test_graph/core/guards.py#L643) can select a test that lists the folder without an explicit guard. At `ecaa6cf42` I checked all 167 Cairn test files with the Python reader’s listing detector on a disposable export. None listed this root. Use the full test inventory for the proposed selection and key comparison on a model source and a model test. No model execution is needed.
-
-**Foundations**
-
-1. **Should this happen as framed?** The seven links follow real outputs once the proposed observation and fingerprint assertions are in place.
-2. **How does it fit the project?** All ten model configurations already name their own test roots. Cairn’s [test scope](../tools/_test_graph/core/paths.py) stays under `tests/`.
-3. **Best alternative.** Keeping the engine outside the roots preserves stale-result detection but leaves the reported selection miss.
-4. **What would show it wrong.** A changed model file selects any Cairn test or changes its saved key.
-
-I read the committed sources and used Cairn Python 3.13.13 on Mac. I ran no permanent test and did not exercise the proposed configuration. No rule weakens or disappears.
+“Make sure with reference-model/ that the models themselves are tested by their own tests. But the infrastructure is fine to test with our main Cairn tests”
