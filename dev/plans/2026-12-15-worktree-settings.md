@@ -48,9 +48,9 @@ For the fresh clone, start at the installed agent entry file and find the input 
 
 **Implementation evidence.** On Mac with Cairn Python 3.13.13, the session probes confirmed replacement consent, redaction, and refusals for repeated keys and deep JSON without changing the record. I checked the manifest, fresh install, v0.11.0 upgrade, and development upgrade with edited declarations. The old exemption initially failed integrity. The existing retirement table now recognizes that development record without making any copy eligible for automatic deletion. Scoped finalize preserved an edited file byte for byte or cleared its record after the project moved it aside. Integrity passed in both cases.
 
-I followed the installed instructions in two disposable fresh clones with different data folders. Preview wrote nothing, the input requirement came from setup instructions, check showed the missing value before use, and repeat initialization kept the record. Python and native exports used the originating checkout. A linked record was refused and both checkouts stayed clean. The existing session graph case also exercises a linked worktree. The selected Mac, Linux, and Windows batches are running. The interpreted runner fixture also needed the one-read interface. No test cases or host exclusions were added.
+I followed the installed instructions in two disposable fresh clones with different data folders. Preview wrote nothing, the input requirement came from setup instructions, check showed the missing value before use, and repeat initialization kept the record. Python and native exports used the originating checkout. A linked record was refused and both checkouts stayed clean. The existing session graph case also exercises a linked worktree. The interpreted runner fixture also needed the one-read interface. No test cases or host exclusions were added.
 
-The Maintainer pointed out the rule against wording tests. Check the refusal type, the state of the record, and the single line the runner passes on from the reader. In a disposable checkout I found that the Python runner's first read of malformed declarations raised `LifecycleError` before the existing conversion to `ValueError`. The test had replaced that read. Restore the promised refusal and exercise the actual reader.
+The Maintainer pointed out the rule against wording tests. Check the refusal type, the state of the record, and the single line the runner passes on from the reader. In a disposable checkout I found that the Python runner's first read of malformed declarations raised `LifecycleError` before the existing conversion to `ValueError`. The test had replaced that read. The fix restores the promised refusal and exercises the actual reader.
 
 ## Review outcomes
 
@@ -59,6 +59,16 @@ The Maintainer pointed out the rule against wording tests. Check the refusal typ
 - Security, refused values — taken in step 2 and the replacement probe.
 - Security, deep input — taken at both JSON entry points and in the refusal probes.
 - Code, graph evidence — taken. Record the host results and interpreters under Shown working before archive.
+
+## Implementation closeout -- Codex (Implementation) -- 2026-12-15
+
+I ran the named host batches with `test_graph.py run` after preview. The initial batches included affected release files. They found the same obsolete fixture for the interpreted runners. The fixture used the old two-read interface.
+
+- Mac, Python 3.13.13. Of 48 files, 47 passed and one failed. Five affected files then passed. After the first-read correction, all six automatic checks passed. I isolated the worktree test from inherited host settings and verified the graph-store file. The interpreted test needed a distinct path for its absent launcher. Its one-file retry passed 78 cases.
+- Linux, Python 3.13.13. Of 39 files, 38 passed and one failed. The three-file retry passed.
+- Windows, Python 3.13.17. Of 42 files, 40 passed, one skipped, and one failed. The graph recorded seven passing files at `4e2e06cad` and accepted the environment. The five automatic files passed 437 cases. The two requested files passed 139 cases with 11 skips.
+
+The Maintainer authorized the launcher correction before the cut. Both installed and shipped copies in `f3f0bb5a7` turn the first read failure into the same one-line ValueError as the later read. I reproduced this through the public entry with a disposable malformed record. Integrity verified 239 records with six living-state exclusions. The record remains local. I did not refresh all hosts after the later test edits. Final graph results belong to Step 5 of the cut.
 
 ## Plan costs
 
