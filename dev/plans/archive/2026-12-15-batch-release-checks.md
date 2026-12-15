@@ -1,11 +1,11 @@
 # Plan: Batch release checkout verification
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-batch-release-checks.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 101453232 (GPT-6.2 Sol, 2026-12-15), plan security 7601d70bf (GPT-6.3 Astra, 2026-12-15)
-**Rules that apply**: [Safety Rule 12](../../install/SAFETY.md#rule-12--git-owns-gits-facts-cairn-owns-policy), [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Verification](../agent_collaboration.md#verification)
+**Rules that apply**: [Safety Rule 12](../../../install/SAFETY.md#rule-12--git-owns-gits-facts-cairn-owns-policy), [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Verification](../../agent_collaboration.md#verification)
 
 ## Build summary
 
@@ -58,9 +58,29 @@ The full Bandit command now completes with all six comparisons. The independent 
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-15 UTC was 66.6% (5,187 of 7,789 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.3-astra | frontier | 1 | 48670.4 | none | unknown | none |
+| ready-to-archive | gpt-6.3-astra | frontier | 1 | 48366.4 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 10 | 75324.5 | none | unknown | none |
+| awaiting-code-review | gpt-6.3-astra | frontier | 12 | 605792.8 | none | unknown | none |
+| awaiting-code-review | gpt-6.2-sol | high | 5 | 44247.4 | none | unknown | none |
+| implementing | gpt-6.3-astra | frontier | 34 | 1557562.8 | 30.1 s | unknown | 1 |
+| revising-plan | gpt-6.3-astra | frontier | 3 | 140161.2 | none | unknown | none |
+| awaiting-plan-review | gpt-6.3-astra | frontier | 25 | 2818872.4 | none | unknown | none |
+| plan-security-review | gpt-6.3-astra | frontier | 11 | 394770.4 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 10 | 61746.9 | none | unknown | none |
+| awaiting-plan-review | gpt-6.2-sol | high | 6 | 60222.7 | none | unknown | none |
+| drafting | gpt-6.3-astra | frontier | 4 | 478222.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-batch-release-checks.md&#58; accepted | gpt-6.3-astra | frontier | 1 | 104126.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-batch-release-checks.md&#58; revising | gpt-6.3-astra | frontier | 5 | 561860.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-batch-release-checks.md&#58; awaiting-review | gpt-6.3-astra | frontier | 18 | 1869300.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-batch-release-checks.md&#58; awaiting-review | gpt-6.2-sol | high | 11 | 84101.9 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-batch-release-checks.md&#58; drafting | gpt-6.3-astra | frontier | 2 | 247945.2 | none | unknown | none |
+
+Commits: 10 before the archive commit (changed the plan or name it).
 
 ## Code review — GPT-6.2 Sol — 2026-12-15
 
