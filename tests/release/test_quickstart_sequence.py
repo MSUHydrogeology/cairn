@@ -28,6 +28,7 @@ regression gate.
 
 Guards:
 - install._scaffold.install.print_report
+- install._scaffold.lockfile.read_lockfile
 - install._scaffold.slotmerge.find_block_slots
 - install._scaffold.cli.main
 - install/scaffold.py
@@ -61,6 +62,7 @@ from pathlib import Path, PureWindowsPath
 
 import pytest
 
+from install._scaffold.lockfile import read_lockfile
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
@@ -256,46 +258,32 @@ class TestLayerAStepsOneThroughThree:
         # thus the counts) drifts -- instead of an adopter discovering the
         # mismatch at Step 3.
         quickstart = (CAIRN_ROOT / "docs" / "quickstart.md").read_text(encoding="utf-8")
-        # The `-> modules:` info line goes to stderr; the slot tally to
-        # stdout -- search the combined stream for both.
-        combined = result.stdout + result.stderr
+        step, = re.findall(r"^## Step 3\b[^\n]*\n(.*?)(?=^## )",
+                           quickstart, re.MULTILINE | re.DOTALL)
+        lock = read_lockfile(repo)
+        assert lock is not None
+        module_line, = [line for line in step.splitlines()
+                        if "<!-- verify: solo_greenfield_module_count -->" in line]
+        module_count, = re.findall(r"\*\*(\d+)\*\*", module_line)
+        assert int(module_count) == len(lock["modules"])
 
-        # Module count: the resolved roster the scaffold logged.
-        live_mods = re.search(r"-> modules: ([^\n.]+)", combined)
-        assert live_mods, f"scaffold did not log a resolved roster:\n{combined}"
-        live_module_count = len(
-            [m for m in live_mods.group(1).split(",") if m.strip()]
-        )
-        prose_mods = re.search(r"\*\*(\d+)\*\* modules listed", quickstart)
-        assert prose_mods, (
-            "docs/quickstart.md must state '**N** modules listed' for solo-greenfield"
-        )
-        assert int(prose_mods.group(1)) == live_module_count, (
-            f"docs/quickstart.md says '**{prose_mods.group(1)}** modules' but the live "
-            f"solo-greenfield install resolves {live_module_count} "
-            f"({live_mods.group(1).strip()}) -- refresh the quickstart prose."
-        )
-
-        # Slot count: what the scaffold actually emitted.
-        live_slots = re.search(
-            r"Block slots requiring agent attention \((\d+)\)", combined
-        )
-        assert live_slots, f"scaffold did not report a slot count:\n{combined}"
-        prose_slots = re.search(r"\*\*(\d+) unfilled block slots\*\*", quickstart)
-        assert prose_slots, "docs/quickstart.md must state '**N unfilled block slots**'"
-        assert prose_slots.group(1) == live_slots.group(1), (
-            f"docs/quickstart.md says '{prose_slots.group(1)} unfilled block slots' "
-            f"but the live install reports {live_slots.group(1)} -- refresh the "
-            f"quickstart prose to match the scaffold."
-        )
+        slot_paragraph, = [paragraph for paragraph in step.split("\n\n")
+                           if "(../install/BOOTSTRAP.md)" in paragraph
+                           and re.search(r"\*\*\d+", paragraph)]
+        slot_count, = re.findall(r"\*\*(\d+)\b[^*]*\*\*", slot_paragraph)
+        # Live attention rows end with the slot marker. Rows supplied by
+        # unselected modules carry supplier text after the marker.
+        live_slots = re.findall(r"^  \S[^\n]*  \[cairn:slot [^\]\n]+\]$",
+                                result.stdout, re.MULTILINE)
+        assert int(slot_count) == len(live_slots)
 
         # Execute the literal terminal install-commit commands from the
         # quickstart and verify the generated changelog is in that commit.
         commit_commands = re.search(
-            r"Then commit the install;.*?```text\n"
+            r"^```text\n"
             r"(?P<add>git add [^\n]+)\n(?P<commit>git commit [^\n]+)\n```",
-            quickstart,
-            re.DOTALL,
+            step,
+            re.MULTILINE,
         )
         assert commit_commands, "quickstart must show terminal install-commit commands"
         _run_git(*shlex.split(commit_commands.group("add"))[1:], cwd=repo)

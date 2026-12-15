@@ -91,7 +91,8 @@ def test_fresh_install_keeps_forge_reference_without_owning_label_scripts(
             # Forge starter files belong to the project as soon as they are copied.
             assert rel not in lock
     if forge and forge not in FORGES:
-        assert "unknown forge" in messages.err
+        assert repr(forge) in messages.err
+        assert all(option in messages.err for option in FORGES)
 
 
 def _former_tool(target: Path, forge: str, *, edited: bool = False) -> tuple[str, bytes]:

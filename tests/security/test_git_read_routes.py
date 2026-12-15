@@ -352,13 +352,16 @@ def test_exact_replacer_reports_an_unreadable_repository_as_a_failed_report(
 
     refused = replace("available", "bounded", hostile=True)
     assert refused.returncode == 3, refused.stdout + refused.stderr  # edit made, report failed
-    assert "Applied, but the change report failed" in refused.stdout
-    assert "Applied exactly one replacement sequence" not in refused.stdout
+    target = repo / "AGENTS.md"
+    assert target.read_text(encoding="utf-8") == (
+        "Keep every tool output bounded. This protects the user.\n")
     lab.assert_no_program_ran()
 
     safe = replace("bounded", "limited", hostile=False)
     assert safe.returncode == 0, safe.stdout + safe.stderr
-    assert "Applied exactly one replacement sequence" in safe.stdout
+    assert target.read_text(encoding="utf-8") == (
+        "Keep every tool output limited. This protects the user.\n")
+    assert "CHANGED AGENTS.md" in safe.stdout
     lab.assert_no_program_ran()
 
 

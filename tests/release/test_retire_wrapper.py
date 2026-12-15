@@ -96,8 +96,7 @@ def test_retired_wrapper_passes_plan_finalize_and_verify(tmp_path, capsys):
     capsys.readouterr()
 
     assert _verify(tmp_path) == 1
-    assert ("missing: VENDOR.md (deleted on purpose? "
-            "upgrade --retire-wrapper VENDOR.md)") in capsys.readouterr().err
+    assert f"--retire-wrapper {WRAPPER}" in capsys.readouterr().err
 
     assert _upgrade(tmp_path, "--retire-wrapper", WRAPPER) == 0
     assert _wrapper_record(_lock(tmp_path))["adopter_deleted"] is True

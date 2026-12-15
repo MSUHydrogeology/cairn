@@ -1103,11 +1103,13 @@ def test_operator_slot_is_verified_finalized_and_merged_with_prose_edits(
     operator = project / "OPERATOR.md"
     rule = "Run the water budget with the checked-in gauge list."
     _fill_slot(operator, "project-run-rules", rule)
+    recorded = next(row for row in s.read_lockfile(project)["files"]
+                    if row["dst"] == operator.name)
+    assert recorded["hash"] != "sha256:" + hashlib.sha256(operator.read_bytes()).hexdigest()
     capsys.readouterr()
     assert verify_integrity.verify(project) == 1
     mismatch = capsys.readouterr()
-    assert "OPERATOR.md" in mismatch.out + mismatch.err
-    assert "Recording an edit you made" in mismatch.err
+    assert operator.name in mismatch.err
     adopter_edit = "Use the lab notebook for the run result."
     operator.write_text(f"{adopter_edit}\n\n" + operator.read_text(encoding="utf-8"),
                         encoding="utf-8", newline="\n")
@@ -1121,14 +1123,14 @@ def test_operator_slot_is_verified_finalized_and_merged_with_prose_edits(
     upstream = source / "templates/core/OPERATOR.md"
     marker = "<!-- cairn:slot project-run-rules -->"
     cairn_edit = "Record which project rule applies to the run."
+    expected = operator.read_bytes().replace(
+        marker.encode(), f"{cairn_edit}\n\n{marker}".encode(), 1)
     upstream.write_text(upstream.read_text(encoding="utf-8").replace(
         marker, f"{cairn_edit}\n\n{marker}", 1), encoding="utf-8", newline="\n")
     for flag in ("--stage", "--apply"):
         result = _upgrade(project, flag, root=source)
         assert result.returncode == 0, result.stdout + result.stderr
-    merged = operator.read_text(encoding="utf-8")
-    assert merged.startswith(adopter_edit)
-    assert f"{cairn_edit}\n\n{marker}\n{rule}\n" in merged
+    assert operator.read_bytes() == expected
     assert verify_integrity.verify(project) == 0
 
 
@@ -1265,13 +1267,21 @@ def test_moving_the_checkout_after_stage_names_the_cause(tmp_path: Path, _upgrad
     assert plan.returncode == 0, plan.stdout + plan.stderr
     receipt = re.search(r"--migration-receipt ([0-9a-f]{64})", plan.stdout)
     assert receipt is not None, plan.stdout
+    staged_oid = subprocess.check_output(
+        ["git", "-C", str(pinned), "rev-parse", "HEAD"], text=True).strip()
     subprocess.run(["git", "-C", str(pinned), "-c", "user.email=t@example.invalid",
                     "-c", "user.name=t", "commit", "-q", "--allow-empty",
                     "-m", "another session commits"], check=True)
+    current_oid = subprocess.check_output(
+        ["git", "-C", str(pinned), "rev-parse", "HEAD"], text=True).strip()
+    assert staged_oid != current_oid
+    before = (project / "dev/.cairn/cairn-lock.yml").read_bytes()
     done = _upgrade(project, "--apply", "--migration-receipt", receipt.group(1), root=pinned)
     assert done.returncode != 0
     combined = done.stdout + done.stderr
-    assert "the Cairn checkout moved since --stage" in combined
+    assert all(oid[:8] in combined for oid in (staged_oid, current_oid))
+    assert "--stage" in combined
+    assert (project / "dev/.cairn/cairn-lock.yml").read_bytes() == before
 
 
 def _hook_project(tmp_path: Path, hook: str, content: bytes | None,
@@ -1341,11 +1351,11 @@ def test_an_edited_retired_entry_is_kept_with_a_note(_old_inventory) -> None:
     stage = _upgrade(project, "--stage", root=pinned)
     combined = stage.stdout + stage.stderr
     assert stage.returncode == 0, combined
-    assert "the retired inventory entry coordination-tiers is kept" in combined
+    assert "coordination-tiers" in stage.stderr
     applied = _upgrade(project, "--apply", root=pinned)
     assert applied.returncode == 0, applied.stdout + applied.stderr
     after = inv.read_text(encoding="utf-8")
-    assert "Result: edited by the adopter" in after
+    assert span.replace("Result: ", "Result: edited by the adopter ", 1) in after
     assert "id=testing-discipline" not in after
 
 

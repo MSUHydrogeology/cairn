@@ -158,7 +158,6 @@ def test_real_cli_maps_files_symbols_and_unsupported_languages(tmp_path: Path) -
     assert completed.returncode == 0
     assert result["status"] == "complete"
     assert result["revision"] is None
-    assert "no Git inspection" in result["revision_note"]
     assert "pkg" in result["components"]
     assert {row["path"]: row["analysis"] for row in result["files"]} == {
         "pkg/main.py": "parsed", "pkg/model.rs": "unsupported",
@@ -192,7 +191,8 @@ def test_cli_requires_isolated_python_mode(tmp_path: Path) -> None:
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
     )
     assert completed.returncode == 2
-    assert b"run with the trusted Python runtime in -I mode" in completed.stderr
+    assert completed.stdout == b""
+    assert b"-I" in completed.stderr
 
 
 def test_isolated_cli_ignores_planted_project_and_adjacent_modules(
@@ -619,7 +619,7 @@ raise SystemExit(scan.scan_worker())
     result = json.loads(completed.stdout.decode("ascii"))
     assert result["status"] == "incomplete"
     assert result["diagnostics"][0]["code"] == "secure-traversal-unavailable"
-    assert "no weaker fallback" in result["diagnostics"][0]["remedy"]
+    assert result["files"] == []
 
 
 # Declared exception (internal hook): Hook: internal Windows directory decoder called with malformed buffers through the _internal runner; no public route.

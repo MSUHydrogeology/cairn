@@ -750,7 +750,9 @@ def test_a_repo_local_executable_is_refused(
     rc, summary, out = run_runner(runner, sweep_target, path_env=str(sweep_target))
     assert rc == 20, out
     reason = leg(summary, "adapter")["reason"]
-    assert "inside the tree under check" in reason, reason
+    adapter = sweep_target / program_name("gitleaks")
+    assert repr(str(adapter)) in reason, reason
+    assert repr(str(sweep_target)) in reason, reason
     assert read_log(tmp_path / "log.jsonl") == [], "the planted binary was invoked"
 
 
@@ -769,7 +771,8 @@ def test_a_repo_local_symlink_to_an_outside_binary_is_refused(
     rc, summary, out = run_runner(runner, sweep_target, path_env=str(sweep_target))
     assert rc == 20, out
     reason = leg(summary, "adapter")["reason"]
-    assert "lexical path" in reason and "inside the tree under check" in reason, reason
+    assert repr(str(sweep_target / program_name("gitleaks"))) in reason, reason
+    assert repr(str(real)) not in reason, reason
     assert read_log(tmp_path / "log.jsonl") == []
 
 
@@ -788,7 +791,8 @@ def test_a_symlink_resolving_into_the_repo_is_refused(
     rc, summary, out = run_runner(runner, sweep_target, path_env=str(bindir))
     assert rc == 20, out
     reason = leg(summary, "adapter")["reason"]
-    assert "resolved path" in reason and "inside the tree under check" in reason
+    assert repr(str(real.resolve())) in reason, reason
+    assert repr(str(bindir / program_name("gitleaks"))) not in reason, reason
     assert read_log(tmp_path / "log.jsonl") == []
 
 
@@ -849,7 +853,10 @@ def test_a_version_command_failure_is_degraded_not_incomplete(
     runner = runner_copy(tmp_path)
     rc, summary, out = run_runner(runner, sweep_target, path_env=str(bindir))
     assert rc == 20, out
-    assert "present but unsound" in leg(summary, "adapter")["reason"]
+    adapter_leg = leg(summary, "adapter")
+    assert adapter_leg["status"] == "DEGRADED"
+    assert "--version" in adapter_leg["reason"]
+    assert [item["kind"] for item in read_log(tmp_path / "log.jsonl")] == ["version"]
 
 
 def test_path_drift_between_validation_and_invocation_is_degraded(
@@ -2136,7 +2143,9 @@ def test_an_undocumented_exit_code_is_degraded(
     # has no meaning for, and now distinct from the pinned findings exit.
     rc, summary, out, _log = _run_with_tool(tmp_path, sweep_target, scan_rc=126)
     assert rc == 20, out
-    assert "no documented meaning" in leg(summary, "current-tree")["reason"]
+    current = leg(summary, "current-tree")
+    assert current["status"] == "DEGRADED" and current["finding_count"] == 0
+    assert "126" in current["reason"]
 
 
 #: A secret-shaped token no sink may carry.  Distinctive on purpose: a grep
@@ -2168,8 +2177,9 @@ def test_a_findings_exit_is_not_the_adapters_usage_error_exit(
         tmp_path / "usage", sweep_target, scan_rc=1, write_report=False,
     )
     assert rc == 20, usage_out
-    reason = leg(summary, "current-tree")["reason"]
-    assert "exited 1" in reason and "no documented meaning" in reason, reason
+    current = leg(summary, "current-tree")
+    assert current["status"] == "DEGRADED" and current["finding_count"] == 0
+    assert re.search(r"\b1\b", current["reason"])
 
 
 def test_an_invalid_argv_refuses_with_the_argv_reason_not_a_missing_report(
@@ -2200,9 +2210,8 @@ def test_a_findings_exit_with_no_reported_finding_is_degraded(
     rc, summary, out, _log = _run_with_tool(tmp_path, sweep_target,
                                             scan_rc=42, findings=[])
     assert rc == 20, out
-    assert "signalled findings and reported none" in (
-        leg(summary, "current-tree")["reason"]
-    )
+    current = leg(summary, "current-tree")
+    assert current["status"] == "DEGRADED" and current["finding_count"] == 0
 
 
 def test_signal_death_is_degraded(tmp_path: Path, sweep_target: Path) -> None:
@@ -2300,8 +2309,8 @@ def test_a_shallow_clone_cannot_claim_full_history_coverage(
     rc, summary, out, _log = _run_with_tool(tmp_path, sweep_target,
                                             admissions="admit")
     history = leg(summary, "history")
-    assert history["result"] == 5, history
-    assert "shallow" in history["reason"] and "NOT claimed" in history["reason"]
+    assert history["result"] == 5 and history["status"] == "INCOMPLETE", history
+    assert summary["adapter_facts"]["history_discovery"]["shallow"] is True
     assert rc == 5, out
 
 
@@ -2314,7 +2323,8 @@ def test_a_non_git_export_runs_the_current_tree_leg_and_reports_history_incomple
                                            admissions="admit")
     assert leg(summary, "current-tree")["result"] == 0, out
     history = leg(summary, "history")
-    assert history["result"] == 5 and "non-Git export" in history["reason"]
+    assert history["result"] == 5 and history["status"] == "INCOMPLETE"
+    assert summary["adapter_facts"]["history_discovery"]["git_dir_present"] is False
     assert [e for e in read_log(log) if e["kind"] == "scan"], "no leg ran"
     assert rc == 5
 
@@ -2413,7 +2423,10 @@ def test_a_digest_mismatch_is_degraded_without_execution(
     )
     assert rc == 20, out
     assert summary["mode"] is None
-    assert "digest mismatch" in leg(summary, "adapter")["reason"]
+    adapter_leg = leg(summary, "adapter")
+    assert adapter_leg["status"] == "DEGRADED"
+    digest = hashlib.sha256((tmp_path / "bin" / program_name("gitleaks")).read_bytes()).hexdigest()
+    assert digest[:12] in adapter_leg["reason"] and "b" * 12 in adapter_leg["reason"]
     assert [e["kind"] for e in read_log(log)] == ["version"]
 
 

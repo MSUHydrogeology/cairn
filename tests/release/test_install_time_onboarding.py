@@ -125,14 +125,8 @@ class TestInstallLockfileRecordsKeepTheirShape:
 # The install report ends with a pointer to the day-one list.
 # --------------------------------------------------------------------------
 
-POINTER = (
-    "Your next tasks and decisions are in `dev/PLANNING.md` under Onboarding. "
-    "Ask your agent about invoking the session start skill to begin working "
-    "through them.")
-
-
-def _last_line(text: str) -> str:
-    return [ln for ln in text.splitlines() if ln.strip()][-1]
+def _has_board_pointer(line: str) -> bool:
+    return "dev/PLANNING.md" in line and "Onboarding" in line
 
 
 class TestInstallOutputEndsWithThePointerToTheList:
@@ -146,15 +140,17 @@ class TestInstallOutputEndsWithThePointerToTheList:
             self, tmp_path: Path, capsys, preset: str) -> None:
         assert _install(tmp_path / "t", preset) == 0
         out = capsys.readouterr().out
-        assert _last_line(out) == POINTER
-        assert out.count(POINTER) == 1
-        assert out.index("Wrote dev/.cairn/cairn-lock.yml") < out.index(POINTER)
+        target = tmp_path / "t"
+        assert s.read_lockfile(target) is not None
+        lines = [line for line in out.splitlines() if line.strip()]
+        assert [line for line in lines if _has_board_pointer(line)] == lines[-1:]
+        assert any("dev/.cairn/cairn-lock.yml" in line for line in lines[:-1])
 
     def test_it_points_to_module_tasks_without_a_preset(self, tmp_path: Path, capsys) -> None:
         assert _install(tmp_path / "t", None) == 0
         out = capsys.readouterr().out
-        assert out.count(POINTER) == 1
-        assert _last_line(out) == POINTER
+        lines = [line for line in out.splitlines() if line.strip()]
+        assert [line for line in lines if _has_board_pointer(line)] == lines[-1:]
         planning = (tmp_path / "t" / "dev" / "PLANNING.md").read_text(
             encoding="utf-8")
         assert "* [ ] **reflections**" in planning
@@ -170,8 +166,8 @@ class TestInstallOutputEndsWithThePointerToTheList:
         (target / "dev/.cairn/cairn-lock.yml").unlink()
         assert _install(target, PROFILES[0]) == 0
         out = capsys.readouterr().out
-        assert "Wrote dev/.cairn/cairn-lock.yml" in out, "control: lock written"
-        assert POINTER not in out
+        assert s.read_lockfile(target) is not None
+        assert not any(_has_board_pointer(line) for line in out.splitlines())
 
 
 

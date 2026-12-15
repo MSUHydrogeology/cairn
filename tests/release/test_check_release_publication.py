@@ -510,10 +510,13 @@ def test_release_zip_uses_exact_tagged_members_and_checks_uploaded_asset(
     refused = tmp_path / "refused.zip"
     assert build_release_zip.main(["--tag", TAG, "--expected-commit", broken,
                                    "--output", str(refused)]) == 1
-    assert "omitted release path" in capsys.readouterr().err and not refused.exists()
+    err = capsys.readouterr().err
+    assert "README.md" in err and "dev/notes.md" in err
+    assert not refused.exists()
     (repo / ".gitattributes").write_text("*.md text\n", encoding="utf-8")
     (repo / "release/keep.json").write_text('["README.md", ".gitattributes"]', encoding="utf-8")
     metadata = commit_fixture()
     assert build_release_zip.main(["--tag", TAG, "--expected-commit", metadata,
                                    "--output", str(refused)]) == 1
-    assert "keep list includes a development path" in capsys.readouterr().err
+    assert ".gitattributes" in capsys.readouterr().err
+    assert not refused.exists()

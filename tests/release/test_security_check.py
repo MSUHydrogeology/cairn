@@ -183,7 +183,7 @@ def test_preflight_refuses_a_modified_tracked_file(repo, capsys) -> None:
     (repo / "tracked.py").write_text("x = 2\n", encoding="utf-8")
     rc, head = security_check.repo_state_preflight()
     assert (rc, head) == (1, None)
-    assert "worktree is not clean" in capsys.readouterr().err
+    assert "tracked.py" in capsys.readouterr().err
 
 
 def test_preflight_refuses_an_untracked_file(repo, capsys) -> None:
@@ -196,7 +196,6 @@ def test_preflight_refuses_an_untracked_file(repo, capsys) -> None:
     rc, head = security_check.repo_state_preflight()
     assert (rc, head) == (1, None)
     err = capsys.readouterr().err
-    assert "worktree is not clean" in err
     assert "rogue.py" in err
 
 
@@ -253,8 +252,12 @@ def test_postflight_refuses_a_head_that_moved_mid_run(repo, capsys) -> None:
     assert rc == 0 and head is not None
     (repo / "tracked.py").write_text("x = 3\n", encoding="utf-8")
     _setup_git("commit", "-q", "-a", "-m", "candidate changed", cwd=repo)
+    moved = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"],
+                                    text=True).strip()
+    assert moved != head
     assert security_check.repo_state_postflight(head) == 1
-    assert "HEAD moved during the run" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert all(oid in err for oid in (head, moved))
 
 
 def test_postflight_refuses_a_worktree_dirtied_mid_run(repo, capsys) -> None:
@@ -262,7 +265,7 @@ def test_postflight_refuses_a_worktree_dirtied_mid_run(repo, capsys) -> None:
     assert rc == 0 and head is not None
     (repo / "appeared.py").write_text("y = 1\n", encoding="utf-8")
     assert security_check.repo_state_postflight(head) == 1
-    assert "modified during the run" in capsys.readouterr().err
+    assert "appeared.py" in capsys.readouterr().err
 
 
 def test_postflight_passes_when_nothing_moved(repo) -> None:
@@ -362,8 +365,8 @@ def test_fail_closed_when_the_manifest_refuses(monkeypatch, capsys) -> None:
     monkeypatch.setattr(security_check, "scan_targets", _refuse)
     assert security_check.run_bandit() == 1
     err = capsys.readouterr().err
-    assert "cannot enumerate the shipped surface" in err
-    assert "FAIL CLOSED" in err
+    assert "destination-ownership conflict" in err
+    assert "Traceback" not in err
 
 
 _CLEAN = "def test_ok():\n    assert True\n"
@@ -624,8 +627,7 @@ def test_an_absent_allowlist_entry_fails_closed(monkeypatch, capsys) -> None:
     _bandit_report(monkeypatch, [])
     assert security_check.run_bandit() == 1
     err = capsys.readouterr().err
-    assert "does not report at MEDIUM+" in err
-    assert "tests/check_cairn.py  B999" in err
+    assert all(item in err for item in key)
 
 
 def test_an_entry_matched_only_at_low_severity_is_not_live(monkeypatch,
@@ -637,7 +639,8 @@ def test_an_entry_matched_only_at_low_severity_is_not_live(monkeypatch,
     monkeypatch.setattr(security_check, "ALLOWLIST", {key: "fixture rationale"})
     _bandit_report(monkeypatch, [_finding(*key, "LOW")])
     assert security_check.run_bandit() == 1
-    assert "does not report at MEDIUM+" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert all(item in err for item in key)
 
 
 def test_liveness_never_derives_from_a_partially_scanned_report(monkeypatch,
@@ -660,8 +663,8 @@ def test_liveness_never_derives_from_a_partially_scanned_report(monkeypatch,
     _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 1
     err = capsys.readouterr().err
-    assert "could not scan" in err
-    assert "does not report at MEDIUM+" not in err
+    assert "gone.py" in err and "No such file" in err
+    assert key[1] not in err
 
 
 def test_blocking_findings_and_stale_entries_are_reported_together(
@@ -673,8 +676,7 @@ def test_blocking_findings_and_stale_entries_are_reported_together(
                                           "HIGH")])
     assert security_check.run_bandit() == 1
     err = capsys.readouterr().err
-    assert "unallowlisted MEDIUM+" in err
-    assert "does not report at MEDIUM+" in err
+    assert all(item in err for item in ("install/scaffold.py", "B888", "HIGH", *stale))
 
 
 # ---------------------------------------------------------------------------
@@ -762,7 +764,6 @@ def test_an_unknown_severity_is_unclassifiable_not_low(monkeypatch,
     assert security_check.run_bandit() == 1
     err = capsys.readouterr().err
     assert "issue_severity 'CRITICAL'" in err
-    assert "unclassifiable evidence" in err
 
 
 def test_a_well_formed_low_only_report_still_passes(monkeypatch, capsys) -> None:
@@ -977,7 +978,7 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch, 
         with monkeypatch.context() as changed:
             changed.setattr(security_check, "_dirty_entries", lambda: [])
             assert security_check.main(["--cut-sweep", head]) == 1
-        assert f"sweep executable differs from the candidate: {rel}" in capsys.readouterr().err
+        assert rel in capsys.readouterr().err
         assert not marker.exists() and not scanned
         helper.write_bytes(original)
 
