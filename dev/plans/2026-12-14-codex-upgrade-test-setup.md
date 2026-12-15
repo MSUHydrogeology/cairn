@@ -1,7 +1,7 @@
 # Plan: Reuse upgrade test projects and exercise profile recovery
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-upgrade-test-setup.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 346a9e97b (Codex, 2026-12-14); code usual 94440b2c7 (Codex, 2026-12-14)
@@ -47,6 +47,16 @@ Same as the accepted standard proposal. No doctrine surface changes. Keep every 
 Compare the four files against the post-merge baseline. Trace each input and assertion to its surviving case. In the selected checks demonstrate that omitting the stage breaks the repaired success assertion, the clean control creates the profile and a failed metadata case cannot contaminate the next one. Reject reuse that changes the refusal, depends on order or costs more than it saves.
 
 After committing implementation run graph coverage once and run the selector's set unchanged. Record installations, copies and command counts separately from elapsed times. Compare only successful file runs on the same host and interpreter. The proposal's failed Windows runs for edit checks and hostile data provide no timing baseline. No tests or graph runs during drafting.
+
+## Implementation closeout — Codex, 2026-12-14
+
+I compared the four suites with `92f7b02c3`. Each still has its distinct install and upgrade operations, native cases, 14 damaged baselines and 48 metadata refusals. Eight missing-profile cases now require a successful apply and the staged note. The clean control must recover all three profile fields. I traced the missing-stage refusal in `install/_scaffold/upgrade.py` through the CLI to a nonzero exit, which fails the new assertion. The metadata fixture removes the project before mutation. A failure exits before reinsertion, so the next case builds a new project. The relocated-stage control checks the untouched original as well as the edited copy.
+
+Counting fixture paths once per worker, edit checks, installer, layout and hostile data need about 1, 10, 6 and 1 installations respectively. The earlier estimate was 1, 42, 68 and 1, including three already saved by the light proposal. Edit setup trades 18 stage operations for one extra copy (32 to 33) and a real apply. Hostile setup trades 158 copies for 117 and adds one command (249 to 250). Layout uses 86 copies, including 20 empty and seven collision cases. Installer adds 29 project and five single-template copies. These are source counts. Parallel workers can repeat setup.
+
+The first Mac run exposed a one-file fixture with a full module list and a missing authentication fixture constant. Commit `459ba18dc` corrected both. Coverage found no new unresolved guards. I combined the seven selected files and the correction's three with the other test changes. All 24 files that needed a run passed on Mac with Cairn Python 3.13.13 (1,297 passed and two skipped). I did not run these changes on Windows or Linux.
+
+The Mac graph's last successful file times before and after, in the same order as above, were 211 to 223, 349 to 380, 309 to 270 and 111 to 91 seconds. I kept the simpler shared setup because it eliminates repeated installs and stages while preserving the checks. Concurrent work and worker placement differ. The times do not establish a speedup.
 
 ## Plan costs
 

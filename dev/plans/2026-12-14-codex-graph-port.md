@@ -1,7 +1,7 @@
 # Plan: Keep end-to-end graph checks at release
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-graph-port.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
 **Reviews**: plan usual fb8f562bf (Codex, 2026-12-14); code usual 8cbeb12ff (Codex, 2026-12-14)
@@ -48,6 +48,14 @@ The retained release suite shows real process boundaries; the named direct suite
 ## Costs
 
 The work moves assertions into several suites and adds shared setup, so it costs implementation and review time and makes routine development run the newly guarded direct checks. The exact added development time is unknown. The saved release times above describe the old suite, not a prediction; measure the next normal release on each host. Maintaining the shared fixture has an ongoing cost, so keep only setup both new suites need. The plan's measured agent and test costs are collected at archive.
+
+## Implementation closeout — Codex, 2026-12-14
+
+I traced the old 46 functions through the routes in steps 1–5 at `7ff61926b`. The process suite keeps 12 functions and 15 cases, down from 68 cases. It still starts real workers, interrupts processes and checks a release and its spot sample. All three store checks precede the next run. Direct cases added across Git reads (8), roster (2), selection (1), ordinary runs (12), release (3) and store (18) bring the seven-file count from 277 to 268. The shared first-run merge counts once. The controls still exercise real locks and Git conversions, all five caller changes, missing skip evidence, failed sampling and withheld writes. The release fixture no longer rewrites the runner.
+
+I counted 128 calls to `_test_graph` in source before and 25 after, or 201 and 25 when expanded by case. These are static counts. The selector excluded the release file. Record actual runtime, failures and skips on Mac, Linux and Windows at the next normal release check under Cut Step 5.
+
+Two direct test setups failed on Mac and Windows. In `6b9c02773` I kept the source root in the example and used an import the graph can resolve. The assertions stayed in place. Graph coverage reported no new missing or unresolved guards. At `459ba18dc` the combined selector output had 44 distinct files. The graph ran 24 stale files on Mac with Cairn Python 3.13.13 and saved all 24 passes (1,297 cases passed and two skipped). Windows Python 3.13.17 passed all three files selected for the correction (142 cases passed and two skipped). I did not run a Linux or release suite for this change.
 
 ## Plan costs
 
