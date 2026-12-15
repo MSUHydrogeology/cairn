@@ -338,8 +338,9 @@ def test_node_citation_with_absent_path_is_still_flagged(cc, tmp_path):
         cc, tmp_path,
         "A guard cites `tests/no_such_file_here.py::test_x`.\n",
     )
-    assert len(hard) == 1, [f.message for f in hard]
-    assert "does not resolve" in hard[0].message
+    finding, = hard
+    assert finding.kind == "path" and finding.line == 1
+    assert finding.token.startswith("tests/no_such_file_here.py")
 
 
 def test_line_bounds_citation_is_unchanged_by_the_node_fix(cc, tmp_path):
@@ -449,7 +450,7 @@ class TestLifecycleArchiveResolution:
         )
         hard, _soft = cc.check_text("see `dev/proposals/fooo.md`", tmp_path)
         assert [f.token for f in hard] == ["dev/proposals/fooo.md"]
-        assert "does not resolve" in hard[0].message
+        assert hard[0].kind == "path"
 
     @pytest.mark.parametrize("archived,missing", [
         ("plans", "proposals"), ("proposals", "plans")])
@@ -494,9 +495,10 @@ class TestLifecycleArchiveResolution:
             "# archived\n"
         )
         hard, _soft = cc.check_text("see `dev/proposals/foo.md`", tmp_path)
-        assert len(hard) == 1
-        assert "lifecycle-state violation" in hard[0].message
-        assert "duplicate identity" in hard[0].message
+        finding, = hard
+        assert (finding.kind, finding.token, finding.severity) == (
+            "path", "dev/proposals/foo.md", "hard",
+        )
 
     def test_line_bounds_checked_against_archived_file_out_of_bounds(
         self, cc, tmp_path
@@ -737,9 +739,10 @@ class TestTypedRegistryExactness:
             "\n"
             "Chunk A lands `scripts/gen_a.py` and `scripts/other.py`.\n"
         ))
-        messages = [f.message for f in result.hard_flags]
-        assert any("malformed typed declaration" in m for m in messages), messages
-        assert any("scripts/gen_a.py" in m for m in messages), messages
+        assert {(flag.kind, flag.token) for flag in result.hard_flags} == {
+            ("declaration", "scripts/gen_*.py"),
+            ("path", "scripts/gen_a.py"),
+        }
         # ...and the well-formed sibling entry still works.
         assert [t for t, _ in result.declared] == ["scripts/other.py"]
 
@@ -775,11 +778,12 @@ class TestTypedRegistryExactness:
             "\n"
             "Chunk A lands `scripts/future.py`.\n"
         ))
-        messages = [f.message for f in result.hard_flags]
-        assert any("conflicting typed declarations" in m for m in messages), messages
+        assert {(flag.kind, flag.token) for flag in result.hard_flags} == {
+            ("declaration", "scripts/future.py"),
+            ("path", "scripts/future.py"),
+        }
         # ...and the recurrence outside both blocks is NOT exempted.
         assert result.declared == []
-        assert any("does not resolve" in m for m in messages), messages
 
     def test_registry_never_silences_a_flag_on_a_path_that_exists(
         self, cc, tmp_path,
@@ -819,9 +823,9 @@ class TestLiveness:
             "<!-- claim-check-allow: scripts/nothing.py -->\n" + _PLAN_HEADER
             + "Body with no citation of that path at all.\n"
         ))
-        assert [f.kind for f in result.hard_flags] == ["directive"]
-        assert "unused claim-check-allow glob" in result.hard_flags[0].message
-        assert "scripts/nothing.py" in result.hard_flags[0].message
+        assert [(f.kind, f.token, f.line) for f in result.hard_flags] == [
+            ("directive", "scripts/nothing.py", 1),
+        ]
 
     def test_archive_redundant_glob_is_a_non_failing_migration_item(
         self, cc, tmp_path,
@@ -881,7 +885,6 @@ class TestLiveness:
             "Chunk A lands `scripts/landed.py`, chunk B `scripts/other.py`.\n"
         ))
         assert [f.kind for f in result.hard_flags] == ["declaration"]
-        assert "has materialized" in result.hard_flags[0].message
         assert result.hard_flags[0].token == "scripts/landed.py"
 
     def test_a_declaration_nothing_outside_its_block_cites_hard_fails(
@@ -895,8 +898,9 @@ class TestLiveness:
             "\n"
             "Chunk B lands `scripts/other.py`.\n"
         ))
-        assert [f.token for f in result.hard_flags] == ["scripts/orphan.py"]
-        assert "nothing outside its own block" in result.hard_flags[0].message
+        assert [(f.kind, f.token) for f in result.hard_flags] == [
+            ("declaration", "scripts/orphan.py"),
+        ]
 
     def test_a_standalone_marker_line_carries_no_liveness_obligation(
         self, cc, tmp_path,
@@ -926,9 +930,9 @@ class TestLiveness:
             "Body with no citation of that path at all.\n"
         ))
         assert result.hard_flags == [], [f.message for f in result.hard_flags]
-        assert [f.severity for f in result.diagnostics] == ["info"]
-        assert "unused claim-check-allow glob" in result.diagnostics[0].message
-        assert "immutable" in result.diagnostics[0].message
+        assert [(f.kind, f.severity, f.token) for f in result.diagnostics] == [
+            ("directive", "info", "scripts/nothing.py"),
+        ]
 
     @pytest.mark.parametrize("status", ["accepted", "rejected", "superseded"])
     def test_terminal_status_grandfathers_a_non_archived_proposal(

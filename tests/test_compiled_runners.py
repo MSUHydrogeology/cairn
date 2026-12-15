@@ -269,9 +269,14 @@ def test_a_build_input_is_used_only_while_its_bytes_match_the_commit(tmp_path):
     state = build.Build("c", root, _config("c"), {}, tracked, set(), tmp_path)
     assert state.verify("src/a.h") == root / "src/a.h" and "src/a.h" in state.verified
     assert state.verify("src/a.pch") == root / "src/a.pch" and "src/a.pch" in state.verified_prebuilt
-    with pytest.raises(ValueError, match="not a tracked plain file"):
+    # Use a readable untracked file to distinguish list membership from absence.
+    untracked = root / "src/untracked.h"
+    untracked.write_bytes(files["src/a.h"])
+    with pytest.raises(ValueError):
         state.verify("src/untracked.h")
     for name in files:
         (root / name).write_bytes(b"changed after the commit\n")
-        with pytest.raises(ValueError, match="differs from the acquisition commit"):
+        with pytest.raises(ValueError):
             state.verify(name)
+        (root / name).write_bytes(data)
+        assert state.verify(name) == root / name

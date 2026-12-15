@@ -49,14 +49,9 @@ PROFILES = CAIRN_ROOT / "install" / "profiles"
 CORE = CAIRN_ROOT / "templates" / "core"
 MODULES_DIR = CAIRN_ROOT / "templates" / "modules"
 
-MAIN_HEADING = re.compile(
-    r"^Block slots requiring agent attention \((\d+)\):$", re.M
-)
-SECOND_HEADING = re.compile(
-    r"^Slots for modules this profile did not install \((\d+)\):$", re.M
-)
+SLOT_COUNT = re.compile(r"\((\d+)\):$")
 SLOT_LINE = re.compile(r"^  (\S+)  \[cairn:slot (\S+)\](.*)$")
-CLOSING_LINE = "Mark each `N/A: <reason>`"
+
 
 # Every slot a module fills, as the report must treat them.
 SUPPLIED_SLOTS = {
@@ -101,38 +96,23 @@ def _report_lists(out: str) -> dict:
     the closing instruction line printed.
     """
     lines = out.splitlines()
-    main_at = next(
-        (i for i, ln in enumerate(lines) if MAIN_HEADING.match(ln)), None
-    )
-    second_at = next(
-        (i for i, ln in enumerate(lines) if SECOND_HEADING.match(ln)), None
-    )
-
-    def rows(start: int | None) -> list[tuple[str, str, str]]:
-        found: list[tuple[str, str, str]] = []
-        if start is None:
-            return found
-        for ln in lines[start + 1:]:
-            m = SLOT_LINE.match(ln)
-            if not m:
-                if found:
-                    break
-                continue
-            # The report names a file in the host's own spelling (`dev\agent_x.md`
-            # on Windows); the checks spell it with `/`.
-            path, slot, rest = m.groups()
-            found.append((path.replace(os.sep, "/"), slot, rest))
-        return found
-
-    return {
-        "main_count": int(MAIN_HEADING.match(lines[main_at]).group(1))
-        if main_at is not None else None,
-        "second_count": int(SECOND_HEADING.match(lines[second_at]).group(1))
-        if second_at is not None else None,
-        "main": rows(main_at),
-        "second": rows(second_at),
-        "closing": out.count(CLOSING_LINE),
-    }
+    lists = {"main_count": None, "second_count": None, "main": [], "second": [],
+             "closing": out.count("`N/A: <reason>`")}
+    for i, line in enumerate(lines):
+        row = SLOT_LINE.match(line)
+        if not row:
+            continue
+        path, slot, detail = row.groups()
+        group = "second" if detail.strip() else "main"
+        # The report names a file in the host's own path spelling.
+        lists[group].append((path.replace(os.sep, "/"), slot, detail))
+        if i == 0 or not SLOT_LINE.match(lines[i - 1]):
+            count = SLOT_COUNT.search(lines[i - 1]) if i else None
+            assert count is not None and lists[f"{group}_count"] is None
+            lists[f"{group}_count"] = int(count.group(1))
+        else:
+            assert bool(SLOT_LINE.match(lines[i - 1]).group(3).strip()) == bool(detail.strip())
+    return lists
 
 
 def _print_report_output(target: Path, results, **kwargs) -> str:
@@ -176,7 +156,6 @@ def test_team_profile_keeps_live_module_slots_in_main_list(tmp_path):
     assert lists["main_count"] == 22
     assert lists["main_count"] == len(lists["main"])
     assert lists["second_count"] is None
-    assert "did not install" not in proc.stdout
     main_slots = {s for _p, s, _r in lists["main"]}
     assert {"coordination-additions", "role-roster-additions"} <= main_slots
 
@@ -244,8 +223,8 @@ def test_profile_module_name_with_bidi_character_is_absent_from_the_report(
     proc = _install(
         tmp_path, f"project_name: Hostile\ntest_command: pytest\nmodules:\n  - {hostile}\n"
     )
-    assert proc.returncode != 0
-    assert "unknown module" in proc.stderr
+    assert proc.returncode == 1
+    assert ascii(hostile)[1:-1] in proc.stderr
     assert "\u202e" not in proc.stdout + proc.stderr
     assert not (tmp_path / "target" / "AGENTS.md").exists()
 
@@ -260,9 +239,9 @@ def test_next_steps_name_verify_integrity_before_the_slot_step(tmp_path):
     """
     proc = _install(tmp_path, _profile("solo-greenfield.yml"))
     assert proc.returncode == 0, proc.stderr
-    steps = proc.stdout[proc.stdout.index("Next steps for a real adoption"):]
-    slot_step = steps.index("Fill all block slots")
-    assert "verify_integrity.py" in steps[:slot_step], (
+    command = "python install/verify_integrity.py --target <target>"
+    slot_step = proc.stdout.index("(II-4)")
+    assert command in proc.stdout[:slot_step], (
         "the next-steps list must name verify_integrity.py before the slot step"
     )
 

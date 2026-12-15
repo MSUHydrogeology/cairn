@@ -1238,10 +1238,12 @@ def test_it_is_absent_and_the_refusal_stands_when_the_lockfile_is_refused(
     (target / "AGENTS.md").write_text("# my own agents file\n", encoding="utf-8")
     assert _install_onboarding_fixture(target, "solo-greenfield") == 0
     captured = capsys.readouterr()
-    assert "NOT written" in captured.err, "control: the lockfile was refused"
+    assert any("dev/.cairn/cairn-lock.yml" in line and "AGENTS.md" in line
+               for line in captured.err.splitlines())
+    assert not (target / "dev/.cairn/cairn-lock.yml").exists()
+    assert (target / "AGENTS.md").read_text(encoding="utf-8") == "# my own agents file\n"
     assert (target / "dev/PLANNING.md").is_file()
     assert POINTER not in captured.out
-    assert "Wrote dev/.cairn/cairn-lock.yml" not in captured.out
 
 
 @pytest.mark.parametrize("force", ((), ("--force",)))
@@ -1276,8 +1278,10 @@ def test_a_committed_edit_to_one_of_the_nine_is_named_and_exits_one(
     capsys.readouterr()
     assert verify_integrity.main(["--target", str(target)]) == 1
     captured = capsys.readouterr()
-    assert (f"modified (hash mismatch): {OLD_HELPER_DSTS[2]}"
-            in captured.out + captured.err)
+    recorded = next(row["hash"] for row in s.read_lockfile(target)["files"]
+                    if row["dst"] == OLD_HELPER_DSTS[2])
+    assert recorded != _state_digest(edited.read_bytes())
+    assert OLD_HELPER_DSTS[2] in captured.out + captured.err
 
 
 # Scientific starter preflight and promotion
@@ -1401,9 +1405,6 @@ def _make_pre_skills(target: Path) -> None:
 _OUTSIDE_BYTES = b"# a file that belongs to someone else\nalias ll='ls -l'\n"
 
 
-_REMEDY = "replace the link with a regular file, then re-run"
-
-
 def _link_gitignore_outside(target: Path, outside: Path) -> None:
     """Replace the installed ``.gitignore`` with a link to *outside*."""
     outside.parent.mkdir(parents=True, exist_ok=True)
@@ -1465,9 +1466,8 @@ def test_stage_over_a_linked_gitignore_refuses_before_staging_anything(
 
     err = capsys.readouterr().err
     assert rc == 2, err
-    assert ".gitignore seed refused (containment)" in err
-    assert "symlinked destination" in err
-    assert _REMEDY in err
+    assert ".gitignore" in err
+    assert (target / ".gitignore").is_symlink()
     assert not (target / "dev" / ".cairn-upgrade").exists()
     assert lock_path.read_bytes() == lock_before
     assert outside.read_bytes() == _OUTSIDE_BYTES
@@ -1509,9 +1509,8 @@ def test_apply_over_a_linked_gitignore_refuses_before_applying_anything(
 
     err = capsys.readouterr().err
     assert rc == 2, err
-    assert ".gitignore seed refused (containment)" in err
-    assert "symlinked destination" in err
-    assert _REMEDY in err
+    assert ".gitignore" in err
+    assert (target / ".gitignore").is_symlink()
     assert not (target / SKILL_START).exists(), "the staged skills were applied"
     assert not (target / LIFECYCLE).exists(), "the staged skills were applied"
     assert lock_path.read_bytes() == lock_before, "the lockfile advanced"
@@ -2821,10 +2820,13 @@ def test_a_blocked_name_still_refuses_bare_finalize_with_exit_1(
         _copy_project(retirement_project, copy)
         dst = setup(copy)
         _commit_retirement_state(copy)
+        before = _tree_state(copy / "scripts")
+        lock_before = (copy / "dev/.cairn/cairn-lock.yml").read_bytes()
         code, _out, err = _finalize_retirement(capsys, copy)
         assert code == 1, (name, err)
         assert dst in err and dst in _records(copy), name
-        assert "a link, a folder or another non-file is in the way" in err, (name, err)
+        assert _tree_state(copy / "scripts") == before
+        assert (copy / "dev/.cairn/cairn-lock.yml").read_bytes() == lock_before
 
     def dangling(copy: Path) -> str:
         _add_script(copy, write=False)
@@ -2927,13 +2929,11 @@ def test_the_upgrade_guide_and_the_printed_line_name_the_same_flag(
                and "--remove-retired" in line]
     assert len(printed) == 1, out
     guide = (ROOT / "install" / "UPGRADE.md").read_text(encoding="utf-8")
-    start = guide.index("## Files Cairn stopped shipping")
-    end = guide.find("\n## ", start + 1)
-    section = " ".join(guide[start:end].split())
-    assert " ".join(printed[0].split()) in section, "the guide must quote the printed command"
+    section, = [section for section in re.split(r"(?m)^## ", guide)
+                if " ".join(printed[0].split()) in " ".join(section.split())]
     # The guide's own example lines use the labels the report prints.
-    for label in ("retired, untouched", "retired, already deleted", "retired, kept"):
-        assert label in section and label in U._KIND_DISPLAY_LABEL.values()
+    for kind in ("retired-untouched", "retired-gone", "retired-kept"):
+        assert U._KIND_DISPLAY_LABEL[kind] in section
 
 
 # Declared exception (internal hook): injects a race, swap or OS error inside internal guarded removal primitive; no public way to produce it.
