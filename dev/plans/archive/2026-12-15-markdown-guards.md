@@ -1,11 +1,11 @@
 # Plan: Remove wording dependencies from Cairn's tests
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-markdown-guards.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 256b582cf (GPT-6.1 Terra, 2026-12-15), plan security d62d615b8 (GPT-6.2 Sol, 2026-12-15); code usual 1aba4873d (GPT-6.2 Sol, 2026-12-15)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Verification](../agent_collaboration.md#verification)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Verification](../../agent_collaboration.md#verification)
 
 ## Build summary
 
@@ -91,6 +91,21 @@ I repeated the selection comparison after restoring the citation guard. The same
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-15 UTC was 65.5% (4,822 of 7,363 recorded replies assigned to a plan or proposal). Meter collection incomplete (catching_up). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| implementing | gpt-6.2-sol | high | 593 | 18074022.4 | 985.3 s | unknown | 7 |
+| implementing | gpt-6.3-astra | frontier | 138 | 11521172.4 | 985.3 s | unknown | 7 |
+| revising-plan | gpt-6.3-astra | frontier | 1 | 112320.8 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 25 | 2666171.2 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 21 | 314317.5 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 19 | 68668.75 | none | unknown | none |
+| plan | gpt-6.3-astra | frontier | 3 | 367114 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-markdown-guards.md&#58; decision | gpt-6.3-astra | frontier | 2 | 197742.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-markdown-guards.md&#58; revision | gpt-6.3-astra | frontier | 2 | 212312.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-markdown-guards.md&#58; review | gpt-6.3-astra | frontier | 15 | 1307760.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-markdown-guards.md&#58; review | gpt-6.1-terra | medium | 15 | 65178.65 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-markdown-guards.md&#58; proposal | gpt-6.3-astra | frontier | 10 | 899215.2 | none | unknown | none |
+
+Commits: 40 before the archive commit (changed the plan or name it).

@@ -93,6 +93,7 @@ The release grew beyond the original bug fixes. Earlier records use its working 
 | 35 | ~~Renumber this release from v0.11.1 to v0.12 and the following release from v0.12 to v0.13.~~ | Done. | Maintainer, 2026-12-14 |
 | 36 | ~~Resolve the upgrade problems found in three project trials.~~ | Done. | [Trials](release/evidence/v0.12.0-upgrade-trials-2026-12-15.md) · [Plan](plans/archive/2026-12-15-upgrade-guidance.md) |
 | 37 | Keep environment declarations and values local to each worktree. | Plan review. | [Plan](plans/2026-12-15-worktree-settings.md) |
+| 38 | ~~Remove wording dependencies from tests and narrow Markdown guards.~~ | Done. The Step 37 replay still selected 48 files including automatic checks. | [Plan](plans/archive/2026-12-15-markdown-guards.md) |
 
 ## v0.13
 
