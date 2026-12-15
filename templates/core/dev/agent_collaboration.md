@@ -298,5 +298,4 @@ When an upgrade plan lists unselected modules, read the list, this project's ins
 Between upgrades, when a task reveals a concrete need, consult the [installed inventory](modules/README.md) and onboarding guidance. The inventory describes selected modules only: check an accessible, verified Cairn source, such as its `install/BOOTSTRAP.md` and `templates/modules/` guidance, for a suitable unselected module. If no usable description is available, say so and defer the offer; do not invent a purpose or cost. Ask before adoption, even if the task suggests a need. Do not repeat an offer refused in the same conversation.
 
 A yes for a named module permits the existing `upgrade --adopt-module <name>` for that module, subject to its safety, collision and provenance checks. A no leaves it unselected. Neither an offer nor an upgrade grants credential access or resets prior consent. The separate rules-folder offer retains its existing threshold, answer record and approval for changes to project rules.
-
 <!-- cairn:endif -->

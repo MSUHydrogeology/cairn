@@ -1,57 +1,90 @@
 # Upgrade a Cairn installation
 
-<!-- promises: Explains how adopters stage, review and apply an upgrade while preserving project-owned customizations, including their boards, model assignments, and portable sweep policies. Explains how to check and refresh existing opt-in intent hooks after the layout move. It also names the order of the hooks check, the full file list, the old skills link and the moved rules table. Says what a project using the test graph changes after the upgrade. -->
+<!-- promises: Guides an adopter through preview, layout moves, staged review, apply, integrity checks and retirement. Covers project boards, model assignments, sweep policies, retained tools, old callers, graph conversion and guard coverage. Gives the order for checking opt-in intent hooks, the full file list, the old skills link and the moved rules table. -->
 
-Cairn stages an upgrade for you to review before it changes your project. It merges upstream changes with your local edits and keeps the sections you filled in. Review both conflicts and cleanly merged text. A clean merge tells you how the text fit together. You still decide whether the new instructions agree with your project's rules.
+## Start here
 
-| Version already installed | Upgrade route |
+Keep your project's edits and check that the upgraded tools work together before removing old copies. Find your starting version, then follow [the workflow](#the-workflow).
+
+| Version already installed | Where to start |
 | --- | --- |
-| v0.8.0 or v0.8.1 | Move the documentation plan first under [the v0.10.1 guide](https://github.com/MSUHydrogeology/cairn/blob/v0.10.1/install/UPGRADE.md#moving-the-documentation-plan-into-dev), which still has the move. Then read [the v0.8 checks](#checks-for-projects-installed-with-v08) and follow [the workflow](#the-workflow). The v0.8 layout is already in place. |
-| v0.9.0 or v0.9.1 | Follow [the workflow](#the-workflow) directly. If your documentation plan is still at `docs/DOCUMENTATION_PLAN.md`, move it first under [the v0.10.1 guide](https://github.com/MSUHydrogeology/cairn/blob/v0.10.1/install/UPGRADE.md#moving-the-documentation-plan-into-dev). |
-| v0.10.0 or v0.10.1 | Follow [the workflow](#the-workflow). If staging prints a layout receipt, apply the layout migration before staging the ordinary upgrade. |
-| v0.7.x | Use the [v0.9.1 upgrade guide](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/install/UPGRADE.md) first. It covers the move from the v0.7 layout. |
-| Earlier than v0.7 | Use the upgrade guide at the tag for the next release that supports your installed version. Repeat until you reach a supported starting version above. |
+| v0.11.0 | Go straight to the workflow. |
+| v0.10.0 or v0.10.1 | Follow the workflow, including any layout moves the installer reports. |
+| v0.9.0 or v0.9.1 | Upgrade through [v0.10.1](https://github.com/MSUHydrogeology/cairn/blob/v0.10.1/install/UPGRADE.md) and [v0.11.0](https://github.com/MSUHydrogeology/cairn/blob/v0.11.0/install/UPGRADE.md), then return here. |
+| v0.8.0 or v0.8.1 | Read the [v0.8 checks](#checks-for-projects-installed-with-v08). Upgrade to [v0.9.1](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/install/UPGRADE.md), then follow the v0.9 row. |
+| v0.7.x | Use the [v0.9.1 upgrade guide](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/install/UPGRADE.md) first for the layout change. |
+| Earlier than v0.7 | Use the upgrade guide at the tag for the next release that supports your version. Repeat until you reach a version above. |
 
-For recovery and exceptions, see [the reference](#upgrade-reference).
+If the preview says you are beyond the direct span, upgrade one minor release at a time. Use each release's guide. Move `docs/DOCUMENTATION_PLAN.md` during the v0.10 upgrade or, if still present, follow the [v0.10.1 move instructions](https://github.com/MSUHydrogeology/cairn/blob/v0.10.1/install/UPGRADE.md#moving-the-documentation-plan-into-dev) before continuing. This release only reports the old path. [Check intent hooks](#refresh-intent-hooks) before any move that needs a commit.
 
 ## The workflow
 
-Before running an upgrade from a release checkout, have the Maintainer select the stable tag and either the ordinary or optional stronger verification route in [`PROVENANCE.md`](PROVENANCE.md). The ordinary route needs no signer or waiver; it trusts the official distribution channel and records that assurance limit. The Maintainer may authorize an agent to run the upgrade under the project's rules. A failed check on the signature-verified route is a stop; it never falls back to the ordinary route.
+### 1. Prepare the source and project
 
-For this route's short-commit record, run the commands from the selected verified checkout (or pass it as `--cairn-root`) and omit `--to`. `--to` selects a ref from within a different source checkout and records that requested ref in `cairn_commit`; a tag name will not satisfy the required full-commit-prefix comparison.
+Have the Maintainer choose the stable tag and verification route in [PROVENANCE.md](PROVENANCE.md). The ordinary route trusts the official distribution channel and records that limit. It needs no signer or waiver. On the optional signature route, stop if verification fails. Never fall back to the ordinary route. The Maintainer may authorize an agent to upgrade under project rules.
 
-For `issue-capture`, keep the project's forms and label manifest. If they are missing, copy the matching starters from the release as the issue-capture guide describes. To manage labels, follow that guide and run `install/labels.py` from a Cairn release with the project as the target. The preview reads remote labels. It makes no changes.
+Run `install/` commands from that verified checkout (or select it with `--cairn-root`). Use your project root for `<repo>` and run `dev/tools/` commands there. Omit `--to` for the release record. It records the requested ref, and a tag name fails the commit-prefix check. See [other sources and recovery](#upgrade-reference).
 
-**Grouped project tools.** Change automation to call `python dev/tools/prose.py` with `claims`, `links`, `snippets`, `diff` or `replace`. Check model choices with `python dev/tools/session.py check-models`. Upgrade keeps custom claim commands. Run a custom check separately when the combined prose check reports it. Read old invocation warnings and check project scripts and hooks before using `--remove-retired`. That step keeps local edits and waits for replacements before removing unchanged released tools.
+If you use Cairn's opt-in Git hooks, run `python dev/tools/intent.py hooks-status` and [fix stale calls](#refresh-intent-hooks) before committing. Commit the project state you want to keep.
 
-If the project uses Cairn's optional Git hooks, check them before the first commit. [Refresh intent hooks](#refresh-intent-hooks) explains how to inspect and correct an old hook call. Commit the project state you intend to keep before applying an upgrade.
+### 2. Preview the changes
 
-```
-python install/scaffold.py upgrade --target <repo> --plan     # 1. inspect
-python install/scaffold.py upgrade --target <repo> --stage    # 2. stage
-#    ... review dev/.cairn-upgrade/, resolve any conflict markers ...
-python install/scaffold.py upgrade --target <repo> --apply    # 3. apply
-python install/verify_integrity.py --target <repo>            # 4. verify
+```text
+python install/scaffold.py upgrade --target <repo> --plan
 ```
 
-If `--stage` prints `Apply to the same project with --apply --migration-receipt`, review the listed layout moves. Run the apply command above with `--migration-receipt <digest>`, using the exact digest it printed and the same source and target. When the tool says `Layout migration complete`, run `--stage` again. Review the ordinary upgrade, then apply and verify it.
+The preview writes nothing. Read the file classifications, flags, module changes and [project-owned incident records guidance](#project-owned-incident-records). A matching revision compares commit identifiers only. The distance counts commits in the selected source absent from the recorded revision. Zero can also mean the recorded revision is ahead.
 
-If `--stage` reports unproved ancestry and prints `--stage --reconcile-layout`, run the stage command above with the printed `--reconcile-layout <commit>`. Reconciliation keeps each old copy as it is. It records the named revision as the ancestor for each copy whose ancestry Cairn could not prove. Apply the reconciliation with the receipt it prints, commit `dev/.cairn/cairn-lock.yml`, then run `--stage` again to stage the moves.
+- If the report names an [old architecture review](#moving-the-architecture-review-into-measurements) or [pre-v0.8 settings](#refresh-intent-hooks), resolve those first.
+- If security duties disagree, have the Maintainer reconcile `dev/.cairn/profile.yml` with the previous installation record. [Check what carries forward](#moving-to-the-security-toolset).
+- For `verbatim-locally-modified` tools, compare each project file with its counterpart in the selected release, including individual package files. For example, compare `dev/tools/_test_graph/core/store.py` with `templates/modules/default-on/_test_graph/core/store.py`. Identify local fixes already included upstream and changes the project still needs. Cairn leaves the local copy in place. Keep it until you review the differences.
 
-If your project already has the portable sweep policy at `portable_security_policy.json` in `dev/tools/` or `scripts/`, the upgrade moves it, and the four other settings files the content-security and sweeps modules keep (`content_scan_allowlist.txt`, `content_scan_residuals.txt`, `content_scan_roots.txt`, `prose_roots.txt`), to `dev/.cairn/`. Ordinary stage and apply keep your edits to each, and keep the policy's bytes. New installations start with an empty exception list. Review the entries in an older policy and remove any your project does not need.
+### 3. Stage the upgrade
 
-* If `--plan` or `--stage` reports a folder where a tracked file belongs, move the folder aside, restore the regular file and stage again.
-* If `--stage` stops on an occupied new destination, follow [the new-file collision instructions](#new-core-like-files-and-skills-added-upstream).
-* If `--plan` lists review-only files, merge each by hand from `dev/.cairn-upgrade/review-only/`, then run `--apply --ack-review-only`.
-* If the project still has `docs/DOCUMENTATION_PLAN.md`, the report says so. This release no longer makes that move: move the file first under [the v0.10.1 guide](https://github.com/MSUHydrogeology/cairn/blob/v0.10.1/install/UPGRADE.md#moving-the-documentation-plan-into-dev). This can apply after an earlier v0.9 upgrade too.
-* When upgrading to v0.9 or later, [update your development board](#updating-your-development-board) as part of reviewing the upgrade.
-* If you edited a tracked file in place, record it with `upgrade --finalize <path>`; see "Recording an edit you made".
+```text
+python install/scaffold.py upgrade --target <repo> --stage
+```
 
-After integrity verification succeeds, record the selected release in the message of the same target Git commit that contains the applied changes and lockfile update. Use the exact one-line format and pre-commit comparison, post-commit `git show` read-back, lockfile version and short-commit-prefix checks in [`PROVENANCE.md`](PROVENANCE.md#record-the-selection-in-the-target-repository). Do not hand-edit the lockfile. Missing target Git history or a missing lockfile change leaves this release-record criterion incomplete; existing archive and prerelease upgrade support remains available without this route's assurance.
+Handle each layout receipt separately before the ordinary upgrade. Use the same source and project throughout.
 
-For the full report, [staging directory and recovery commands](#what-each-command-does), see the reference below. If verification fails, resolve the named problem before committing the upgrade.
+1. If Cairn cannot prove ancestry, review the proposed ancestor. Repeat the stage command with the printed `--reconcile-layout <commit>`. This records the ancestor for the affected copies without replacing them when you apply the receipt.
+2. For each receipt, review the proposed changes and run `python install/scaffold.py upgrade --target <repo> --apply --migration-receipt <digest>` with the exact digest and any `--to` argument printed.
+3. After reconciliation, commit `dev/.cairn/cairn-lock.yml` and stage again for the moves. After `Layout migration complete`, review and commit the moves and updated records before staging again. These intermediate commits keep the next [edit check](#what-each-command-does) from stopping on the previous step's changes.
 
-Present each new Onboarding item `--apply` names to the Maintainer. When an item lists optional modules, present them using the [optional module guidance below](#what-each-command-does). Then show the Maintainer the files `--apply` listed as still naming a moved or retired Cairn path, and fix the ones they choose. Use the new path or the replacement shown, or remove the reference.
+If the preview or stage reports a folder at a tracked file path, move it aside safely, restore the regular file and stage again. For an occupied new destination, follow the [collision instructions](#new-core-like-files-and-skills-added-upstream).
+
+### 4. Review the staged files
+
+Open `dev/.cairn-upgrade/` in the project. Edit only `files/` inside it. Leave the caches and metadata alone.
+
+- In `files/`, compare each merge with the upstream change and local policy. Resolve conflict markers and disagreements in meaning, even in clean merges. Check the [board](#updating-your-development-board), filled slots and model assignments. To keep a customized board or model mapping byte for byte, copy the original into the corresponding staged path. The upgraded guides carry the new rules and tier descriptions. Add frontier only if your team uses it.
+- If `dev/modules/security.md` requests reconciliation, read the reported old guides. Carry local instructions and independent review triggers into the staged guide and review the entire result.
+- For each review-only file, compare `review-only/<path>.theirs` with `<path>.ours` (absent if the original is missing). Merge by hand into the **project original**. Cairn never installs these pairs. See [ancestor recovery](#what-each-command-does) if the saved copy is invalid.
+
+### 5. Apply and verify before editing installed files
+
+Stop other writers. For a reconciled security guide, compute the SHA-256 of `dev/.cairn-upgrade/files/dev/modules/security.md` with `shasum -a 256` or PowerShell's `Get-FileHash -Algorithm SHA256`. Add `--security-guide-sha256 SHA256` with those 64 hexadecimal digits to the apply command. If an input changes, stage and review again. Add `--ack-review-only` only after completing every manual merge.
+
+```text
+python install/scaffold.py upgrade --target <repo> --apply
+```
+
+If apply stops, [inspect the stage and project](#back-out-of-an-upgrade) before retrying. After successful apply, run this check immediately from the same Cairn checkout.
+
+```text
+python install/verify_integrity.py --target <repo>
+```
+
+Stop on failure or a mismatch. Resolve it before committing. A pass shows the files match their recorded hashes. A retained tool can match its hash and still fail to start.
+
+Review the project diff and [check the hooks again](#refresh-intent-hooks). Commit the applied changes and lockfile together. For a release, follow [the release record procedure](PROVENANCE.md#record-the-selection-in-the-target-repository) for the exact message line, pre-commit comparison, `git show` read-back, lockfile version and commit-prefix checks. Missing project Git history or a missing lockfile change leaves that record incomplete. Never hand-edit the lockfile.
+
+### 6. Check the project before retiring files
+
+1. Carry the local changes you identified into the new tools. Take the release copy where it already includes your fix. [Record only reviewed paths](#recording-an-edit-you-made). Check the [shared source readers](#moving-code-map-to-architecture) if installed.
+2. From each worktree root, run `python dev/tools/session.py environment init` with the intended Python. Review the path and use the printed confirmation command for a missing record.
+3. Review [Onboarding and the board](#updating-your-development-board) with the Maintainer. Update [security calls and settings](#moving-to-the-security-toolset) and [the test graph](#updating-the-test-graph) as applicable.
+4. Follow the [full preview and caller checks](#files-cairn-stopped-shipping) before removing anything.
 
 ## Updating your development board
 
@@ -61,30 +94,22 @@ If the current-release table has three columns, rename `Work` to `Item` and `Nex
 
 Update the board's completion guidance to say that the archive commit also marks the row `done` and points to the archived record. Keep the completed row visible until the next release cut, then use the existing removal checks. See the [board template](../templates/core/dev/PLANNING.md#current-release) for the new layout.
 
-## Upgrade reference
+Present the new Onboarding items from `--apply` to the Maintainer. Compare earlier offers with the installed module inventory. Flag obsolete offers for security modules now combined in `security`. Keep the project's decisions and ask the Maintainer which board entries to update.
 
-Use the workflow above when the upgrade table directs you to it. The sections below apply when a report or your existing installation calls for them.
+For optional modules, use the preview's complete unselected list, the installed inventory and descriptions from the exact Cairn source used (`install/BOOTSTRAP.md` and `templates/modules/`). Explain each purpose and known costs. Mark unknown costs as unknown. Ask which modules, if any, to adopt. Record the answer on the board. Only a yes for a named module permits `upgrade --adopt-module <name>`. All safety, collision and provenance checks still apply. Approval grants no credential access. Explain separately that apply adds unconditional core and skills files and new files of already selected modules.
+
+## Upgrade reference
 
 ### What each command does
 
-* **`--plan`** is **strictly read-only**: it classifies every tracked file (clean / conflict / slot-removed / review-only / verbatim-* / up-to-date), lists available unselected modules (opt-in only) and modules removed upstream, and prints any flags. It writes **nothing**. When a file's new template adds a slot that neither your file nor the saved old template has, `--plan` and `--stage` (not `--apply`) print a `[new slot] <file>: <names>` line for it: fill the slot or write `N/A: <reason>`. They print none for a file that is new in the upgrade, for a tree with no saved old template (`review-only`), for a file that needs a token value, or for a slot you renamed after filling it (that file is flagged `slot-removed` instead). Every note the report prints shows non-ASCII and control characters as escapes, and a `[new slot]` line names at most ten slots, then counts the rest. Before adopting optional modules, use the plan's complete unselected list, the installed module inventory and descriptions in the exact Cairn source supplied for this upgrade (start with `install/BOOTSTRAP.md` and the relevant `templates/modules/` guidance). Explain each module's purpose and concrete known costs, marking unknown costs unknown, and ask the Maintainer which, if any, to adopt. On a yes for a named module use `upgrade --adopt-module <name>`; a no leaves it unselected. Existing safety, collision and provenance checks still apply. The plan writes nothing, activates no functionality and grants no credential access. Applying an upgrade separately adds new unconditional core and skills files; additions to selected modules follow their existing selection.
-* **`--stage`** writes the merged/updated results into the **ephemeral** `dev/.cairn-upgrade/` staging directory (auto-seeded into your `.gitignore`) along with stage metadata. Originals are untouched. Open the staged files, resolve any `<<<<<<< ours … >>>>>>> theirs` conflict markers by hand.
+* **New slots.** Preview and stage show `[new slot] <file>: <names>` when a template adds a slot (a section for your project) absent from both your file and its saved template. Fill it or write `N/A: <reason>`. The report names up to ten slots per file and counts the rest. It escapes control and non-ASCII characters. Check new files, review-only files and files needing token values separately. A renamed filled slot appears as `slot-removed`. Apply omits slot notices.
+* **Staging.** `--stage` leaves the originals in place and adds the temporary `dev/.cairn-upgrade/` directory to `.gitignore`. Alongside the review files, `new-base/` holds the next upstream templates, `recovery-base/` holds replacements for invalid ancestors and `stage-metadata.json` records what apply must check.
+* **Apply.** `--apply` checks the lockfile, tokens, module list and originals it will replace. It refuses remaining conflict markers and unacknowledged review-only files. `--ack-review-only` confirms your manual work. Cairn cannot check that you did it. A successful apply installs the resolved files and removes the stage.
+* **Blocked directories.** A folder at a tracked file path blocks the whole apply, even with `--force` or `--ack-review-only`. Cairn checks links and containment first and preserves the folder and its contents. It catches folders present at stage or apply. A blocked stage remains blocked even after repair. Always stage again.
 
-  **Keep your board and model assignments.** If the upgrade stages your customized `dev/PLANNING.md` or filled model-selection mapping, you can copy the corresponding original into the staged `files/` tree to keep it byte for byte. The upgraded collaboration and model-selection guides carry the new rules and tier descriptions. Add frontier to your mapping only if your team uses it.
+* **The edit check.** Before replacing files, `--apply` stops with exit 1 and names any with uncommitted changes, staged or unstaged. Commit or set those edits aside. `--stage` gives only an `[advisory]`. Bare `--finalize` checks the lockfile and the files it hashes, excluding living state such as `dev/NEXT_SESSION.md`. Scoped finalize skips the check. `--force` bypasses the edit check and can overwrite local work.
 
-  A merge without conflict markers only means the text was placed cleanly; it does not show that the local and upstream rules agree. Compare each staged result with its upstream change and the relevant local policy. Resolve any disagreement before `--apply`. This is a manual review: upgrade does not detect or enforce agreement in meaning.
-
-  **What's in the staging directory** — review and edit only the first:
-  * `files/` — **the merged result** (your customizations + the upstream changes). This is what you review, resolve conflicts in, and apply.
-  * `review-only/` — for each **review-only** file (a customized file with no recoverable base — e.g. an `--init-lock` migrated tree — or a tracked file missing on disk), the upstream version (`<dst>.theirs`) alongside your current copy (`<dst>.ours`, omitted when the file is missing) so you can merge the change **by hand** into the original. These never merge automatically and `--apply` never swaps them; they record the work you still owe.
-  * `new-base/` — the upstream templates that will become the **next base-cache** after `--apply`. Reference only; do **not** edit these.
-  * `recovery-base/` — raw upstream templates for review-only files whose saved ancestor is missing or invalid. These are installed at a separate cache path only after manual reconciliation and `--apply --ack-review-only`; the original cache stays in place as evidence.
-  * `stage-metadata.json` — the stage record `--apply` checks against the safety contract. Machine-owned; do not edit.
-* **`--apply`** swaps the resolved staged files into place and cleans the staging directory — but only under a **safety contract**: the stage must have been produced from the current lockfile (same tokens + roster), the originals must be unchanged since `--stage`, **no conflict markers may remain**, and **no review-only file may be left unreconciled**. A tree with markers, or with outstanding review-only files, is never applied — only a resolved tree advances the lockfile.
-
-  **A folder where a tracked file belongs.** If `--plan` or `--stage` reports a directory at a tracked file path, Cairn preserves it and blocks the whole apply. This includes folders with nested adopter files; the folder is not a missing file, an addition to adopt, or a review-only file. Move the directory to a safe location, restore the tracked regular file, then run `--stage` again. Permanently leaving a mergeable tracked file absent is not a recovery choice. Apply also checks for a folder that appeared after staging; `--force` and `--ack-review-only` do not bypass either block. A stage that recorded a directory stays blocked even if the live path is later repaired: resolve it and make a fresh stage. Symlink and containment refusals remain in force before directory handling. These checks cover changes observed at each command boundary, not arbitrary concurrent filesystem changes after a check.
-
-  **The edit check.** Before it swaps anything, `--apply` asks whether any file it would overwrite has changes you have not committed, staged or not, and if one does it stops and names the files (exit 1). Commit or set those edits aside, or pass `--force` to overwrite them; `--force` skips the check and runs no git. `--stage` runs the same check and only prints an `[advisory]` line. A bare `--finalize` runs it over the files it is about to hash plus the lockfile it rewrites, so an edit to a file finalize does not hash (a living-state note such as `dev/NEXT_SESSION.md`) does not stop it, and the scoped form (`--finalize <path>`) skips it. The check asks git for the index and the last commit and reads each file itself, so it runs no program your repository's git settings name (a file-system monitor, a clean filter, a text converter, a hook). With no `.git` folder at or above the project, or no git that can be started before the worktree is confirmed, there is no edit guard and the command goes on. A failed or unreadable check after worktree confirmation is different: apply and bare finalize stop before writing when configuration, HEAD, or any later index/comparison group cannot be checked. Use `--stage` to produce the review surface while resolving the problem; it prints an advisory and does not apply files. The existing explicit `--force` option still bypasses the edit check.
+  Cairn reads the index and last commit and compares file bytes itself. It runs no project-configured monitor, filter, text converter or hook. With no `.git` above or in the project, or no Git that can start before the worktree is confirmed, there is no edit check. After worktree confirmation, failure to check configuration, HEAD, the index or a comparison group stops apply and bare finalize before writing.
 
   Git reads use Cairn's fixed helper, not a helper or command supplied by the project. The helper uses an explicit child environment, closed standard input, a neutral working directory, bounded output and time, and revalidates the selected Git executable before launch. Object-reading commands require Git 2.45.0 or later, where lazy fetching can be disabled reliably. Older Git may answer the fixed version, metadata, configuration and index-discovery forms; Cairn does not ask it to read an object or fetch a missing one. If the check needs object data below that floor, it cannot establish its answer.
 
@@ -92,16 +117,12 @@ Use the workflow above when the upgrade table directs you to it. The sections be
 
   *When it cannot tell.* If git is a partial clone and older than 2.45.0, a treeless clone, a repository git refuses (another owner, a bare repository), a damaged or empty `.git` folder with no valid repository above it, or slower than 10 seconds, the check says it could not tell. `--apply` and a bare `--finalize` then stop, print the reason and name `--force`; `--stage` completes and prints the advisory.
 
-  **The review-only gate.** `--apply` **fail-closes** (mirroring the conflict-marker gate) when review-only files remain, so a `--stage` → `--apply` cannot silently advance the lockfile while those files still owe manual reconciliation. Clean customized merges can apply automatically. After you have reconciled each `review-only/` pair into its original by hand, re-run `--apply --ack-review-only` to acknowledge the work and apply. That flag also lets you proceed while review-only work remains; those files are not merged or applied by Cairn, so reconcile them by hand before treating the upgrade as complete.
+* **Ancestor recovery.** Cairn checks the saved template against the lockfile's `base_hash` and merges those same bytes. A missing, malformed, changed, unreadable or invalid UTF-8 ancestor makes the file review-only. Leave the original cache untouched. After a manual merge and acknowledgement, Cairn records the current file and installs the next ancestor from `recovery-base/` at a separate path. A matching digest shows consistency only. Someone who can change both records can change them together.
 
-  Before a three-way merge, Cairn hashes the raw saved ancestor and checks it against the lockfile's `base_hash`; it then decodes and merges those same bytes. Missing, malformed, changed, unreadable or invalid-UTF-8 ancestors become review-only. Stage records the ancestor identity, expected digest and digest of the exact checked bytes. Apply checks them before writing and again immediately before each automatic destination write. If evidence changes during apply, that write and lockfile advancement stop; earlier unaffected writes may already have landed, and the stage plus original cache remain for inspection and a safe restage. Stop other writers to the project while applying; arbitrary concurrent writes between a check and a write are outside this boundary.
+  Stage records the ancestor identity, expected digest and digest of the bytes checked. Apply rechecks them before writing and before each automatic replacement. If they change, that write and the lockfile update stop. Earlier writes may have landed. The stage and original cache remain for inspection. Concurrent writes between checks and writes remain outside this protection.
 
-  If `--plan` lists files that differ only in line endings, Git converted saved ancestors or scripts when it checked your project out (`core.autocrlf`). Re-clone with `git clone -c core.autocrlf=false` and run `--plan` again; do not edit `dev/.cairn/base/`.
-
-  The same applies to the Cairn checkout you run the upgrade from. On Windows, Git for Windows may set `core.autocrlf=true`, which gives Cairn's own helper folder `templates/skills/_lib/_git_read/` CRLF line endings. The upgrade then stops and prints: "Cairn's copy of templates/skills/_lib/_git_read/ has Windows line endings, so the installer cannot trust it. Git did this when it cloned Cairn with core.autocrlf=true. In the Cairn checkout run `git config core.autocrlf false`, delete that folder, and run `git checkout -- templates/skills/_lib/_git_read`. Then run this command again. A new clone made with `git clone -c core.autocrlf=false` also works." The cure is the one that message gives: change the setting, delete the folder, restore it from Git, and run the command again. Cairn's own repository now carries a `.gitattributes` file that keeps these files LF when you clone it fresh, so a new clone does not need the cure.
-
-  For an invalid ancestor, keep the original cache untouched. Compare the `.ours` and `.theirs` pair, reconcile the original file by hand, then use `--apply --ack-review-only`. Cairn records the current file and sets the next ancestor to the upstream template in `recovery-base/`, at a distinct cache path. The bad cache remains at its old path as evidence. A matching digest is consistency evidence only: someone who can change both the lockfile and cache can change them together.
-* **`verify_integrity` (step 4)** checks the tree you now have against the lockfile: it recomputes each recorded file's SHA-256 and exits non-zero on a mismatch. **Only a person following these steps runs it.** `--apply` does not call it and Cairn has no CI that does, so if you skip the step nothing notices. Run it from the Cairn folder you upgraded with, and point `--target` at your project.
+* **Line endings.** If the preview reports only line-ending changes, clone the project with `git clone -c core.autocrlf=false` and repeat the preview. Never edit `dev/.cairn/base/`. If Git for Windows converted Cairn's `templates/skills/_lib/_git_read/` to CRLF, follow the refusal message in the Cairn checkout. Run `git config core.autocrlf false`, remove that helper folder and restore it with `git checkout -- templates/skills/_lib/_git_read`, or clone the source again with `-c core.autocrlf=false`. Then retry. Current Cairn checkouts use `.gitattributes` to keep these files LF.
+* **Integrity.** `verify_integrity` recomputes SHA-256 for each hash-checked file and exits nonzero on a mismatch. Run it yourself. Neither apply nor Cairn's continuous integration runs it.
 * **The slot note.** After it has fixed its result and printed its report, `verify_integrity` prints a short advisory to stderr, every line starting `slot note:` (it does not run when the lockfile is missing, unparseable or records no files). It lists the slots in your project that still hold the placeholder text Cairn shipped (a *slot* is a section of a file that your project fills in), and it always includes a coverage line saying how many files it could check and why it could not check the rest. A note with no slots listed, plus its coverage line, means *none found among what it could check*, never *none exist*. The note never changes the result `verify_integrity` returns, and it reports state, not obligation: it does not say a slot is required. The note always writes to stderr. If whatever reads stderr has already gone away (`grep -q` and `head` do this), the note stops writing and the exit code is unchanged.
 * **Known gap.** A placeholder that an upgrade rewords reads as filled: the note compares your slot with the base copy recorded for it, and after an upgrade the base copy holds the new wording while your slot still holds the old.
 
@@ -111,19 +132,15 @@ The requested ref is resolved locally as a commit with Git's option terminator; 
 
 An explicit `--to <ref>` upgrade also blocks pending module-file additions; it will not add them to the target. To install a newly mapped file for a module you already selected, run the upgrade from the current target Cairn tree without `--to`, then review and apply the staged result there.
 
-After upgrading, run `python dev/tools/session.py environment init` from each worktree root with the Python you want Cairn to use. Review the path it shows. To create a missing environment record, run the confirmation command it prints.
-
 ### Back out of an upgrade
 
-Before apply, the original project files and lockfile are still in place. Keep the stage if you need to inspect or recover work you did there. Run `--stage` again after correcting the cause of a refusal.
+Before applying, save any work in the stage that you need to keep. Correct the refusal before staging again.
 
-Before starting the upgrade, commit the project state you intend to preserve. After apply, inspect the resulting Git changes before committing. To undo an already committed upgrade, revert that upgrade commit in your project and verify the restored tree with the Cairn release it was using. If apply stopped partway through, keep the stage and inspect the changed paths against that pre-upgrade commit before restoring anything. Preserve work created after the upgrade began.
+If apply stopped partway through, keep the stage and compare changed paths with the pre-upgrade commit before restoring anything. Preserve later work. To undo a committed upgrade, revert its commits in reverse order and verify the restored project with its previous Cairn release.
 
 ## Checks for projects installed with v0.8
 
 - If `.claude/skills` is a link to `.agents/skills`, remove the link, then run `python dev/tools/session.py session-start`. Leave a folder at `.claude/skills` in place.
-- Before the first upgrade step that needs a commit, run `python dev/tools/intent.py hooks-status` in the project if you use Cairn's hooks. If an existing hook calls an old tool path, see the [hook recovery below](#refresh-intent-hooks). Do not leave a broken hook in place for the upgrade commit.
-- If the documentation plan is still at `docs/DOCUMENTATION_PLAN.md`, move it first under [the v0.10.1 guide](https://github.com/MSUHydrogeology/cairn/blob/v0.10.1/install/UPGRADE.md#moving-the-documentation-plan-into-dev), where the move still exists. This release does not make it.
 - Check the [moved rules table](#rules-that-moved-out-of-agentsmd-in-090) when reviewing local references to `AGENTS.md`. The installed `dev/agent_collaboration.md` owns review roles and the optional Maintainer-called External read. Keep your project-specific additions.
 
 ### Refresh intent hooks
@@ -148,41 +165,47 @@ Each section below kept its heading in `AGENTS.md`; its rules now live in the ho
 
 If you selected `architecture-review`, change calls to `code_map.py` to `python -I dev/tools/architecture.py map` and keep the same options. The module now includes the Consumer guide and its commands. Your assessment and pass records stay in your project. Installing the module starts no pass.
 
-Preview the upgrade. Review local edits to the previous launcher before retiring it. The normal `--remove-retired` step removes recognized unedited releases and reports edited copies for you to reconcile. Check scripts and automation for old command names before removing a copy.
-
-Architecture and the test graph use the same source readers. If you already use `architecture-review` or `test-graph`, stage and apply the upgrade to add `dev/tools/_source_analysis/` and its lockfile records. If you adopt the second module later, it reuses those records. Review any locally modified tool files named by the preview. Carry forward needed parser changes to the shared readers before relying on them, then record your edits with `upgrade --finalize <path>`.
+Architecture and the test graph now share `dev/tools/_source_analysis/`. Upgrading either module installs the readers and records them in the lockfile. Adding the second reuses them. Carry needed local parser changes into the shared readers before relying on them.
 
 ## Moving to the security toolset
 
-Basic content scanning comes with every upgrade. The preview shows when it adds the scanner or supersedes an earlier removal request. Other duties come from the previous installation record. Projects with an additional security capability receive the bundle. The verification command still runs only selected checks with an admitted local check. A verifier-only project with none still reports `NOT_APPLICABLE`. The upgrade retains your settings and carries forward existing permissions and independent Security Review duties.
+Every upgrade includes basic content scanning, even after a previous removal request. Projects with additional security capabilities receive the `security` bundle. Existing permissions and independent Security Review duties carry forward. Verification runs only selected checks with an admitted local check. A verifier-only project with none still reports `NOT_APPLICABLE`. A content-only project can opt into the bundle separately after the baseline upgrade.
 
-1. Run `upgrade --plan`. If it reports a disagreement about security duties, have the project's Maintainer reconcile the choices in `dev/.cairn/profile.yml`. The record supplies the previous duties. A content-only project can choose the bundle separately with `upgrade --adopt-module security` after the baseline upgrade.
-2. Run `upgrade --stage`. Open the reported old guides if the staged `dev/modules/security.md` asks for reconciliation. Carry local instructions and independent review triggers into the appropriate sections of the staged guide. Resolve the conflict markers and review the entire result. Check local scripts, automation and governing instructions for old command names before retiring the files. In particular, the upgrade preserves your `security-verification` section in `AGENTS.md`. If it still calls `security_verification.py local`, update the command to `python -I dev/tools/security.py verify local` before removing the old tool. Keep the same checks and triggers.
-3. Run `upgrade --apply`. When local instructions needed reconciliation, compute the SHA-256 of `dev/.cairn-upgrade/files/dev/modules/security.md` after reviewing it. Pass the 64 hexadecimal digits as `--security-guide-sha256 SHA256` with `--apply`. On macOS or Linux, `shasum -a 256` prints the digest. In PowerShell, use `Get-FileHash -Algorithm SHA256`. If a reviewed input changes, stage again and review the new copy.
-4. Inspect and commit the successful upgrade. Run `upgrade --remove-retired` for untouched superseded files. Review any edited old tools and keep them until their callers and local instructions have moved. Verify the install and commit the retirement. If apply stopped before the replacement lock was written, follow the recovery under [Back out of an upgrade](#back-out-of-an-upgrade) before removing any old security files.
+Check callers under both `scripts/` and `dev/tools/`. In particular, update the preserved `security-verification` slot in `AGENTS.md`. Keep each check and its trigger. Choose the replacement by what the old call does. Use `python -I dev/tools/security.py` followed by the arguments in the right column.
 
-The calls now go through `python -I dev/tools/security.py`.
-
-| Former entry | Subcommand |
+| Former call | New arguments |
 | --- | --- |
-| `content_scan.py` | `content` |
+| `content_scan_runner.py` with no arguments or `content_scan.py --audit` | `content --audit` (self-audit) |
+| `content_scan_runner.py --dispatcher` or `content_scan.py --dispatcher` | `content --dispatcher` (machine-readable audit) |
+| `content_scan.py <files>` (scan named files) | `content <files>` |
+| `security_verification.py local` or `run_security_verification.py local` | `verify local` |
 | `portable_security_sweeps.py` | `sweep` |
 | `security_audit.py` | `audit` |
 | `api_access_security.py` | `api` |
 | `web_hosting_security.py` | `web` |
-| `security_verification.py local` | `verify local` |
+
+Use `--audit` or `--dispatcher` alone after `content`. Never attach a file list to either mode.
+
+Update code and tests that read or copy settings from `dev/tools/` or `scripts/`. The files now live in `dev/.cairn/`. Check `content_scan_allowlist.txt`, `content_scan_residuals.txt`, `content_scan_roots.txt`, `prose_roots.txt` and `portable_security_policy.json` where installed. The upgrade preserves local edits and the policy's bytes. New policies start with no exceptions. Review older exceptions and remove any the project no longer needs under its policy rules.
 
 ## Updating the test graph
 
-If your project uses the test graph, check these after applying the upgrade.
+If you use the graph, work from the upgraded project root.
 
-- **Folder guards.** Upgrade leaves your tests alone. Replace every trailing-slash guard and its reason in the named test. For example, Cairn's `tests/contract/test_cairn_prefix_links.py` reads every Markdown template. Its `templates/` guard becomes `templates/**/*.md` and `templates/ — folder` becomes `templates/**/*.md — document`. Use `templates/**` for the entire collection. Use `inventory` when checking only which paths exist. Check the matches with `python dev/tools/test_graph.py coverage --current`. Fix old or malformed declarations before the graph can reuse or save a pass for that test.
+1. **Check startup.** Run `python dev/tools/test_graph.py --help`. Help alone cannot confirm compatibility. If startup, conversion or coverage fails to import a name, compare the retained package files with the selected release again. Reconcile them and inspect any changes already made before retrying.
+2. **Locate saved results.** Run `git rev-parse --git-common-dir`. Linked worktrees share `test-graph/graph-<platform>.json` under that directory. Coordinate conversion with other users. For a trial, use an independent repository and a copy of the graph.
+3. **Move old settings.** If `[tool.test_graph]` still contains keys such as `pytest_config`, `python_interpreter` or `canary`, run `python dev/tools/test_graph.py init --convert` once. Review `[tool.test_graph.plugins.<name>]` for each language. If automatic editing fails, follow the printed instructions for moving the keys by hand. Commit `pyproject.toml`.
+4. **Check the backup.** After moving the table, conversion also updates saved graphs in formats 11–13 to format 14. With a current table the next `run` handles the graph. Confirm the reported `graph-<platform>.format-<N>.json` backup beside it. Conversion drops results with unnamed skips and format-12 release receipts. Inspect `status` for stale results. Refresh the tests you need under project rules after checking guards. The first run may request `--new-environment`.
+5. **Check the roots.** Before replacing folder guards in tests, check that the intended tracked files are in scope under `[tool.test_graph]`. Inspect `roots`, `unread_folders` and `unread_files`. A pattern cannot add a missing root or override an exclusion.
+6. **Replace each trailing slash** in `Guards:` and its matching `Whole-file guard reasons:` line. For all Markdown under `templates/`, use `templates/**/*.md` and `templates/**/*.md — document`. For direct children only, use `templates/*.md`. Reserve `templates/**` for the entire collection and `inventory` for checks of which paths exist.
+7. **Count matches.** Run `python dev/tools/test_graph.py coverage --current`. Check each `glob-guard` count against the files the test should cover. A successful command can report zero. Check the root, exclusions and pattern for unexpected counts. Fix invalid declarations before relying on saved passes.
 
-- **Settings table.** The graph refuses a `[tool.test_graph]` table that still has Python's keys, such as `pytest_config`, `python_interpreter` or `canary`, at its top level. Run `python dev/tools/test_graph.py init --convert` once and commit `pyproject.toml`. It moves each key into its language's `[tool.test_graph.plugins.<name>]` entry, then converts the saved graph and keeps the original beside it. If it cannot move the keys itself, it writes nothing and prints the section to add.
-- **First run.** The first run after the upgrade may report a changed environment and ask for `--new-environment`, and saved results go stale once.
-- **Renamed commands.** `certify --release` is now `run --release`, `roster cert-files` is `roster release-files`, and pytest's `--graph-certification` is `--graph-release-launch`. `status` now exits 1 when a file is not green or accepted. `replay` no longer takes `--junit`. Change scripts that use the old forms.
-- **Java and C.** Gson has no default jar any more: if your Java tests use it, set `CAIRN_GSON` or `gson` in the plugin table. C or C++ test code that calls `cairn_skip(why)` directly must pass the line as a second argument, or use `CAIRN_SKIP(why)`.
-- **Moved code.** A script that imported from the graph's `languages/native.py` imports from `core/process.py` or `languages/launch.py`. A script that loaded `git_read.py` by path uses `tool_startup.load_git_reader`. `upgrade --remove-retired` removes unchanged old copies.
+Update scripts and test helpers too.
+
+- Replace older launchers such as `test_graph_run.py`, `test_graph_coverage.py`, `test_graph_roster.py` and `test_coupling.py` with the `run`, `coverage`, `roster` and `coupling` subcommands of `dev/tools/test_graph.py`.
+- Replace `certify --release` with `run --release`, `roster cert-files` with `roster release-files` and pytest's `--graph-certification` with `--graph-release-launch`. Remove `--junit` from `replay`. Expect `status` to exit 1 for a file that is neither green nor accepted.
+- Move imports from `languages/native.py` to `core/process.py` or `languages/launch.py`. Load `git_read.py` through `tool_startup.load_git_reader` instead of by path.
+- If you use Gson, set the `CAIRN_GSON` environment variable or `gson` in the Java plugin table. There is no default jar. In C or C++, pass the line as a second argument to `cairn_skip(why)` or use `CAIRN_SKIP(why)`.
 
 ## Moving the architecture review into measurements
 
@@ -200,7 +223,30 @@ If you wrote an unregistered review at the old path, move your own file first an
 
 ## Files Cairn stopped shipping
 
-`--plan` lists retired files such as the old collaboration agreement, onboarding helper and next-session handoff. It reports three states:
+After applying the upgrade and merging local changes, run the full preview again. The short report can hide active callers after the first 20 matches in a section.
+
+```text
+python install/scaffold.py upgrade --target <repo> --plan --full-list
+```
+
+### Find callers before removal
+
+1. Read all matches and skipped paths. Check tests, helper imports, scripts, hooks, automation and custom instructions, including filled slots. Look for tests that silently skip checks when an old helper disappears and fixtures that copy settings from the old location.
+2. Search separately for old paths, filenames and imports throughout preserved code **outside** filled slots. The report usually reads only slots in files recorded by Cairn. Check untracked automation and local hooks separately too. The full list still has scan limits. Investigate skipped files and unscanned paths safely. Leave old tools in place if you cannot rule out active callers.
+3. Show the Maintainer the paths reported by apply and the preview, plus your own findings. Distinguish active calls from historical references. Fix the references they choose, keeping each check and trigger. Treat command suggestions as hints. Check the actual call and the installed replacement before changing it.
+
+### Other commands and records to migrate
+
+- For prose automation use `python dev/tools/prose.py` with `claims`, `links`, `snippets`, `diff` or `replace`. Run preserved custom claim checks separately when the combined check reports them. Use `python dev/tools/session.py check-models` for model choices.
+- For `issue-capture`, keep project forms and the label manifest. Copy missing starters from the release as the module guide describes. Follow that guide to manage labels with `install/labels.py` from the release, targeting the project. Its preview reads remote labels without changing them.
+- For an old collaboration agreement, find its references and carry local rules and the roster into `dev/agent_collaboration.md`. Delete any obsolete local next-session note under `dev/reflections/`. Identify loose files from the original onboarding helper with the [v0.9.1 guide](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/install/UPGRADE.md#files-cairn-stopped-shipping) before removing anything.
+- Replace `prune_intents.py` with `python dev/tools/intent.py prune --dry-run`, then omit `--dry-run`. Released pairs now stay 30 days instead of 24 hours. Unreleased claims stay. Read the output because refusal for a recent unreleased claim exits 0. Replace `prune_reflections.py` with `session-end --handoff` (14 days, no minimum kept, `--dry-run` to preview). An edited copy retains its old rule.
+
+### Retire unchanged copies
+
+[Record edits to installed files](#recording-an-edit-you-made). Run the affected commands under project rules from the trusted project checkout. Confirm the expected checks actually run. Verify integrity and commit the changes before removing old copies.
+
+The preview groups retired files by what Cairn can remove.
 
 ```
 retired, untouched        2: scripts/onboarding_activate.py, scripts/_onboarding/cli.py
@@ -210,17 +256,15 @@ retired, kept             1: dev/collaboration_agreement.md
 
 Read the reason on each kept file. Cairn keeps files it cannot prove to be unchanged, including local edits, links, folders and files whose original or cached template is missing or differs from your last commit.
 
-When the report offers removal, run:
+Only after checking the full list and the callers outside it, use the removal command the report offers. Wait if any replacement is missing, an active caller still needs an old file or apply stopped before writing the new lockfile.
 
-```
+```text
 python install/scaffold.py upgrade --target <repo> --remove-retired
 ```
 
-This removes only known, unchanged shipped copies that your last commit can restore with `git restore <path>`. It clears their lockfile records and Markdown caches, and clears records for files you already deleted. Commit the change and run `python install/verify_integrity.py --target <repo>`. If a retired record remains after an interrupted removal, run the removal again.
+Cairn removes known unchanged copies recoverable with `git restore <path>`, clears their lockfile records and Markdown caches, and clears records for files you already deleted. Repeat an interrupted removal if retired records remain. Run `python install/verify_integrity.py --target <repo>` and commit the verified retirement separately.
 
-If you choose to remove a kept file, delete that file yourself and run `--remove-retired` or `--finalize <path>` to clear its record. If you keep your edit, record it with `--finalize <path>`. A bare finalize skips modified retired files even with `--force`. If the old fold-back record triggers `illegal living_state opt-out`, run `--remove-retired` or pass the fold-back file's path to `--finalize` explicitly.
-
-Before removing an old collaboration agreement, find references to it. Carry your local rules and roster into `dev/agent_collaboration.md`, then [record the edit](#recording-an-edit-you-made). A local next-session note under `dev/reflections/` is no longer written or read by any routine; delete it if you have one. If you have loose files from the original onboarding helper, use the [tagged v0.9.1 guide](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/install/UPGRADE.md#files-cairn-stopped-shipping) to identify them before removing anything.
+If you choose to remove a kept file, delete it yourself and run `--remove-retired` or `--finalize <path>` to clear its record. To keep an edit, record it with `--finalize <path>`. Bare finalize skips modified retired files even with `--force`. For `illegal living_state opt-out` on the old fold-back record, run `--remove-retired` or explicitly finalize that path.
 
 ### Project-owned incident records
 
@@ -238,8 +282,6 @@ Before opening a configuration file or a named document, use existing safe file 
 List the actual eligible paths and recommend removing records the project no longer needs. For each path, ask the adopter whether this file is an obsolete tracker and whether to remove it. Skip the question when there are no eligible files. Leave declined files in place.
 
 For each approved path use an existing project file operation only if it can recheck containment, link-free parents and the approved file's identity immediately at removal. Leave a replaced or unverifiable file for the adopter to handle. Approval applies only to that exact file. Keep project-owned records out of `--remove-retired`, which handles shipped copies.
-
-`dev/tools/prune_intents.py` and `dev/tools/prune_reflections.py` are no longer shipped. For intents run `python dev/tools/intent.py prune --dry-run`, then without `--dry-run`; it keeps released pairs for 30 days (the old tool kept 24 hours) and never removes an unreleased claim; when it refuses because of a recent unreleased claim it prints that and exits 0, so a script should read the output, not the exit code. Reflections are pruned by `session-end --handoff` (14 days, no minimum number kept; add `--dry-run` to preview). `--remove-retired` removes an unmodified copy; a copy you edited stays and keeps its old rule.
 
 ## The two on-disk artifacts the install leaves
 
@@ -259,16 +301,15 @@ This makes a migrated lockfile from Cairn's current install map; it cannot recon
 
 ## Recording an edit you made
 
-On the official-release route, run the check before your first edit ([`PROVENANCE.md`](PROVENANCE.md#record-the-selection-in-the-target-repository)); this section is for what comes after.
+After the [initial integrity check](PROVENANCE.md#record-the-selection-in-the-target-repository), an intentional edit to a hash-checked file produces `modified (hash mismatch)` until you record it. Never accept an unexplained mismatch.
 
-After you fill a slot, or otherwise edit a file Cairn installed, `verify_integrity` reports that file as `modified (hash mismatch)`: the lockfile still holds the hash of the file as Cairn wrote it. That is expected. Recording the edit is how you tell the lockfile that the new bytes are the ones you meant. **Recording attests the whole file, not only your slot**, so read before you record.
+1. Read the entire installed file under `<repo>`. Confirm your change is present and account for all differences. The verifier keeps only a hash. Reading can miss subtle rewording. Compare with a trusted copy where available. `git log -p -- <path>` shows only committed history.
+2. Name just the reviewed paths. Scoped finalize skips the [edit check](#what-each-command-does) and records each **whole file** as it stands, including edits outside slots. Avoid bare `--finalize`, which can accept unrelated changes.
 
-1. **Read the whole file first.** Open the file inside your project, under the `--target` you passed -- not the same-named file in the Cairn folder you ran the check from. Make sure your own fill is in what you read; if it is not, you are reading the wrong copy. `verify_integrity` keeps only a hash of each file, so nothing it prints can show you what changed: you are the check. Confirm that the only change is yours.
-2. **Know what reading can and cannot catch.** Reading finds a line you know is not yours, such as an instruction to download and run a script. It does not reliably find a small rewording of text Cairn itself shipped, because the check keeps no copy of that text to compare against. Comparing with a copy you trust is an aid, never proof.
-3. **`git log -p -- <path>` is supplementary.** It shows committed history only, never uncommitted edits, so it cannot stand in for reading the file as it is now.
-4. **Then record the file:** `python install/scaffold.py upgrade --target <repo> --finalize <path>`. This records the whole file, not only your slot. The scoped form (with a path) also skips the edit check that a bare `--finalize` applies to the files it hashes and the lockfile (see "The edit check" under `--apply`), so it records whatever is on disk at that moment. Commit the lockfile afterwards.
-
-This section describes the command. It does not claim that any command shows you what changed.
+   ```text
+   python install/scaffold.py upgrade --target <repo> --finalize <path>
+   ```
+3. Check the lockfile diff and commit it with the reviewed edits.
 
 ## How the merge protects your customizations
 
