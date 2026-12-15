@@ -62,3 +62,15 @@ The existing MATLAB reader test should become due again when the scanner changes
 **ACCEPTED.** The Maintainer approved the narrow guard proposed for Sweep G item 3a.
 
 > "Go ahead and handle 3a how you think is best."
+
+## Implementation verification -- Codex -- 2026-12-15
+
+I added one guard in `dd919af53`. In disposable in-memory trees using the committed files, each blank-line fault selected only the MATLAB reader test and changed its saved result key. Editing the refusal wrapper also selected the test and changed its key. Editing the unrelated package-name helper did neither.
+
+With Cairn Python 3.13.13 on Mac, `test_graph.py coverage df7abddb8 dd919af53` exited 0 and reported the changed test. For that same range, `select` chose the two files below. The first launch could not create a private checkout and recorded nothing. With checkout access, I ran
+
+```sh
+python -B dev/tools/test_graph.py run --files tests/test_test_graph_matlab_reader.py tests/unit/test_test_graph_select.py
+```
+
+The graph recorded both files green. All 124 cases passed. No MATLAB executable was needed. I ran no other host or release suite.
