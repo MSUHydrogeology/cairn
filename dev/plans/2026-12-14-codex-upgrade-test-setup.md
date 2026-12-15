@@ -1,7 +1,7 @@
 # Plan: Reuse upgrade test projects and exercise profile recovery
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-upgrade-test-setup.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 346a9e97b (Codex, 2026-12-14)
