@@ -255,7 +255,7 @@ class TestLayerAStepsOneThroughThree:
         # produced, so the gate fires the moment the default-on set (and
         # thus the counts) drifts -- instead of an adopter discovering the
         # mismatch at Step 3.
-        quickstart = (CAIRN_ROOT / "docs" / "quickstart.md").read_text()
+        quickstart = (CAIRN_ROOT / "docs" / "quickstart.md").read_text(encoding="utf-8")
         # The `-> modules:` info line goes to stderr; the slot tally to
         # stdout -- search the combined stream for both.
         combined = result.stdout + result.stderr
