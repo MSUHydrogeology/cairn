@@ -1,4 +1,4 @@
-# Keep environment declarations with the other project settings
+# Keep environment declarations and values in the worktree’s local record
 
 **Author**: Codex
 **Status**: awaiting-review
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Install `dev/.cairn/environment_settings.json` before the first release that includes this feature. The project commits setting names, types, and descriptions there. Each worktree keeps its own confirmed values in the existing local record.
+Stop installing `dev/environment_settings.json` and keep declarations with their values in the worktree’s untracked environment record. A new checkout will learn which settings it needs during setup instead of receiving a list through Git.
 
 ## Context
 
@@ -20,33 +20,38 @@ The feature is in the 0.12.0 changelog. No local release tag contains the introd
 
 ## Proposal
 
-Proposed paths:
-- `dev/.cairn/environment_settings.json`
+Use the existing `local-env.json` in the worktree’s Git administration directory. Keep values in `settings`. Let the existing `session.py environment set` command record a declaration in a separate `declarations` section of that same file. For example, the confirmed declaration for `DATA_DIR` says its kind is `path` and describes the input folder. The person confirms the actual folder separately. A declaration with no value remains visible in `environment check`. Old records need no rewrite.
 
-Move Cairn's empty declaration file and change the install destination in the scaffold configuration, layout catalog, and list of files the project owns. Keep the existing template source, as the installer already maps source files to their destinations. Refresh Cairn's own install record. Only the new destination gets the exemption from integrity hashing.
+Keep the session reader as the single source for the graph. Preserve name, type, size, duplicate, and credential checks, validation of paths, and the existing rules for which confirmed values reach tests as `CAIRN_SETTING_<NAME>`. Read declarations and values from the originating worktree together, including when a run uses a temporary checkout. Never import a declaration from a tracked file or another project. Preserve the existing locked writes, replacement checks, and interpreter validation.
 
-Update the session reader, its public promise, command help, and shipped copies together. The graph already asks the session reader for settings. It needs no path or lookup of its own. Keep the format, validation, handling of missing files, and environment variables unchanged.
-
-Use one path from the first tagged release. For anyone who tried the development version, explain how to carry declarations over before upgrading and compare both copies if the destination exists. Leave unrelated files at the old path alone. Add no fallback reader or automatic deletion.
+Remove the empty Cairn file, its template, the install and layout entries, and its exemption from integrity hashing. Refresh Cairn’s own lock. An earlier development install may list the old file in its lock. Check that case explicitly and document how to recover local declarations without deleting anyone’s file or silently trusting its contents. No tagged release needs a move.
 
 ## Rationale
 
-A contributor looking for project settings can find them together. Moving the file after release would give installed projects a second location to reconcile. The heavy tier covers the change in where the installer writes and which path it exempts from integrity checks.
+Two projects can use the same name for different folders. Each worktree already has a place for its interpreter, folders, and confirmed values. Keeping the declaration there avoids another file to locate, edit, and reconcile. The heavy tier covers the install contract and the reader and writer of the interpreter record.
 
 ## Alternatives considered
 
-Documenting the top-level file alone would leave the exception in place. Reading both paths would require a precedence rule for conflicting declarations. Moving the template source as well would change a second path without changing what a project receives.
+Moving the list into the tracked project configuration directory would still distribute it through Git. A single account-wide list alongside Meter and remote settings could make a project inherit another project’s names. A separate untracked file per worktree would require two reads and two places to update.
 
 ## Documentation / doctrine surface
 
-Describe the directory in both development README tables. Update the local environment guide, both test graph guides, the session help, and the 0.12.0 project settings entry. Keep historical records intact. No new rule about where every future file belongs.
+In both development README tables, distinguish the configuration a project shares from the environment record a worktree keeps locally. Update the development environment guide, both test graph guides, the session help, and the 0.12.0 changelog entry. Show how to declare a name and set its value using the existing confirmation rule. Preserve the archived plan.
 
 ## Evidence / verification plan
 
-Inspect the manifest and a disposable fresh install, then try an upgrade from v0.11.0. Verify one declaration file at the new path, preservation of project edits on a subsequent upgrade, and an unchanged pre-existing file at the old path. Check integrity and confirm the exemption names only the new location. Check that a linked parent cannot redirect the reader or installer.
+Inspect the manifest, a disposable fresh install, and an upgrade from v0.11.0. Verify that none installs an environment settings file. Check integrity before and after upgrading a development install containing a locally edited copy. Check that a link cannot redirect the local record.
 
-Update existing fixture paths and refusal messages. Run the graph selector and affected tests through the graph. Check that a valid declaration reaches Python and compiled tests, a malformed file names the new path, and values stay outside version control. Check local and shipped copies, claims, links, snippets, and neutrality.
+Adapt existing session and runner tests, preserving their refusal cases. Run the selector and affected tests through the graph. Use two disposable worktrees with different values for the same name. Check that each sees only its own settings, that Python and compiled tests receive them, and that an undeclared or stale value stays out. Verify that adding a setting leaves Git clean. Check local and shipped copies, claims, links, snippets, and neutrality.
 
 ## Signals the change is wrong
 
-An upgrade loses a project edit, a setting disappears from a test, the installer and reader disagree on the path, or a local value appears in the tracked file.
+An existing record stops working, a project inherits another’s settings, a checkout can supply its own declarations, or tests lose a confirmed value.
+
+## Scope delta
+
+**Scope delta**: lost — automatic distribution of the list of names to every checkout. **disposition**: accept, subject to the Maintainer’s Decision. A project can describe what tests need in its setup instructions. The agent still asks about one missing entry at a time.
+
+## Maintainer addition -- 2026-12-15
+
+The Maintainer wrote, “paths are machine-specific” and “It should absolutely not be a tracked file, either”.
