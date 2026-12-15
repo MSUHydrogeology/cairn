@@ -1,11 +1,11 @@
 # Plan: Keep end-to-end graph checks at release
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-graph-port.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
 **Reviews**: plan usual fb8f562bf (Codex, 2026-12-14); code usual 8cbeb12ff (Codex, 2026-12-14)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Working agreements](../rules/working-agreements.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Working agreements](../../rules/working-agreements.md)
 
 ## Build summary
 
@@ -29,7 +29,7 @@ Extend the existing `tests/_graph_fixture.py` with the shared setup. Use it in `
 ## The work
 
 1. In `tests/release/test_test_graph_port.py`, keep two fresh-project import checks including the competing outside package; two-worker outcome reporting and publication while another worker runs; local Remote temporary-folder, cleanup and result evidence; configured-worker and missing-plugin refusals, both strict launch refusals and extra-target refusal before setup; one ordinary-to-release-to-spot workflow, clean startup and untracked-initializer refusal; real interruption and resumed interruption; and the private-checkout guarded-data scenario. Use a small committed roster with exactly the intended files. Remove the fixture rewrite of `release.py`. Share the first successful acquisition between release and spot checks. Preserve stale release-only launch, ordinary pass reuse, saved native skip, seeded sample including a release-only file, shuffled execution and unchanged graph bytes. Keep the strict startup target valid after retiring its present target. The expected grouping is 15 cases, not a license to lose a distinct outcome.
-2. On that first successful run, before any second command, retain all three fresh-store assertions from `test_fresh_repository_creates_only_the_new_store`. This implements the shared accepted merge in `dev/proposals/2026-12-14-astra-remaining-tool-tests.md` once. Retain summary, log identity, failure and missing-result distinctions in direct runner checks.
+2. On that first successful run, before any second command, retain all three fresh-store assertions from `test_fresh_repository_creates_only_the_new_store`. This implements the shared accepted merge in `dev/proposals/archive/2026-12-14-astra-remaining-tool-tests.md` once. Retain summary, log identity, failure and missing-result distinctions in direct runner checks.
 3. In `tests/test_test_graph_store.py`, reuse preview and count checks for environment admission and skip-policy inputs and verdict checks. Prove wrong approval launches nothing, correct approval launches requested files and confirmation works. After a committed runner edit, observe automatic canary execution before the target; separately prove a failing canary stops it. Use real admission. Use `write_board`, `read_board` and `merge_run` with a temporary store for locks, competing writers, failed replacement and rollback. Use `run_ordinary` for replacement during a run, newer formats and competing results. Keep actual locks and destination bytes.
 4. In `tests/test_test_graph_git_reads.py`, use real Git attributes and `read_worktree`, then check selection, keys and admission. Keep code, data, batch files, actual edits, global conversion and untracked inputs distinct; oversized old source remains stale. In `tests/contract/test_test_graph_roster.py`, compare exact ordinary, named and cross-platform membership, approvals, missing and malformed rosters and skip precedence, including release-only exclusion. In `tests/unit/test_test_graph_select.py`, reuse folder, comment and Markdown cases; call `select_tests` and `result_keys` for template edits and unreadable inputs. Keep strings and malformed source in digest checks, and compare Python-version digests using small interpreter calls outside environment checks.
 5. In the new run suite use `run_ordinary`, `settings_hash`, `board_report`, `replay` and Python's `fold_results` for admission, logs, replay, expected failures, resume and withheld passes. Keep unaccepted environment, changed checkout, newer failure and unreadable guard controls and all five caller-edit outcomes. In the new release suite use `run_release`, `skip_gap` and `run_release_spot_check` for reuse, stale ordinary results, missing skip details, all-skipped requirements, rounding, failed samples and no writes; retain the 11-file sample calculation. Retain ordinary skip omission and named deselection. Exercise the command behavior through `cli.main`; an ordinary skip cannot remove a required file from either release check, and its missing result blocks release and sampling.
@@ -61,9 +61,24 @@ Two direct test setups failed on Mac and Windows. In `6b9c02773` I kept the sour
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-15 UTC was 65.0% (1,993 of 3,066 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.3-astra | frontier | 6 | 322514.8 | none | unknown | none |
+| revise | gpt-6.3-astra | frontier | 46 | 3554254.4 | none | unknown | none |
+| verify | gpt-6.3-astra | frontier | 10 | 617094 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 16 | 837930 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 9 | 48382.6 | none | unknown | none |
+| implement | gpt-6.1-terra | medium | 11 | 90043.65 | 697.5 s | unknown | 16 |
+| implement | gpt-6.3-astra | frontier | 61 | 4808151.2 | 697.5 s | unknown | 16 |
+| plan | gpt-6.3-astra | frontier | 6 | 603383.2 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 18 | 83662.55 | none | unknown | none |
+| plan | gpt-6.1-terra | medium | 16 | 91309.3 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-graph-port.md&#58; decision | gpt-6.3-astra | frontier | 3 | 155383.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-graph-port.md&#58; proposal | gpt-6.3-astra | frontier | 36 | 3046232.4 | none | unknown | none |
+
+Commits: 13 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Codex (independent Reviewer) -- 2026-12-14
 

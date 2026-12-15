@@ -1,11 +1,11 @@
 # Plan: Reuse upgrade test projects and exercise profile recovery
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-upgrade-test-setup.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 346a9e97b (Codex, 2026-12-14); code usual 94440b2c7 (Codex, 2026-12-14)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Working agreements](../rules/working-agreements.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Working agreements](../../rules/working-agreements.md)
 
 ## Build summary
 
@@ -62,9 +62,27 @@ The Mac graph's last successful file times before and after, in the same order a
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-15 UTC was 65.0% (1,993 of 3,066 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.3-astra | frontier | 1 | 64548.8 | none | unknown | none |
+| revise | gpt-6.3-astra | frontier | 23 | 1702777.2 | 5.1 s | unknown | 24 |
+| revise | gpt-6.1-terra | medium | 4 | 30188 | 5.1 s | unknown | 24 |
+| code-review | gpt-6.3-astra | frontier | 25 | 1723331.6 | 11.2 s | unknown | 6 |
+| code-review | gpt-6.1-terra | medium | 17 | 112737.95 | 11.2 s | unknown | 6 |
+| verify | gpt-6.3-astra | frontier | 10 | 619080 | none | unknown | none |
+| 3 | gpt-6.3-astra | frontier | 21 | 967810.8 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 29 | 1388808 | none | unknown | none |
+| 4 | gpt-6.3-astra | frontier | 10 | 579414.4 | none | unknown | none |
+| review-response | gpt-6.3-astra | frontier | 5 | 184653.2 | none | unknown | none |
+| Plan review | gpt-6.1-terra | medium | 10 | 49452.65 | none | unknown | none |
+| plan | gpt-6.3-astra | frontier | 11 | 401031.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-upgrade-test-setup.md&#58; disposition | gpt-6.3-astra | frontier | 4 | 330579.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-upgrade-test-setup.md&#58; proposal | gpt-6.3-astra | frontier | 23 | 1812756 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-upgrade-test-setup.md&#58; proposal | gpt-6.1-terra | medium | 1 | 1961 | none | unknown | none |
+
+Commits: 13 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-14
 

@@ -52,7 +52,7 @@ Each row names the test to absorb or trim, the existing destination and what cou
 
 ## Approved protected reductions · 107 fewer cases
 
-The [protected surfaces rule](../rules/protected-surfaces.md) covers the installer, scanner, security family, interpreter binding and shipped Python templates. I also grouped the two release report checks here because they decide which evidence counts. The Security Review at `b384d78fc` covered this whole group.
+The [protected surfaces rule](../../rules/protected-surfaces.md) covers the installer, scanner, security family, interpreter binding and shipped Python templates. I also grouped the two release report checks here because they decide which evidence counts. The Security Review at `b384d78fc` covered this whole group.
 
 ### Scanner · 38 fewer cases
 
