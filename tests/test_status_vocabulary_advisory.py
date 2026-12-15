@@ -118,26 +118,18 @@ class TestTheBoardFlagsStatusesOutsideTheVocabulary:
         _artifact(tmp_path, "proposals/2026-10-23-x-retired.md", "proposed")
         _artifact(tmp_path, "plans/retired-plan.md", "executing")
         _artifact(tmp_path, "proposals/2026-10-23-x-garbage.md", "banana")
+        _artifact(tmp_path, "proposals/2026-10-23-x-wrong.md", "implementing")
+        _artifact(tmp_path, "plans/wrong.md", "accepted")
 
         rc, out, advisory = self._run(tmp_path, capsys)
 
         assert rc == 0
-        assert "board: 3 row(s)." in out
+        assert "board: 5 row(s)." in out
         assert len(advisory) == 1
-        assert "3 active artifacts" in advisory[0]
+        assert "5 active artifacts" in advisory[0]
         assert "2026-10-23-x-retired (proposed: retired)" in advisory[0]
         assert "retired-plan (executing: retired)" in advisory[0]
         assert "2026-10-23-x-garbage (banana: unknown)" in advisory[0]
-
-    def test_a_status_belonging_to_the_other_kind_is_unknown(
-            self, tmp_path, capsys) -> None:
-        """`implementing` is a plan word and `accepted` is a proposal word."""
-        _artifact(tmp_path, "proposals/2026-10-23-x-wrong.md", "implementing")
-        _artifact(tmp_path, "plans/wrong.md", "accepted")
-
-        _, _, advisory = self._run(tmp_path, capsys)
-
-        assert len(advisory) == 1
         assert "2026-10-23-x-wrong (implementing: unknown)" in advisory[0]
         assert "wrong (accepted: unknown)" in advisory[0]
 

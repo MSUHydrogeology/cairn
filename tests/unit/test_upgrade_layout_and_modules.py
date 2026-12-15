@@ -224,6 +224,10 @@ def test_heal_layout_corrects_the_token_and_an_unedited_file(layout, capsys):
     record = next(row for row in lock["files"] if row["dst"] == CHECK_DST)
     assert record["hash"] == _digest(CHECK_NEW)
     assert record["base_hash"] == _digest(CHECK_TEMPLATE)
+    capsys.readouterr()
+
+    assert _upgrade(layout, "--heal-layout") == 0
+    assert "Nothing to heal." in capsys.readouterr().out
 
 
 def test_heal_layout_keeps_and_names_an_edited_file(layout, capsys):
@@ -238,15 +242,6 @@ def test_heal_layout_keeps_and_names_an_edited_file(layout, capsys):
     assert lock["tokens"]["claim_check_command"] == "python dev/tools/claim_check.py"
     record = next(row for row in lock["files"] if row["dst"] == CHECK_DST)
     assert record["hash"] == _digest(CHECK_EDITED)
-
-
-def test_heal_layout_second_run_has_nothing_to_heal(layout, capsys):
-    _claim_check_tree(layout)
-    assert _upgrade(layout, "--heal-layout") == 0
-    capsys.readouterr()
-
-    assert _upgrade(layout, "--heal-layout") == 0
-    assert "Nothing to heal." in capsys.readouterr().out
 
 
 def test_heal_layout_leaves_a_custom_token_value_alone(layout, capsys):
@@ -1487,21 +1482,6 @@ class TestAdoptModule:
     # adopts the bundle and records the individual check.
     TOKEN_NAME = "python-security"
 
-    def test_adopt_required_token_absent_entirely_refuses_closed(
-        self, tmp_path: Path,
-    ) -> None:
-        """No dev/.cairn/profile.yml AND no lockfile value: the required
-        token resolves from nowhere -- refuse before any write or lockfile
-        mutation (edge cases: no profile.yml; token absent)."""
-        target = tmp_path.resolve()
-        _prepare_security_adoption_project(target)
-        before = s.read_lockfile(target)
-        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
-                     str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
-        assert rc == 2
-        assert not (target / "dev/tools/_security/audit/__init__.py").exists()
-        assert s.read_lockfile(target) == before  # lockfile byte-for-byte unchanged
-
     @pytest.mark.parametrize(
         "value", ["", " ", "\t", "{{python_package}}", "<my package>"])
     def test_adopt_required_token_blank_refuses_closed(
@@ -1530,10 +1510,13 @@ class TestAdoptModule:
         the committed install-config path -- must make the retry succeed."""
         target = tmp_path.resolve()
         _prepare_security_adoption_project(target)
+        before = s.read_lockfile(target)
         capsys.readouterr()
         rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
                      str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
         assert rc == 2
+        assert not (target / "dev/tools/_security/audit/__init__.py").exists()
+        assert s.read_lockfile(target) == before
         err = capsys.readouterr().err
         assert "init-lock" not in err
         assert "dev/.cairn/profile.yml" in err and "python_package" in err

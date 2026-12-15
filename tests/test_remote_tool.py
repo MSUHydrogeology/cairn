@@ -355,16 +355,13 @@ def test_check_reports_only_safe_fields(tmp_path, capsys, monkeypatch, with_log)
         "Git author identity: ready",
         "Git committer identity: ready",
     ]
-
-
-def test_check_still_reports_the_last_run_after_a_1000_name_run(tmp_path):
-    common = tmp_path / ".git"
-    (common / "test-graph").mkdir(parents=True)
-    names = [f"tests/subdirectory_{n:04d}/test_a_long_module_name_{n:04d}.py" for n in range(1000)]
-    line = json.dumps({"files": 1000, "names": names, "run": "x", "status": 0}, sort_keys=True)
-    assert len(line) > 40_000
-    (common / "test-graph/runs.jsonl").write_text('{"files":2,"status":1}\n' + line + "\n", encoding="utf-8")
-    assert remote._last_graph_run(common) == "1000 test files, exit 0"
+    if with_log:
+        names = [f"tests/subdirectory_{n:04d}/test_a_long_module_name_{n:04d}.py" for n in range(1000)]
+        line = json.dumps({"files": 1000, "names": names, "run": "x", "status": 0}, sort_keys=True)
+        assert len(line) > 40_000
+        (common / "test-graph/runs.jsonl").write_text('{"files":2,"status":1}\n' + line + "\n", encoding="utf-8")
+        assert remote.main(["_check_here"]) == 0
+        assert "Last graph run: 1000 test files, exit 0" in capsys.readouterr().out.splitlines()
 
 
 def test_check_reports_git_identity_readiness_without_disclosure(tmp_path, capfd, monkeypatch):

@@ -513,27 +513,14 @@ def test_the_release_check_loads_the_roster_module_from_the_candidate(tmp_path, 
             with pytest.raises(ValueError, match="foreign module"):
                 release.lock_report(ROOT, committed)
 
+    runner_name = f"{prefix.rsplit('.', 1)[0]}.languages.python.runner"
+    with monkeypatch.context() as changed:
+        changed.setitem(sys.modules, runner_name, _stand_in(runner_name, tmp_path))
+        with pytest.raises(ValueError, match="foreign module"):
+            release.lock_report(ROOT, committed)
 
-def test_the_release_check_refuses_a_foreign_module_anywhere_in_the_graph_package(tmp_path, monkeypatch):
-    from dev.tools._test_graph.core import release as graph_release
-
-    committed = sorted(_candidate_modules())
-    prefix = graph_release.__package__
-    graph_release.lock_report(ROOT, committed)
-
-    foreign = _stand_in(f"{prefix}.select", tmp_path)
-    monkeypatch.setitem(sys.modules, f"{prefix}.select", foreign)
-    with pytest.raises(ValueError, match="foreign module"):
-        graph_release.lock_report(ROOT, committed)
-    monkeypatch.undo()
-
-    runner_name = f"{graph_release.__package__.rsplit('.', 1)[0]}.languages.python.runner"
-    monkeypatch.setitem(sys.modules, runner_name, _stand_in(runner_name, tmp_path))
-    with pytest.raises(ValueError, match="foreign module"):
-        graph_release.lock_report(ROOT, committed)
-    monkeypatch.undo()
-
-    planted = _stand_in(f"{prefix}.planted", tmp_path)
-    monkeypatch.setitem(sys.modules, f"{prefix}.planted", planted)
-    with pytest.raises(ValueError, match="uncommitted module"):
-        graph_release.lock_report(ROOT, committed)
+    planted_name = f"{prefix}.planted"
+    with monkeypatch.context() as changed:
+        changed.setitem(sys.modules, planted_name, _stand_in(planted_name, tmp_path))
+        with pytest.raises(ValueError, match="uncommitted module"):
+            release.lock_report(ROOT, committed)

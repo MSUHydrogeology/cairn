@@ -86,16 +86,6 @@ def test_source_loader_registration_and_failure_cleanup(tmp_path: Path) -> None:
         sys.modules.pop(name, None)
 
 
-def test_dev_tools_place_returns_its_root(tmp_path: Path) -> None:
-    helper = _tree(tmp_path, ("dev", "tools"))
-    assert _load(helper).repo_root() == tmp_path.resolve()
-
-
-def test_template_place_returns_its_root(tmp_path: Path) -> None:
-    helper = _tree(tmp_path, ("templates", "skills", "_lib"))
-    assert _load(helper).repo_root() == tmp_path.resolve()
-
-
 def test_real_checkout_returns_repository_root() -> None:
     assert _load(SOURCE).repo_root() == REPO
 
@@ -107,6 +97,8 @@ def test_wrong_layout_names_computed_root_and_file(tmp_path: Path) -> None:
     message = str(caught.value)
     assert str(tmp_path.resolve()) in message
     assert str(helper.resolve()) in message
+    with pytest.raises(FileNotFoundError):
+        _load(helper).tool_dir()
 
 
 def test_unknown_folder_raises_and_names_the_file(tmp_path: Path) -> None:
@@ -117,6 +109,9 @@ def test_unknown_folder_raises_and_names_the_file(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError) as caught:
         _load(helper).repo_root()
     assert str(helper.resolve()) in str(caught.value)
+    with pytest.raises(FileNotFoundError) as caught:
+        _load(helper).tool_dir()
+    assert str(helper.resolve()) in str(caught.value)
 
 
 def test_symlinked_tool_folder_resolves_to_real_place(tmp_path: Path) -> None:
@@ -125,6 +120,7 @@ def test_symlinked_tool_folder_resolves_to_real_place(tmp_path: Path) -> None:
     link = tmp_path / "linked"
     make_symlink(link, helper.parent)
     assert _load(link / "tool_startup.py").repo_root() == real.resolve()
+    assert _load(link / "tool_startup.py").tool_dir() == helper.parent.resolve()
 
 
 @pytest.mark.parametrize(
@@ -135,31 +131,7 @@ def test_tool_dir_returns_the_folder_holding_the_helper(
 ) -> None:
     helper = _tree(tmp_path, folder)
     assert _load(helper).tool_dir() == helper.parent.resolve()
-
-
-def test_tool_dir_follows_a_symlinked_tool_folder_to_the_real_place(
-    tmp_path: Path,
-) -> None:
-    real = tmp_path / "real"
-    helper = _tree(real, ("dev", "tools"))
-    link = tmp_path / "linked"
-    make_symlink(link, helper.parent)
-    assert _load(link / "tool_startup.py").tool_dir() == helper.parent.resolve()
-
-
-def test_tool_dir_refuses_an_unknown_place_and_a_root_without_agents(
-    tmp_path: Path,
-) -> None:
-    unknown = tmp_path / "a" / "scripts" / "tool_startup.py"
-    unknown.parent.mkdir(parents=True)
-    (tmp_path / "a" / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
-    shutil.copy(SOURCE, unknown)
-    with pytest.raises(FileNotFoundError) as caught:
-        _load(unknown).tool_dir()
-    assert str(unknown.resolve()) in str(caught.value)
-    helper = _tree(tmp_path / "b", ("dev", "tools"), agents=False)
-    with pytest.raises(FileNotFoundError):
-        _load(helper).tool_dir()
+    assert _load(helper).repo_root() == tmp_path.resolve()
 
 
 @pytest.mark.parametrize(

@@ -921,12 +921,9 @@ def test_the_time_limit_ends_the_command(remote):
     assert code != 0
 
 
-def test_a_request_that_is_not_a_bundle_a_commit_a_hash_and_a_command_is_refused(remote):
+def test_a_bundle_whose_hash_differs_from_the_one_sent_gives_no_pass(remote):
     assert remote_tool.launch_here(["bundle", "not-a-commit", "0" * 64, "--", "x"], remote.root) == 2
     assert remote_tool.launch_here(["bundle", remote.second, "0" * 64, "x"], remote.root) == 2
-
-
-def test_a_bundle_whose_hash_differs_from_the_one_sent_gives_no_pass(remote):
     words = [str(remote.bundle), remote.second, "0" * 64, "--", sys.executable, "-c", "pass"]
     assert remote_tool.launch_here(words, remote.root) == 3
 

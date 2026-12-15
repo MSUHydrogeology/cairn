@@ -3191,7 +3191,11 @@ class TestLivingStatePartition:
     apparatus. Captured by the modflow_tools reference adopter (finalize-cadence
     fold-up)."""
 
-    def test_install_flags_living_state_records(self, tmp_path: Path) -> None:
+    def test_editing_living_state_does_not_fail_integrity(
+        self, tmp_path: Path
+    ) -> None:
+        from install.verify_integrity import verify
+
         assert _install_solo_project(tmp_path) == 0
         lock = s.read_lockfile(tmp_path)
         flagged = {r["dst"] for r in lock["files"] if r.get("living_state")}
@@ -3204,13 +3208,6 @@ class TestLivingStatePartition:
         assert "AGENTS.md" not in flagged
         # Every flagged dst is in the authoritative policy set.
         assert flagged <= set(s._LIVING_STATE_DSTS)
-
-    def test_editing_living_state_does_not_fail_integrity(
-        self, tmp_path: Path
-    ) -> None:
-        from install.verify_integrity import verify
-
-        assert _install_solo_project(tmp_path) == 0
         assert verify(tmp_path) == 0
         # A routine edit to a living-state file stays clean (excluded).
         for name in ("dev/PLANNING.md", "CHANGELOG.md"):
@@ -3304,7 +3301,12 @@ class TestDirtyTreeGuard:
         """(v) --apply refuses when the write-set overlaps a tracked,
         uncommitted path -- it would clobber in-flight work."""
         self._init_committed(tmp_path)
+        capsys.readouterr()
         self._stage_agents_change(tmp_path)  # AGENTS.md dirty + staged
+        err = capsys.readouterr().err
+        assert "advisory" in err and "AGENTS.md" in err
+        assert (tmp_path / "dev" / ".cairn-upgrade" / "files" /
+                "AGENTS.md").exists()
         rc = _upgrade_project_state(tmp_path, "--apply")
         assert rc == 1
         err = capsys.readouterr().err
@@ -3340,20 +3342,6 @@ class TestDirtyTreeGuard:
         ag = (tmp_path / "AGENTS.md").read_text()
         assert "keep me" in ag and "# OLD" not in ag  # upstream header folded
         assert not (tmp_path / "dev" / ".cairn-upgrade").exists()  # cleaned
-
-    def test_stage_advises_but_completes_on_dirty(
-        self, tmp_path: Path, capsys
-    ) -> None:
-        """--stage writes only the gitignored review surface: it
-        completes on a dirty tree but advises about the overlap."""
-        self._init_committed(tmp_path)
-        _diverge_agents_base(tmp_path)  # AGENTS.md dirty
-        rc = _upgrade_project_state(tmp_path, "--stage")
-        assert rc == 0  # completes
-        err = capsys.readouterr().err
-        assert "advisory" in err and "AGENTS.md" in err
-        assert (tmp_path / "dev" / ".cairn-upgrade" / "files" /
-                "AGENTS.md").exists()
 
     def test_benign_untracked_dirt_does_not_trip(
         self, tmp_path: Path

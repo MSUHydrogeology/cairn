@@ -189,13 +189,6 @@ def test_an_old_cost_table_gains_the_new_column_with_unknown_cells(repo, monkeyp
         assert span is not None and rows == {("kept", "m", "high"): expected}
 
 
-def test_without_meter_costs_the_table_says_unknown(repo, monkeypatch, capsys):
-    commit_plan(repo, "ready-to-archive")
-    run_archive(repo, monkeypatch)
-    assert "| Plan total | unknown |" in (repo / ARCHIVED).read_text(encoding="utf-8")
-    assert "costs unknown" in capsys.readouterr().err
-
-
 def test_a_refused_batch_does_not_refresh_meter(repo, monkeypatch):
     other = "dev/plans/2026-01-02-unready.md"
     commit_plan(repo, "ready-to-archive", {other: "**Status**: implementing\n"})
@@ -364,12 +357,15 @@ def test_turnaround_preserves_the_launch_stage_and_counts_each_dispatch_once(rep
         assert "| review | metered |" not in text
 
 
-def test_paths_and_links_to_the_plan_are_repointed_in_tracked_files(repo, monkeypatch):
+def test_paths_and_links_to_the_plan_are_repointed_in_tracked_files(repo, monkeypatch, capsys):
+    frozen = "dev/plans/archive/2025-06-01-earlier.md"
+    body = "Cites %s and [it](../../plans/2026-01-01-sample.md).\n" % PLAN
     allow = {"exemptions": {PLAN: {"paths": ["x"]}}}
     commit_plan(repo, "ready-to-archive", {
         "dev/PLANNING.md": "See [the plan](plans/2026-01-01-sample.md#work) and `%s`.\n" % PLAN,
         "dev/.cairn/claim-check-allow.json": json.dumps(allow),
         "notes.txt": "dev/plans/2026-01-01-other.md stays\n",
+        frozen: body,
         # A longer path or file name that only contains the moved path is not repointed.
         "longer.txt": "old/%s and %s.bak stay\n" % (PLAN, PLAN),
     })
@@ -377,6 +373,10 @@ def test_paths_and_links_to_the_plan_are_repointed_in_tracked_files(repo, monkey
     if os.name == "posix":
         referring.chmod(0o1640)
     _moved, changed = run_archive(repo, monkeypatch)
+    assert "| Plan total | unknown |" in (repo / ARCHIVED).read_text(encoding="utf-8")
+    assert "costs unknown" in capsys.readouterr().err
+    assert frozen not in changed
+    assert (repo / frozen).read_bytes() == body.encode("utf-8")
     if os.name == "posix":
         assert referring.stat().st_mode & 0o7777 == 0o1640
     board = referring.read_text(encoding="utf-8")
@@ -420,15 +420,6 @@ def test_a_failed_git_mv_reports_its_message_with_control_bytes_escaped(repo, mo
     message = str(caught.value)
     assert "\x1b" not in message and "\x07" not in message
     assert "\\x1b[31mbad\\x07 path" in message
-
-
-def test_an_archived_file_citing_the_moved_plan_stays_byte_for_byte(repo, monkeypatch):
-    frozen = "dev/plans/archive/2025-06-01-earlier.md"
-    body = "Cites %s and [it](../../plans/2026-01-01-sample.md).\n" % PLAN
-    commit_plan(repo, "ready-to-archive", {frozen: body})
-    _moved, changed = run_archive(repo, monkeypatch)
-    assert frozen not in changed
-    assert (repo / frozen).read_bytes() == body.encode("utf-8")
 
 
 _MARK = '<!-- cairn-accept: home-path reason="quoted on purpose" -->\n'

@@ -178,7 +178,10 @@ def test_the_hook_installer_bakes_the_bound_interpreter_and_refuses_a_bad_bindin
 
 
 def test_a_claim_can_be_released_by_hand(repo):
-    claim_id = repo.intent("claim", "--files", "dev/a.md", "--action", "edit a").stdout.strip()
+    claim = repo.intent("claim", "--files", "dev/new-plan.md", "--action", "draft")
+    assert claim.returncode == 0
+    assert repo.records()[0]["files"] == ["dev/new-plan.md"]
+    claim_id = claim.stdout.strip()
     assert repo.intent("release", claim_id).returncode == 0
     assert "no active intents" in repo.intent("list").stdout
 
@@ -524,12 +527,6 @@ def test_folder_and_file_claims_conflict_in_both_directions(repo):
     assert repo.intent("list", "--conflicts-with", "dev/folder").stdout.count("id=") == 2
     assert repo.intent("list", "--conflicts-with", "dev/folder/a.md").stdout.count("id=") == 2
     assert repo.intent("list", "--conflicts-with", "dev/folder-extra").stdout.count("id=") == 0
-
-
-def test_a_claim_on_a_file_not_yet_created_still_records(repo):
-    claim = repo.intent("claim", "--files", "dev/new-plan.md", "--action", "draft")
-    assert claim.returncode == 0
-    assert repo.records()[0]["files"] == ["dev/new-plan.md"]
 
 
 def test_claims_refuse_the_root_a_link_an_outside_path_and_a_missing_folder(repo):

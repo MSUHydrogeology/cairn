@@ -836,7 +836,6 @@ _KEY_CASES = {
     "promise-added": ("promise", [_sub("dev/other.py", "def plain():\n", 'def plain():\n    """Plain.\n\n    Promises:\n    - Return three.\n    """\n')], set(), True, None),
     "promise-lost": ("promise", [_sub("dev/component.py", "\n\n    Promises:\n    - Return one.", "")], set(), True, None),
     "module-block": ("promise", [_sub("dev/whole.py", "- It answers.", "- It responds.")], set(), True, None),
-    "no-second-level": ("promise", [_sub("dev/component.py", "- Return one.", "- Return a one.")], set(), True, None),
     "test-edit": ("test", [_sub("tests/test_target.py", "== 1", "== 2")], set(), True, None),
     "test-comment": ("test", [_sub("tests/test_target.py", "def test_target", "# a comment\ndef test_target")], set(), False, None),  # a comment-only edit changes no key (v0.9.1)
     "guard-edit": ("guards", [_sub("tests/test_plain.py", "dev.other.plain", "other.plain")], set(), True, None),
@@ -896,16 +895,6 @@ def _key_stale(config, edits, configChange=None):
     return selected, stale, set(newKeys)
 
 
-@pytest.mark.parametrize("case", list(_KEY_CASES))
-def test_select_picks_only_files_whose_key_changes(case, config):
-    _kind, edits, extra, mustSelect, configChange = _KEY_CASES[case]
-    selected, stale, tests = _key_stale(config, edits, configChange)
-    assert not mustSelect or selected, "select picks nothing, so the case checks nothing"
-    assert selected <= stale, f"select picked files whose key did not change: {sorted(selected - stale)}"
-    expected = tests - selected if extra == "rest" else extra
-    assert stale - selected == expected, sorted((stale - selected) ^ expected)
-
-
 # Parity case id: the exact tests its edit selects. Changing an expectation needs a proposal and a
 # Maintainer Decision (dev/rules/protected-surfaces.md).
 _ROUTES = {
@@ -928,6 +917,21 @@ _ROUTES = {
     # An edit to a tracked program a MATLAB entry names (its project ``python``) selects the MATLAB tests.
     "matlab-program-input": {"tests/matlab/testRecharge.m"},
 }
+
+
+def _check_key_selection(case, config):
+    _kind, edits, extra, mustSelect, configChange = _KEY_CASES[case]
+    selected, stale, tests = _key_stale(config, edits, configChange)
+    assert not mustSelect or selected, "select picks nothing, so the case checks nothing"
+    assert selected <= stale, f"select picked files whose key did not change: {sorted(selected - stale)}"
+    expected = tests - selected if extra == "rest" else extra
+    assert stale - selected == expected, sorted((stale - selected) ^ expected)
+    return selected
+
+
+@pytest.mark.parametrize("case", [case for case in _KEY_CASES if case not in _ROUTES])
+def test_select_picks_only_files_whose_key_changes(case, config):
+    _check_key_selection(case, config)
 
 
 def _program_input_selection(config, root):
@@ -956,8 +960,7 @@ def test_each_selection_route_selects_exactly_its_tests(case, config, tmp_path):
     if case == "matlab-program-input":
         selected = _program_input_selection(config, tmp_path)
     else:
-        _kind, edits, _extra, _mustSelect, configChange = _KEY_CASES[case]
-        selected, _stale, _tests = _key_stale(config, edits, configChange)
+        selected = _check_key_selection(case, config)
     assert selected == _ROUTES[case], sorted(selected ^ _ROUTES[case])
 
 

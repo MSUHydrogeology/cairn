@@ -96,12 +96,6 @@ def test_plain_board_lists_active_proposals_and_plans_with_kind_name_and_status(
     assert "2 row(s)" in out.stdout and "the artifact is authoritative" in out.stdout
 
 
-def test_the_summary_sentence_is_in_the_data_form(tree):
-    by_id = {a["id"]: a for a in json.loads(tree.board("--json").stdout)["artifacts"]}
-    assert by_id["2026-01-01-loader"]["in_brief"] == "Make the loader faster."
-    assert by_id["2026-01-05-loader"]["in_brief"] == "Build the loader."
-
-
 def test_maintainer_view_shows_the_waits_declared_in_the_planning_file(tree):
     tree.add("dev/PLANNING.md", "# Roadmap\n\n**Waiting on Maintainer**: choose the name\n")
     out = tree.board("--maintainer")
@@ -247,16 +241,11 @@ def test_next_stops_on_duplicate_required_plan_reviews(tree):
     assert "duplicate review authority" in tree.board("--next").stdout
 
 
-def test_next_keeps_heavy_work_without_plan_stopped(tree):
+def test_next_routes_heavy_source_with_plan_security_obligation_to_author(tree):
     (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
     source = SOURCE.replace("**Tier**: standard", "**Tier**: heavy")
     tree.add("dev/proposals/2026-01-02-heavy.md", source)
     assert "review obligation is missing" in tree.board("--next").stdout
-
-
-def test_next_routes_heavy_source_with_plan_security_obligation_to_author(tree):
-    (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
-    source = SOURCE.replace("**Tier**: standard", "**Tier**: heavy")
     source = source.replace("**Status**: accepted",
                             "**Status**: accepted\n**Plan review**: "
                             "required(Internal + Internal Security Review)")
@@ -265,15 +254,9 @@ def test_next_routes_heavy_source_with_plan_security_obligation_to_author(tree):
         "NEXT (plan author, medium): dev/proposals/2026-01-02-heavy.md -- "
         "triage and open the plan")
 
-
-def test_next_stops_heavy_source_with_conflicting_plan_review_obligation(tree):
-    (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
-    source = SOURCE.replace("**Tier**: standard", "**Tier**: heavy")
-    source = source.replace("**Status**: accepted",
-                            "**Status**: accepted\n**Plan review**: required(Internal)")
+    source = source.replace("required(Internal + Internal Security Review)", "required(Internal)")
     tree.add("dev/proposals/2026-01-02-heavy.md", source)
     assert "requires a plan Security Review obligation" in tree.board("--next").stdout
-
 
 def test_next_keeps_light_and_standard_accepted_routes(tree):
     (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
@@ -327,6 +310,9 @@ def test_json_keeps_its_documented_keys(tree):
     assert data["includes_archive"] is False
     assert len(data["artifacts"]) == 2
     assert all(set(a) == ARTIFACT_KEYS for a in data["artifacts"])
+    by_id = {a["id"]: a for a in data["artifacts"]}
+    assert by_id["2026-01-01-loader"]["in_brief"] == "Make the loader faster."
+    assert by_id["2026-01-05-loader"]["in_brief"] == "Build the loader."
 
 
 def test_archived_artifacts_are_listed_only_when_asked(tree):
@@ -461,6 +447,7 @@ def test_release_selects_the_named_section_only(tree):
     assert out.returncode == 0
     assert out.stdout.startswith("ROADMAP: v0.8: shipped\n")
     assert "Old loader" in out.stdout and "Loader | " not in out.stdout
+    assert out.stdout.count("not-drain") == 1
 
 
 def test_release_bullets_give_one_item_per_top_level_bullet(tree):
@@ -487,16 +474,6 @@ def test_release_waiting_on_you_stops_with_its_message(tree):
     out = tree.board("--roadmap", "--release", "waiting on you")
     assert out.returncode == 1
     assert out.stdout.strip().startswith("ROADMAP: stop") and "waiting on you" in out.stdout
-
-
-def test_release_rows_are_read_only_even_for_an_accepted_unclaimed_plan(tree):
-    tree.add("dev/PLANNING.md", RELEASE_SECTIONS)
-    out = tree.board("--roadmap", "--release", "v0.8", "--json")
-    item, = json.loads(out.stdout)["items"]
-    assert item["eligible"] is False and item["reason"] == "not-drain"
-    assert item["role"] is None and item["move"] is None
-    assert item["artifact"] == PLAN_LINK and "claim_check" not in item
-    assert tree.board("--roadmap", "--release", "v0.8").stdout.count("not-drain") == 1
 
 
 def test_release_unknown_and_ambiguous_names_stop(tree):
@@ -532,6 +509,10 @@ def test_release_requires_roadmap(tree):
 def test_release_json_keeps_the_schema_and_adds_no_top_level_key(tree):
     tree.add("dev/PLANNING.md", RELEASE_SECTIONS)
     data = json.loads(tree.board("--roadmap", "--release", "v0.8", "--json").stdout)
+    item, = data["items"]
+    assert item["eligible"] is False and item["reason"] == "not-drain"
+    assert item["role"] is None and item["move"] is None
+    assert item["artifact"] == PLAN_LINK and "claim_check" not in item
     assert data["schema"] == "cairn-board-roadmap/1" and data["section"] == "v0.8: shipped"
     assert set(data) == {"items", "roadmap_read", "schema", "section", "skipped_symlinks",
                          "stop", "unmatched_waits"}

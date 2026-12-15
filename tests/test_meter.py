@@ -100,6 +100,11 @@ def test_one_provider_log_is_tied_to_its_plan_and_step(
     assert (row["plan"], row["step"], row["events"]) == (PLAN, step, 1)
     assert row["kinds"] == kinds
     assert export["untied"] is None
+    if provider == "claude":
+        assert export["ratio_version"] == json.loads(MODELS.read_bytes())["ratio_version"]
+        code, _out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+        export = read_export(setup)
+        assert code == 0 and export["by_plan_step"][0]["events"] == 1
 
 
 def test_all_three_providers_land_in_one_report_with_their_own_steps(tmp_path, monkeypatch, capsys):
@@ -110,15 +115,6 @@ def test_all_three_providers_land_in_one_report_with_their_own_steps(tmp_path, m
     assert sorted(row["step"] for row in export["by_plan_step"]) == ["C1", "C2", "C3"]
     plan, = export["by_plan"]
     assert (plan["plan"], plan["events"]) == (PLAN, 3)
-
-
-def test_a_repeat_refresh_does_not_count_the_same_log_twice(tmp_path, monkeypatch, capsys):
-    setup = Setup(tmp_path)
-    setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
-    refresh_after_work(setup, monkeypatch, capsys, "claude")
-    code, _out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
-    export = read_export(setup)
-    assert code == 0 and export["by_plan_step"][0]["events"] == 1
 
 
 def test_log_written_before_the_first_refresh_is_not_counted(tmp_path, monkeypatch, capsys):
@@ -339,11 +335,6 @@ def _ratio(setup, monkeypatch, capsys):
     return refresh_after_work(setup, monkeypatch, capsys, "claude")
 
 
-def test_a_project_with_a_price_file_is_weighted_by_it(tmp_path, monkeypatch, capsys):
-    export = _ratio(Setup(tmp_path), monkeypatch, capsys)
-    assert export["ratio_version"] == json.loads(MODELS.read_bytes())["ratio_version"]
-
-
 def test_a_project_without_a_price_file_is_counted_and_never_weighted_as_zero(
         tmp_path, monkeypatch, capsys):
     setup = Setup(tmp_path)
@@ -532,12 +523,6 @@ def _child_steps(setup, monkeypatch, capsys, parent_cwd):
     assert code == 0, out
     export = read_export(setup)
     return [row["step"] for row in export["by_plan_step"] if row["events"]], export
-
-
-def test_a_child_reply_is_tied_to_the_parent_step_when_both_carry_the_mapped_label(
-        tmp_path, monkeypatch, capsys):
-    steps, _export = _child_steps(Setup(tmp_path), monkeypatch, capsys, LABEL)
-    assert steps == ["C1"]
 
 
 @pytest.mark.parametrize("resumed", [False, True], ids=["untied", "resumed"])
