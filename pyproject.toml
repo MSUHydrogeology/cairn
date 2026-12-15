@@ -7,6 +7,7 @@ roots = [
     {path = "bootstrap", kind = "code"},
     {path = "examples", kind = "code"},
     {path = "docs", kind = "listed"},
+    {path = "reference-model", kind = "listed"},
     {path = "templates", kind = "declared"},
 ]
 root_files = [
@@ -15,8 +16,16 @@ root_files = [
 ]
 # A path that only appears in a test's text is not a guard; only `Guards:` lines count.
 text_guards = false
-# Planning documents are not test inputs: the graph does not read these folders.
-unread_folders = ["dev/plans", "dev/proposals", "dev/strategy", "dev/reflections", "dev/scratch"]
+unread_folders = [
+    # Planning documents are not test inputs: the graph does not read these folders.
+    "dev/plans", "dev/proposals", "dev/strategy", "dev/reflections", "dev/scratch",
+    # Cairn selects only top-level reference infrastructure. Each model has its own graph.
+    # Add any new reference-model subfolder here when creating it.
+    "reference-model/case-reader", "reference-model/cases",
+    "reference-model/c", "reference-model/cpp", "reference-model/fortran",
+    "reference-model/java", "reference-model/javascript", "reference-model/julia",
+    "reference-model/matlab", "reference-model/python", "reference-model/r", "reference-model/rust",
+]
 unread_files = ["dev/PLANNING.md"]
 # The release check runs this many test files on one host before it asks (the routine limit stays 10).
 broad_run_file_threshold = 40
