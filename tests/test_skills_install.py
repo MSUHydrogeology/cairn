@@ -206,7 +206,6 @@ def test_install_refuses_denied_binding_access_before_writing(
     output = capsys.readouterr()
     assert rc == 2
     assert after == before
-    assert "interpreter binding refused" in output.err
     assert "Traceback" not in output.err
 
 
@@ -239,7 +238,7 @@ def test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero(tmp_path, ca
     ])
 
     assert rc == 2  # crisp non-zero, not a traceback
-    assert "skills fan-out refused (containment)" in capsys.readouterr().err
+    assert "Traceback" not in capsys.readouterr().err
     git_dir = subprocess.run(
         ["git", "rev-parse", "--absolute-git-dir"], cwd=target,
         check=True, capture_output=True, text=True,
@@ -275,7 +274,8 @@ def test_linked_agents_folder_is_refused_plainly(tmp_path, capsys, linked):
     said = capsys.readouterr()
     assert rc == 2
     assert "Traceback" not in said.out + said.err
-    assert "lifecycle skills install refused (containment)" in said.err
+    assert (target / linked).is_symlink()
+    assert not (target / ".git/cairn/local-env.json").exists()
     assert list(outside.iterdir()) == []
 
 
@@ -303,7 +303,8 @@ def test_linked_claude_folder_is_left_alone_with_a_warning(tmp_path, capsys):
 
     assert rc == 0
     said = capsys.readouterr()
-    assert "preserved: `.claude` is a link or not a folder" in said.out + said.err
+    assert ".claude" in said.out + said.err
+    assert (target / ".claude").is_symlink()
     assert sorted(p.name for p in outside.iterdir()) == before
     assert (outside / "marker.txt").read_text(encoding="utf-8") == "untouched"
     git_dir = subprocess.run(

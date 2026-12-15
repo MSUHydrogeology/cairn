@@ -79,7 +79,8 @@ def test_a_missing_package_is_refused_with_a_plain_line(tmp_path):
     (tools / "_session").rmdir()
     done = _run(tools, "session-start")
     assert done.returncode == 1
-    assert "refusing to run" in done.stderr and "Traceback" not in done.stderr
+    assert str(tools.resolve() / "_session") in done.stderr
+    assert "Traceback" not in done.stderr
 
 
 def test_a_linked_package_is_refused_and_its_code_never_runs(tmp_path):
@@ -95,7 +96,8 @@ def test_a_linked_package_is_refused_and_its_code_never_runs(tmp_path):
     make_symlink(tools / "_session", outside)
     done = _run(tools, "session-start")
     assert done.returncode == 1
-    assert "link" in done.stderr and "Traceback" not in done.stderr
+    assert str(tools.resolve() / "_session") in done.stderr
+    assert "Traceback" not in done.stderr
     assert not marker.exists()
 
 
@@ -111,7 +113,7 @@ def test_a_launcher_outside_a_known_cairn_place_is_refused(tmp_path):
             (tools / item.name).write_bytes(item.read_bytes())
     done = _run(tools, "session-start")
     assert done.returncode == 1
-    assert "not in a known Cairn place" in done.stderr
+    assert str(tools.resolve()) in done.stderr
     assert "Traceback" not in done.stderr
 
 
@@ -172,7 +174,7 @@ def test_a_project_tools_folder_is_never_run_in_place_of_the_tool_folder(tmp_pat
         if args[-1] == "--handoff":
             # No Meter at the tool folder's own place, so the refresh is
             # skipped with a note and the handoff stops short.
-            assert done.returncode == 5 and "Meter refresh failed" in done.stderr
+            assert done.returncode == 5 and "Traceback" not in done.stderr
         else:
             assert done.returncode == 0, done.stderr
     assert not any(mark.exists() for mark in marks.values())

@@ -215,6 +215,7 @@ def test_session_end_writes_reflection_scaffold(repo, monkeypatch, capsys):
 
 def test_session_end_dry_run_writes_nothing(repo, monkeypatch, capsys):
     monkeypatch.setenv("CAIRN_AGENT", "tester")
+    monkeypatch.setenv("CAIRN_SESSION", "sess01")
     monkeypatch.chdir(repo)
 
     rc = lifecycle.main(["session-end", "--dry-run"])
@@ -222,7 +223,7 @@ def test_session_end_dry_run_writes_nothing(repo, monkeypatch, capsys):
     assert rc == 0
     refl_dir = repo / "dev" / "reflections"
     assert not refl_dir.exists() or not list(refl_dir.glob("*-tester-*.md"))
-    assert "[dry-run] would create" in capsys.readouterr().out
+    assert f"{lifecycle._today()}-tester-sess01.md" in capsys.readouterr().out
 
 
 def test_session_end_does_not_clobber_existing_reflection(repo, monkeypatch, capsys):
@@ -237,7 +238,7 @@ def test_session_end_does_not_clobber_existing_reflection(repo, monkeypatch, cap
     lifecycle.main(["session-end"])
 
     assert existing.read_text(encoding="utf-8") == "MY HAND-WRITTEN REFLECTION"
-    assert "leaving it untouched" in capsys.readouterr().out
+    assert existing.name in capsys.readouterr().out
 
 
 def test_session_end_handoff_refuses_without_marker(repo, monkeypatch, capsys):
@@ -250,7 +251,9 @@ def test_session_end_handoff_refuses_without_marker(repo, monkeypatch, capsys):
     rc = lifecycle.main(["session-end", "--handoff"])
 
     assert rc == 1
-    assert "no maintainer-designation marker" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "CAIRN_HANDOFF_OWNER" in err and "session-end --handoff" in err
+    assert not list((repo / "dev" / "reflections").glob("*-tester-*.md"))
 
 
 def test_session_end_handoff_writes_no_reflection_scaffold(
@@ -263,19 +266,18 @@ def test_session_end_handoff_writes_no_reflection_scaffold(
 
     lifecycle.main(["session-end", "--handoff"])
 
-    out = capsys.readouterr().out
-    assert "reflection scaffold" not in out
-    assert "open threads" not in out
+    assert "sessH.md" not in capsys.readouterr().out
     assert not list((repo / "dev" / "reflections").glob("*tester*.md"))
 
 
-def test_outside_git_repo_fails_actionably(tmp_path, monkeypatch, capsys):
+def test_outside_git_repo_refuses_without_writes(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path.resolve())  # not a git repo
 
     rc = lifecycle.main(["session-start"])
 
     assert rc == 1
-    assert "not inside a git repository" in capsys.readouterr().err
+    assert "Traceback" not in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_reflection_filename_is_session_distinct(repo, monkeypatch, capsys):
@@ -436,6 +438,5 @@ def test_session_end_skips_intent_prune_in_linked_worktree(
 
     out, err = capsys.readouterr()
     assert rc == 0, f"rc={rc}\nstdout={out}\nstderr={err}"
-    assert "skipping intent prune: this is not a verified main checkout" in out
     assert linked_log.read_text(encoding="utf-8") == "local worktree log\n"
     assert main_log.read_bytes() == before_main

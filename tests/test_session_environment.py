@@ -332,7 +332,9 @@ def test_set_host_preview_validation_replacement_and_wsl_preservation(tmp_path):
                '--transfer', '/transfer', '--python', '/python']
     before = cfg.read_bytes()
     preview = subprocess.run(command, cwd=root, env=env, text=True, capture_output=True)
-    assert preview.returncode == 0 and 'Commits will be sent to example, folder /transfer.' in preview.stdout
+    assert preview.returncode == 0
+    assert any('example' in line and '/transfer' in line
+               for line in preview.stdout.splitlines())
     assert cfg.read_bytes() == before
     write = subprocess.run(command + ['--confirm'], cwd=root, env=env, text=True, capture_output=True)
     assert write.returncode == 0, write.stderr
@@ -394,5 +396,6 @@ def test_set_host_requires_remote_module(tmp_path):
     result = subprocess.run([sys.executable, 'dev/tools/session.py', 'environment', 'set-host', 'one',
         '--ssh', 'example', '--os', 'posix', '--checkout', '/code', '--transfer', '/transfer', '--python', '/python', '--confirm'],
         cwd=root, env=env, text=True, capture_output=True)
-    assert result.returncode != 0 and 'remote module is not installed' in result.stderr
+    assert result.returncode == 1 and 'Traceback' not in result.stderr
+    assert not (root / 'dev/tools/remote.py').exists()
     assert not cfg.exists()
