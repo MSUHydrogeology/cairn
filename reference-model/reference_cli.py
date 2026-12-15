@@ -68,7 +68,7 @@ build = importlib.import_module("dev.tools._test_graph.languages.build")
 interpreted = importlib.import_module("dev.tools._test_graph.languages.interpreted")
 r_runner = importlib.import_module("dev.tools._test_graph.languages.r.runner")
 rust = importlib.import_module("dev.tools._test_graph.languages.rust.runner")
-contained = importlib.import_module("dev.tools._session.contained")
+graph_paths = importlib.import_module("dev.tools._test_graph.core.paths")
 
 LANGUAGES = ("python", "matlab", "javascript", "julia", "r", "rust", "c", "cpp", "fortran", "java")
 ACTIONS = ("build", "run", "plot", "test", "benchmark")
@@ -143,7 +143,7 @@ def modeling_folder(root=ROOT):
     """
     run = os.environ.get(RUN_ENV)
     if not run:
-        entry = importlib.import_module("dev.tools._test_graph.core.paths").session_kernel().read_environment(Path(root)).get(
+        entry = graph_paths.session_kernel().read_environment(Path(root)).get(
             "folders", {}).get("run")
         run = entry["value"] if entry and entry["state"] == "settled" else None
     if not run:
@@ -498,8 +498,8 @@ def configure_r_test_library(project, store, *, temp_parent=None):
     library = _r_test_library(project, store, Path(temp_parent or tempfile.gettempdir()))
     configured = _with_setting(raw.decode("utf-8"), "r", "library", str(library)).encode("utf-8")
     if configured != raw:
-        contained.write_replacing(config, configured,
-                                  before_replace=lambda: launch.committed_file(project, tracked, "pyproject.toml"))
+        graph_paths.file_service().write_replacing(
+            config, configured, before_replace=lambda: launch.committed_file(project, tracked, "pyproject.toml"))
         git(project, "commit", "-qm", "Configure the reference R test library", "--", "pyproject.toml")
 
 
