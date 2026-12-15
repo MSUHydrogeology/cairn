@@ -64,3 +64,11 @@ I compared the edits with `a72cea744` through `f3f0bb5a7`. The individual commit
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- GPT-6.2 Sol (Reviewer) -- 2026-12-15
+
+1. **The security sweep can lose its risk disclosures while both tests pass.** At `3ffaacd14`, `tests/release/test_portable_security_sweeps.py:1942` compares the printed residual risks with the production tuple that supplies them. An empty tuple leaves both sides empty and removes the race and containment disclosures. At line 2821, the first report line is compared with the record's statement. “Candidate executed” in both places passes while losing the unadmitted status. Keep independent checks for the race and boundary qualifications and the candidate's unadmitted status using flexible matching. A report that omits each disclosure should fail its own check.
+
+2. **The citation test still reads a Markdown file whose selection guard was removed.** The scanner reads `templates/modules/default-on/documentation-plan.md` through the install manifest at `tests/test_documentation_plan_module.py:93`. The module's promise at line 9 covers references to installed AGENTS.md sections. Adding a citation in that file to a missing section would fail the scanner when run, but the removed guard leaves the test without a direct selection edge for that edit. Restore the document guard and show that the citation check is selected.
+
+**Coverage:** I compared committed installer, upgrade fixture, citation and sampled release and protected assertions with `a72cea744`. Planned symbols checked: `tests/_upgrade_fixture.py`, `_diverge_agents_base`, `advisory_findings` and `retired_states`. I read the recorded selection replay and planted-check evidence. I did not verify every changed assertion or run permanent tests.
