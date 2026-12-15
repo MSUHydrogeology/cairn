@@ -492,8 +492,10 @@ def test_release_spot_check_runs_only_the_rounded_seeded_sample(graph_root, monk
     _commit_fixture(root, "dev", "tests", "pyproject.toml")
     _test_graph(root, "run", "--files", CANARY)  # the canary admits this environment
     _test_graph(root, "run", "--files", *[path for path in roster if path != selected[0]])
+    # The Windows fixture starts real Git workers for each release check.
+    # Limit the outer wait separately from the runner's own timeouts.
     assert f"running 1 stale release-only file(s):\n  {selected[0]}" in _test_graph(
-        root, "run", "--release", timeout=240).stdout
+        root, "run", "--release", timeout=480 if os.name == "nt" else 240).stdout
     store = next((root / ".git").glob("test-graph/graph-*.json"))
     before = store.read_bytes()
     order_log.write_text("", encoding="utf-8")
@@ -501,7 +503,8 @@ def test_release_spot_check_runs_only_the_rounded_seeded_sample(graph_root, monk
     expected_order = [f"{path}::{case}" for path in selected for case in ("test_first", "test_second")]
     random.Random(seed).shuffle(expected_order)
     args = ("run", "--release-spot-check", "--seed", str(seed))
-    run = _test_graph(root, *args)
+    spot_timeout = 240 if os.name == "nt" else 120
+    run = _test_graph(root, *args, timeout=spot_timeout)
     assert "seed 6" in run.stdout and "PASS (2 files)" in run.stdout and f"sampled {selected[0]}" in run.stdout
     assert order_log.read_text(encoding="utf-8").splitlines() == expected_order
     assert store.read_bytes() == before
@@ -509,13 +512,13 @@ def test_release_spot_check_runs_only_the_rounded_seeded_sample(graph_root, monk
     board = json.loads(before)
     board["files"].pop(selected[1])
     store.write_text(json.dumps(board), encoding="utf-8")
-    refusal = _test_graph(root, *args, status=1)
+    refusal = _test_graph(root, *args, status=1, timeout=spot_timeout)
     assert "release gaps" in refusal.stderr and "PASS" not in refusal.stdout
     assert order_log.read_text(encoding="utf-8").splitlines() == expected_order
     store.write_bytes(before)
 
     fail_flag.touch()  # a sampled file fails without changing its inputs
-    failed = _test_graph(root, *args, status=1)
+    failed = _test_graph(root, *args, status=1, timeout=spot_timeout)
     assert f"FAIL {selected[0]}" in failed.stdout and "release spot check: FAIL" in failed.stdout
     assert store.read_bytes() == before
 
@@ -524,7 +527,8 @@ def test_release_preflight_refuses_untracked_code_before_imports(graph_root):
     assert not (graph_root / "dev/release").exists()
     assert not (graph_root / "tests/security_manifest.py").exists()
     clean = subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "run", "--release"],
-                           cwd=graph_root, capture_output=True, text=True, timeout=45, check=False)
+                           cwd=graph_root, capture_output=True, text=True,
+                           timeout=150 if os.name == "nt" else 45, check=False)
     assert clean.returncode == 1, clean.stdout + clean.stderr
     assert "gap" in clean.stdout.lower(), clean.stdout + clean.stderr
     extra = graph_root / "dev/release/__init__.py"

@@ -359,7 +359,8 @@ def test_set_host_concurrent_and_link_handling(tmp_path):
     suffix = ['--ssh', 'example', '--os', 'posix', '--checkout', '/code', '--transfer', '/transfer', '--python', '/python', '--confirm']
     processes = [subprocess.Popen(base + [name] + suffix, cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE) for name in ('one', 'two')]
     for process in processes:
-        out, err = process.communicate(timeout=30)
+        # Allow Windows startup plus the host writer's 30-second lock wait.
+        out, err = process.communicate(timeout=60 if os.name == 'nt' else 30)
         assert process.returncode == 0, (out, err)
     assert set(json.loads(cfg.read_text())) == {'one', 'two'}
     old = cfg.read_bytes()

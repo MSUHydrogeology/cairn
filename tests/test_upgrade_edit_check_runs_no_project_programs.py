@@ -476,6 +476,21 @@ def _first_call_is_the_version(log: Path) -> None:
     assert _logged_calls(log)[0] == ["--version"], _logged_calls(log)
 
 
+def _bound_hang(monkeypatch: pytest.MonkeyPatch, pattern: str) -> None:
+    """Shorten only the sleeping query. Give healthy Git workers time to start."""
+    run_git = U._run_git_sterile
+
+    def bounded(args: list[str], limit: int, target: Path | None = None) -> object:
+        query = "--version" if args == ["--version"] else _subcommand(args)
+        if not query.startswith(pattern):
+            return run_git(args, limit, target)
+        with monkeypatch.context() as timing:
+            timing.setattr(U, "_GIT_TIMEOUT_SECONDS", 2.0 if os.name == "nt" else 0.5)
+            return run_git(args, limit, target)
+
+    monkeypatch.setattr(U, "_run_git_sterile", bounded)
+
+
 @needs_git
 def test_git_that_will_not_start_is_no_guard_and_git_that_does_not_answer_is_cannot_tell(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
@@ -491,18 +506,21 @@ def test_git_that_will_not_start_is_no_guard_and_git_that_does_not_answer_is_can
     assert U._edit_check_prelude(repo) is None
     # A git that starts and then hangs at the work-tree question: not "no guard".
     monkeypatch.setenv("PATH", path)
-    monkeypatch.setattr(U, "_GIT_TIMEOUT_SECONDS", 0.5)
-    log = _stand_in_git(tmp_path, monkeypatch, match="rev-parse --is-inside-work-tree",
-                        failure="hang")
+    pattern = "rev-parse --is-inside-work-tree"
+    _bound_hang(monkeypatch, pattern)
+    log = _stand_in_git(tmp_path, monkeypatch, match=pattern, failure="hang")
     started = time.monotonic()
     with pytest.raises(U._EditCheckCannotTell):
         U._edit_check_prelude(repo)
     assert time.monotonic() - started < 4, "the check must not wait for a hung git"
+    assert (log / "reached").is_file()
     _first_call_is_the_version(log)
     # The same hang at the version question.
-    _stand_in_git(tmp_path, monkeypatch, name="slow-version", match="--version", failure="hang")
+    _bound_hang(monkeypatch, "--version")
+    log = _stand_in_git(tmp_path, monkeypatch, name="slow-version", match="--version", failure="hang")
     with pytest.raises(U._EditCheckCannotTell):
         U._edit_check_prelude(repo)
+    assert (log / "reached").is_file()
 
 
 @needs_git
@@ -893,24 +911,8 @@ def test_every_git_step_that_fails_is_cannot_tell(
     _edited_project(project, capsys)
     agents = (project / "AGENTS.md").read_bytes()
     label = f"{step}:{failure}"
-    run_git = U._run_git_sterile
-
-    def bound_only_the_injected_hang(
-        args: list[str], limit: int, target: Path | None = None,
-    ) -> object:
-        if failure == "hang" and _subcommand(args).startswith(pattern):
-            normal = U._GIT_TIMEOUT_SECONDS
-            # Allow the Windows worker to start the stand-in, as in the
-            # later-group case. It must reach the marker and time out
-            # before the stand-in finishes its five-second sleep.
-            U._GIT_TIMEOUT_SECONDS = 2.0 if os.name == "nt" else 0.5
-            try:
-                return run_git(args, limit, target)
-            finally:
-                U._GIT_TIMEOUT_SECONDS = normal
-        return run_git(args, limit, target)
-
-    monkeypatch.setattr(U, "_run_git_sterile", bound_only_the_injected_hang)
+    if failure == "hang":
+        _bound_hang(monkeypatch, pattern)
     log = _stand_in_git(tmp_path, monkeypatch, match=pattern, failure=failure,
                         code=bad_exit if failure == "non-zero exit" else 0, label=label)
     code, out, err = _upgrade(capsys, project, "--apply")
@@ -980,10 +982,11 @@ def test_apply_goes_on_with_no_git_and_stops_when_git_does_not_answer(
     # repository Git answers too slowly to establish the dirty-tree state.
     monkeypatch.setenv("PATH", path)
     _edited_project(project, capsys)
-    monkeypatch.setattr(U, "_GIT_TIMEOUT_SECONDS", 0.5)
-    log = _stand_in_git(tmp_path, monkeypatch, match="rev-parse --is-inside-work-tree",
-                        failure="hang")
+    pattern = "rev-parse --is-inside-work-tree"
+    _bound_hang(monkeypatch, pattern)
+    log = _stand_in_git(tmp_path, monkeypatch, match=pattern, failure="hang")
     code, out, err = _upgrade(capsys, project, "--apply")
+    assert (log / "reached").is_file()
     assert code == 1 and "could not tell" in err and "--force" in err, (out, err)
     _version_precedes_the_check(log)
 

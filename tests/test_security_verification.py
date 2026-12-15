@@ -1038,16 +1038,16 @@ class TestTheHighRiskDesignationChannels:
     def test_the_high_risk_designation_survives_on_two_tamper_evident_channels(
             self, tmp_path: Path, duties: list[str]) -> None:
         """Each recorded install is source-matched and tamper-evident."""
-        assert STANDING_COMMAND in DOCTRINE_TWIN.read_text()
-        assert STANDING_COMMAND in DOCTRINE_SRC.read_text()
+        assert STANDING_COMMAND in DOCTRINE_TWIN.read_text(encoding="utf-8")
+        assert STANDING_COMMAND in DOCTRINE_SRC.read_text(encoding="utf-8")
 
         rc, target = _scaffold(tmp_path, "modules:\n" + "".join(
             f"  - {name}\n" for name in duties))
         assert rc == 0
-        doctrine = (target / DOCTRINE_DST).read_text()
+        doctrine = (target / DOCTRINE_DST).read_text(encoding="utf-8")
         assert "high-risk Security-Review surfaces" in doctrine
         assert "Review changes even if the project has no standing local verification command" in doctrine
-        agents = (target / "AGENTS.md").read_text()
+        agents = (target / "AGENTS.md").read_text(encoding="utf-8")
         assert (STANDING_COMMAND in agents) == ("security" in duties)
 
         channels = (
@@ -1056,7 +1056,7 @@ class TestTheHighRiskDesignationChannels:
         )
         for rel, src in channels:
             if rel == DOCTRINE_DST:
-                assert "security.py verify local" in (target / rel).read_text()
+                assert "security.py verify local" in doctrine
             else:
                 assert (target / rel).read_bytes() == src.read_bytes(), rel
 

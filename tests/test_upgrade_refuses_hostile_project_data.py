@@ -241,7 +241,8 @@ def test_apply_after_a_clean_stage_never_creates_a_profile_through_a_link(world,
     proc = upgrade(world.project, "--apply")
     assert_plain_refusal(proc)
     assert "upgrade --apply refused (containment)" in proc.stderr
-    assert PROFILE_REL in proc.stderr.replace("\\", "/")
+    # The installer escapes backslashes when displaying untrusted names.
+    assert PROFILE_REL in proc.stderr.replace("\\\\", "/").replace("\\", "/")
     assert snapshot(world.outside) == outside_before, "something outside the project changed"
     assert not (world.outside / "new-profile.yml").exists(), "a profile was created through the link"
     assert profile.is_symlink(), "the link must be left as it was"
