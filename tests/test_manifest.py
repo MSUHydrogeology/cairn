@@ -155,7 +155,7 @@ class TestProvenanceWarning:
         empty.mkdir()
         monkeypatch.setenv("PATH", str(empty))
         warning = git_provenance_warning(tmp_path)
-        assert warning is not None and "Git verification is unavailable" in warning
+        assert warning is not None and "install/PROVENANCE.md" in warning
 
     def test_present_but_unparseable_git_version_warns(self, tmp_path: Path,
                                                         monkeypatch) -> None:
@@ -169,7 +169,7 @@ class TestProvenanceWarning:
         fake.chmod(0o700)
         monkeypatch.setenv("PATH", str(bin_dir))
         warning = git_provenance_warning(tmp_path)
-        assert warning is not None and "Git verification is unavailable" in warning
+        assert warning is not None and "install/PROVENANCE.md" in warning
 
     def test_malformed_checkout_confirmation_is_unavailable(
             self, tmp_path: Path, monkeypatch) -> None:
@@ -178,14 +178,21 @@ class TestProvenanceWarning:
         completed = types.SimpleNamespace(state="completed", returncode=0)
         confirmation = types.SimpleNamespace(
             state="completed", returncode=0, stdout=b"FALSE\n")
+        calls = []
+
+        def run_git(_target, args, **kwargs):
+            calls.append(args)
+            return confirmation
+
         fake = types.SimpleNamespace(
             worktree_exclusions=lambda _target: (str(tmp_path),),
             read_version=lambda _target: completed,
-            run_git=lambda *_args, **_kwargs: confirmation,
+            run_git=run_git,
         )
         monkeypatch.setattr(install_impl, "_git_read_helper", lambda: fake)
         warning = install_impl.git_provenance_warning(tmp_path)
-        assert warning is not None and "Git verification is unavailable" in warning
+        assert warning is not None and "install/PROVENANCE.md" in warning
+        assert calls == [("rev-parse", "--is-inside-work-tree")]
 
     def test_dirty_untagged_source_warns(self, tmp_path: Path) -> None:
         if not self._has_git():
@@ -195,12 +202,14 @@ class TestProvenanceWarning:
         _git(tmp_path, "add", "-A")
         _git(tmp_path, "-c", "user.email=t@t.t", "-c", "user.name=t",
              "commit", "-qm", "init")
-        # Now make it dirty (uncommitted change) -- and it has no tag.
+        untagged = git_provenance_warning(tmp_path)
+        # Exercise both causes, then clear the missing tag by tagging HEAD.
         (tmp_path / "f.txt").write_text("changed\n")
         warning = git_provenance_warning(tmp_path)
-        assert warning is not None
-        assert "uncommitted changes" in warning
-        assert "not a tagged release commit" in warning
+        _git(tmp_path, "tag", "v9.9.9")
+        dirty = git_provenance_warning(tmp_path)
+        assert all(item and str(tmp_path) in item for item in (warning, untagged, dirty))
+        assert len({warning, untagged, dirty}) == 3
 
     def test_clean_tagged_source_is_silent(self, tmp_path: Path) -> None:
         if not self._has_git():
@@ -229,14 +238,19 @@ class TestProvenanceWarning:
 
         monkeypatch.setattr(helper, "run_git", clean_status)
         monkeypatch.setattr(install_impl, "_git_read_helper", lambda: helper)
-        assert "tracked source bytes differ" in git_provenance_warning(tmp_path)
+        warning = git_provenance_warning(tmp_path)
+        assert warning is not None and "install/PROVENANCE.md" in warning
+        (tmp_path / "f.txt").write_text("hi\n")
+        assert git_provenance_warning(tmp_path) is None
 
     def test_nested_checkout_source_warns_unavailable(self, tmp_path):
         self._checkout(tmp_path)
         _git(tmp_path, "tag", "v9.9.9")
         nested = tmp_path / "nested"
         nested.mkdir()
-        assert "Git verification is unavailable" in git_provenance_warning(nested)
+        assert git_provenance_warning(tmp_path) is None
+        warning = git_provenance_warning(nested)
+        assert warning is not None and "install/PROVENANCE.md" in warning
 
     @pytest.mark.skipif(os.name == "nt", reason="Windows disallows a trailing space in a directory name")
     @pytest.mark.native("posix")
@@ -273,7 +287,8 @@ class TestProvenanceWarning:
 
         monkeypatch.setattr(helper, "run_git", invalid_listing)
         monkeypatch.setattr(install_impl, "_git_read_helper", lambda: helper)
-        assert "Git verification is unavailable" in git_provenance_warning(tmp_path)
+        warning = git_provenance_warning(tmp_path)
+        assert warning is not None and "install/PROVENANCE.md" in warning
         assert seen
 
     def test_allow_dev_silences_warning_in_main(

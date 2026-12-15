@@ -215,7 +215,7 @@ def test_read_all_pages_and_reconcile_only_the_target(project, stores, forge_api
             expected.append((project.host, verb, f"{project.endpoint}/{component}", update,
                              "Bearer test-target-value"))
     elif "--force-update" in flags:
-        assert "would update" in out
+        assert any(repr(project.records[2]["name"]) in line for line in out.splitlines())
     assert forge_api.calls == expected
 
 
@@ -246,8 +246,9 @@ def test_missing_local_credential_refuses_before_https(project, stores, forge_ap
     stores.configure(scoped_token="")
     assert labels.main([*project.args, "--apply"]) == 2
     err = capsys.readouterr().err
-    assert "no usable credential" in err
-    assert "GH_ENTERPRISE_TOKEN" in err or "GITLAB_PRIVATE_TOKEN" in err
+    assert project.host in err
+    credential = "GH_ENTERPRISE_TOKEN" if project.forge == "github" else "GITLAB_PRIVATE_TOKEN"
+    assert credential in err
     assert "credential-sentinel" not in err
     assert forge_api.calls == []
 
@@ -327,5 +328,5 @@ def test_write_failure_stops_remaining_writes(project, stores, forge_api, capsys
     assert labels.main([*project.args, "--apply", "--force-update"]) == 2
     assert [method for _, method, *_ in forge_api.calls] == ["GET", "GET", "POST"]
     err = capsys.readouterr().err
-    assert "create label 'new'" in err and "HTTP 403" in err
+    assert repr(project.records[0]["name"]) in err and "HTTP 403" in err
     assert "private-reply-sentinel" not in err

@@ -510,8 +510,8 @@ def test_b6_the_dispatcher_document_and_the_human_summary_are_disjoint(
     with pytest.raises(ValueError):
         json.loads(human.stdout.decode())
     assert "cairn-security-result: CLEAN" in human.stdout.decode()
-    assert "not a deployed CLEAN" in human.stdout.decode()
-    assert "not a deployed CLEAN" in document["details"]
+    assert document["evidence_mode"] in human.stdout.decode()
+    assert document["evidence_mode"] in document["details"]
 
 
 # ---------------------------------------------------------------------------

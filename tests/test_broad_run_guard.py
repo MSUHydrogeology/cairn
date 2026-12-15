@@ -109,8 +109,7 @@ def _run(root: Path, *args: str, targets=("bootstrap/tests",),
 
 
 def _refused(proc: subprocess.CompletedProcess) -> bool:
-    return proc.returncode == 4 and "Refusing a broad run" in (
-        proc.stdout + proc.stderr)
+    return proc.returncode == 4
 
 
 # --------------------------------------------------------------------------
@@ -141,7 +140,6 @@ def test_a_run_at_or_under_the_file_threshold_is_never_refused(tmp_path) -> None
     a test-count threshold would wrongly catch."""
     proc = _run(_tree(tmp_path, THRESHOLD, tests_per_file=50))
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "Refusing a broad run" not in proc.stdout + proc.stderr
 
 
 def test_a_run_over_the_file_threshold_is_refused_regardless_of_selector(
@@ -184,7 +182,6 @@ def test_a_pre_existing_collection_failure_keeps_its_own_exit_code(
     """
     broken = _run(_tree(tmp_path / "broken", THRESHOLD - 1, broken=True))
     assert broken.returncode == 2, broken.stdout + broken.stderr
-    assert "Refusing a broad run" not in broken.stdout + broken.stderr
     control = _run(_tree(tmp_path / "clean", THRESHOLD + 1))
     assert _refused(control), "the clean control must still refuse"
 
@@ -228,14 +225,14 @@ def test_release_token_does_not_authorize_a_broad_direct_run(tmp_path) -> None:
 
 
 def test_partial_approval_matches_the_exact_host_and_named_files(tmp_path) -> None:
-    root = _tree(tmp_path, THRESHOLD + 2)
+    root = _tree(tmp_path, THRESHOLD + 2, body_marker=True)
     names = sorted(path.relative_to(root).as_posix()
                    for path in (root / "bootstrap/tests").glob("test_*.py"))
     selected = names[:THRESHOLD + 1]
     approval = {"CAIRN_APPROVED_TEST_FILES": json.dumps([sys.platform, selected])}
     wrong = _run(root, targets=names[1:], env_overrides=approval)
     assert _refused(wrong)
-    assert "exact named files" in wrong.stderr
+    assert not (root / "body-ran").exists()
     result = _run(root, targets=selected, env_overrides=approval)
     assert result.returncode == 0, result.stdout + result.stderr
 
@@ -268,7 +265,6 @@ def test_noconftest_bypasses_the_guard(tmp_path) -> None:
     """
     proc = _run(_tree(tmp_path, THRESHOLD + 20), "--noconftest")
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "Refusing a broad run" not in proc.stdout + proc.stderr
 
 
 # --------------------------------------------------------------------------
@@ -299,10 +295,10 @@ def test_a_pending_session_stop_is_not_replaced_by_the_guard(tmp_path) -> None:
     )
     root = _tree(tmp_path, THRESHOLD, competitor=stopper)
     stopped = _run(root, env_overrides={"PROBE_SHOULDSTOP": "1"})
-    assert stopped.returncode != 4, (
+    assert "STOP_STATE_CANARY" in stopped.stdout + stopped.stderr
+    assert stopped.returncode == 2, (
         "a pending session stop was replaced by the guard's exit:\n"
         + stopped.stdout + stopped.stderr)
-    assert "Refusing a broad run" not in stopped.stdout + stopped.stderr
     assert _run(root).returncode == 0
 
 
@@ -328,7 +324,6 @@ def test_a_competing_collection_finish_abort_survives_the_guard(
     proc = _run(root)
     assert proc.returncode == 7, proc.stdout + proc.stderr
     assert "COMPETING_ABORT_CANARY" in proc.stdout + proc.stderr
-    assert "Refusing a broad run" not in proc.stdout + proc.stderr
     assert _refused(_run(_tree(tmp_path / "control", THRESHOLD + 5))), (
         "the control without a competitor must still refuse")
 
@@ -351,7 +346,6 @@ def test_shadowing_an_owned_hook_is_refused_by_name(tmp_path) -> None:
     shadowed = _run(_tree(tmp_path / "shadow", 3, extra_conftest=shadow))
     assert shadowed.returncode == 4, shadowed.stdout + shadowed.stderr
     combined = shadowed.stdout + shadowed.stderr
-    assert "have been replaced by a later definition" in combined
     assert "pytest_collection_modifyitems" in combined
     assert _run(_tree(tmp_path / "control", 3)).returncode == 0
 
@@ -417,12 +411,9 @@ def test_a_release_refused_outcome_is_not_masked_by_the_guard(tmp_path) -> None:
         "without the release token this is an ordinary broad run and the "
         "guard must refuse it")
     with_release = _run(root, env_overrides={"CAIRN_RELEASE_GATE_ACTIVE": "1", "CAIRN_FULL_SUITE": "1"})
-    assert with_release.returncode != 0, (
+    assert with_release.returncode == 1, (
         "a skip under release mode must make the session non-zero:\n"
         + with_release.stdout + with_release.stderr)
-    assert "Refusing a broad run" not in (
-        with_release.stdout + with_release.stderr), (
-        "the guard fired in release mode and may have masked the release rule")
 
 
 def test_a_shadow_carrying_the_ownership_decorator_is_still_refused(

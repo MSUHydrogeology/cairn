@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -151,13 +152,20 @@ def _run_check_cairn_cli(root: Path, base: Path):
     return result, marker
 
 
+def _reported_review_ids(output):
+    entries = re.findall(r"(?m) (\S+):(\d+): [^;\n]*?\b([A-Z][A-Z-]*\d+);", output)
+    return sorted((path.replace(os.sep, "/"), int(line), identifier)
+                  for path, line, identifier in entries)
+
+
 class TestContentComposition:
     def test_selfcheck_cli_discovers_broken_markdown_without_decoy(
             self, tmp_path: Path) -> None:
         root = _check_cairn_delivery(tmp_path)
         result, _marker = _run_check_cairn_cli(root, tmp_path)
         assert result.returncode == 1, result.stdout
-        assert "broken.md" in result.stderr and "broken link target" in result.stderr
+        assert any("broken.md:3:" in line and "`missing.md`" in line
+                   for line in result.stderr.splitlines())
         # AGENTS.md is a second scanned Markdown file: tool_startup.py needs it at the root.
         assert "across 2 file(s)" in result.stderr
 
@@ -171,7 +179,8 @@ class TestContentComposition:
         root = _check_cairn_delivery(tmp_path / "candidate", literal_decoy=True)
         candidate, _marker = _run_check_cairn_cli(root, tmp_path / "candidate")
         assert candidate.returncode == 1, candidate.stdout
-        assert "broken.md" in candidate.stderr and "broken link target" in candidate.stderr
+        assert any("broken.md:3:" in line and "`missing.md`" in line
+                   for line in candidate.stderr.splitlines())
         assert "across 3 file(s)" in candidate.stderr
 
         mutant_root = _check_cairn_delivery(
@@ -211,7 +220,8 @@ class TestContentComposition:
             cwd=cwd, env=env, text=True, capture_output=True, timeout=30,
         )
         assert result.returncode == 1, result.stderr
-        assert "broken link target" in result.stderr, result.stderr
+        assert any("broken.md:3:" in line and "`missing.md`" in line
+                   for line in result.stderr.splitlines()), result.stderr
         assert "helper-ran" in marker.read_text(encoding="utf-8")
         assert not decoy_marker.exists()
 
@@ -243,9 +253,12 @@ class TestContentComposition:
             "--root", str(tmp_path), "--no-content-scan", "--no-layout-check"])
         captured = capsys.readouterr()
         assert status == 1
-        assert "broken.md" in captured.err and "broken link target" in captured.err
-        assert "temporary review ID CR2" in captured.err
-        assert "temporary review ID SR-2" in captured.err
+        assert any("broken.md:3:" in line and "`missing.md`" in line
+                   for line in captured.err.splitlines())
+        assert _reported_review_ids(captured.err) == [
+            ("docs/broken.md", 1, "CR2"),
+            ("templates/modules/team-gated/example.py", 1, "SR-2"),
+        ]
         assert calls == [
             ("ls-files", "-z", "--cached", "--stage"),
             ("ls-files", "-z", "--", "CHANGELOG.md", "docs",
@@ -321,7 +334,10 @@ class TestContentComposition:
         refs = [f for f in result.flags if f.kind == "path"]
         assert any("docs/methodology/roles.md" in f.message for f in refs)
         assert any("docs/methodology/rationale.md" in f.message for f in refs)
-        assert "duplicate key" in capsys.readouterr().err
+        config = check_cairn.link_check.load_scanner_config(tmp_path)
+        assert config.present and not config.valid
+        diagnostic = capsys.readouterr().err
+        assert settings.name in diagnostic and "links" in diagnostic
 
     def test_legacy_internal_ref_file_comment_keeps_prefix_and_empty_reason(
         self, tmp_path: Path,
@@ -385,19 +401,15 @@ class TestContentComposition:
         ])
         captured = capsys.readouterr()
         assert status == 0
-        assert 'docs/guide.md:1: temporary review ID CR1' in captured.err
-        assert 'docs/guide.md:1: temporary review ID F2' in captured.err
-        assert 'templates/modules/team-gated/guide.md:1: temporary review ID SR-C1' in captured.err
-        assert 'CHANGELOG.md:1: temporary review ID R5' in captured.err
-        assert 'templates/modules/team-gated/example.py:1: temporary review ID SR-1' in captured.err
-        assert 'templates/modules/team-gated/example.py:2: temporary review ID SR-5' in captured.err
-        assert 'Bare R1' not in captured.err
-        assert 'N1.r2' not in captured.err
-        assert '(II3)' not in captured.err
-        assert '(F401)' not in captured.err
-        assert 'method R6' not in captured.err
-        assert 'gate SR1' not in captured.err
-        assert '6 advisory review-ID warning(s)' in captured.err
+        assert _reported_review_ids(captured.err) == [
+            ("CHANGELOG.md", 1, "R5"),
+            ("docs/guide.md", 1, "CR1"),
+            ("docs/guide.md", 1, "F2"),
+            ("templates/modules/team-gated/example.py", 1, "SR-1"),
+            ("templates/modules/team-gated/example.py", 2, "SR-5"),
+            ("templates/modules/team-gated/guide.md", 1, "SR-C1"),
+        ]
+
 
     def test_module_python_only_runs_warning_scan_without_markdown_gates(
         self, tmp_path: Path, capsys,
@@ -411,10 +423,11 @@ class TestContentComposition:
         ])
         captured = capsys.readouterr()
         assert status == 0
-        assert 'temporary review ID SR-1' in captured.err
-        assert 'advisory review-ID warning(s); exit status is unchanged' in captured.err
-        assert 'no Markdown files found' not in captured.err
-        assert 'Markdown file(s) scanned' not in captured.out
+        assert _reported_review_ids(captured.err) == [
+            ("templates/modules/team-gated/example.py", 1, "SR-1"),
+        ]
+        assert captured.out == ""
+
 
     def test_module_python_and_markdown_share_the_warning_selection(
         self, tmp_path: Path, capsys,
@@ -432,8 +445,10 @@ class TestContentComposition:
         ])
         captured = capsys.readouterr()
         assert status == 0
-        assert 'templates/modules/team-gated/example.py:1: temporary review ID SR-1' in captured.err
-        assert 'docs/guide.md:1: temporary review ID CR2' in captured.err
+        assert _reported_review_ids(captured.err) == [
+            ("docs/guide.md", 1, "CR2"),
+            ("templates/modules/team-gated/example.py", 1, "SR-1"),
+        ]
         assert 'OK -- 1 Markdown file(s) scanned' in captured.out
 
     def test_docs_python_is_not_supported_and_does_not_warn(
@@ -447,7 +462,7 @@ class TestContentComposition:
         captured = capsys.readouterr()
         assert status == 2
         assert 'no Markdown files found' in captured.err
-        assert 'temporary review ID' not in captured.err
+        assert not _reported_review_ids(captured.err)
 
 
     def test_review_id_exception_is_exact_context_not_file_wide(
@@ -471,8 +486,7 @@ class TestContentComposition:
         ])
         captured = capsys.readouterr()
         assert status == 0
-        assert 'docs/example.md:1: temporary review ID R1' not in captured.err
-        assert 'docs/example.md:2: temporary review ID R1' in captured.err
+        assert _reported_review_ids(captured.err) == [("docs/example.md", 2, "R1")]
 
 
 @pytest.fixture
