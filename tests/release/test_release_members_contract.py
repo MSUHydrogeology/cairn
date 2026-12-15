@@ -84,7 +84,7 @@ def _env() -> dict[str, str]:
 
 
 def _sequence(root: Path, *, omit: str | None = None, adopter: bool = False,
-              family: str = "xunit2") -> subprocess.CompletedProcess:
+              family: str = "xunit2") -> tuple[subprocess.CompletedProcess, subprocess.CompletedProcess]:
     report = root / "pytest.xml"
     env = _env()
     start = time.time_ns()
@@ -97,15 +97,15 @@ def _sequence(root: Path, *, omit: str | None = None, adopter: bool = False,
         args.extend(["--required-files", "required.json"])
     tested = subprocess.run(pytest_argv, cwd=root, env=env, capture_output=True, text=True, timeout=30)
     checked = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True, timeout=30)
-    return subprocess.CompletedProcess(args, tested.returncode or checked.returncode,
-                                       tested.stdout + checked.stdout, tested.stderr + checked.stderr)
+    return tested, checked
 
 
 @pytest.mark.parametrize("family", ["xunit1", "xunit2"])
 def test_actual_pytest_identities_are_accepted_by_the_comparator(project: Path, family: str):
-    result = _sequence(project, family=family)
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "release membership: PASS: 14 required files" in result.stdout
+    tested, checked = _sequence(project, family=family)
+    assert tested.returncode == 0, tested.stdout + tested.stderr
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    assert len(ET.parse(project / "pytest.xml").findall(".//testcase")) == 14
 
 
 @pytest.mark.parametrize("omit", [
@@ -114,10 +114,11 @@ def test_actual_pytest_identities_are_accepted_by_the_comparator(project: Path, 
     _EXPECTED_RELEASE_PATHS["test_portable_security_sweeps.py"],
 ])
 def test_actual_security_omission_fails_after_pytest_passes(project: Path, omit: str):
-    result = _sequence(project, omit=omit)
-    assert result.returncode != 0
-    assert "13 passed" in result.stdout
-    assert omit in result.stderr
+    tested, checked = _sequence(project, omit=omit)
+    assert tested.returncode == 0
+    assert checked.returncode != 0
+    assert len(ET.parse(project / "pytest.xml").findall(".//testcase")) == 13
+    assert omit in checked.stderr
 
 
 @pytest.mark.parametrize("omit", [False, True])
@@ -125,20 +126,20 @@ def test_adopter_owned_slow_selection_is_independent(project: Path, omit: bool):
     slow = "tests/test_slow.py"
     (project / slow).write_text("def test_slow():\n    assert True\n")
     (project / "required.json").write_text(json.dumps([slow]))
-    result = _sequence(project, adopter=True, omit=slow if omit else None)
-    assert "passed" in result.stdout
-    assert (result.returncode != 0) is omit, result.stdout + result.stderr
+    tested, checked = _sequence(project, adopter=True, omit=slow if omit else None)
+    assert tested.returncode == 0
+    assert (checked.returncode != 0) is omit, checked.stdout + checked.stderr
     if omit:
-        assert slow in result.stderr
+        assert slow in checked.stderr
 
 
 def test_pytest_failure_is_preserved_even_if_comparison_passes(project: Path):
     (project / "tests/test_optional.py").write_text(
         "def test_optional():\n    assert False\n")
-    result = _sequence(project)
-    assert result.returncode == 1
-    assert "release membership: PASS" in result.stdout
-    assert "1 failed" in result.stdout
+    tested, checked = _sequence(project)
+    assert tested.returncode == 1
+    assert checked.returncode == 0
+    assert len(ET.parse(project / "pytest.xml").findall(".//testcase/failure")) == 1
 
 
 def _xml(*, classname: str = "tests.test_security_lint",

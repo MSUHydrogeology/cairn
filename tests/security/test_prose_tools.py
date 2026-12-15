@@ -832,11 +832,17 @@ def test_replacer_refuses_oversized_json_batch_and_decoded_pair(tmp_path: Path) 
     result = _run(repo, "replace", "AGENTS.md", "--batch", str(batch))
     assert result.returncode == 2 and target.read_bytes() == before
 
-    batch.write_text(json.dumps([{"old": "bounded", "new": "x" * (8 * 1024 * 1024 + 1)}]),
+    limit = 8 * 1024 * 1024
+    # With a valid-sized pair, the command reaches matching, which returns 1
+    # for the deliberately absent old text. One more byte must refuse earlier.
+    batch.write_text(json.dumps([{"old": "missing-fixture-text", "new": "x" * limit}]),
+                     encoding="utf-8")
+    within = _run(repo, "replace", "AGENTS.md", "--batch", str(batch))
+    assert within.returncode == 1 and target.read_bytes() == before
+    batch.write_text(json.dumps([{"old": "missing-fixture-text", "new": "x" * (limit + 1)}]),
                      encoding="utf-8")
     result = _run(repo, "replace", "AGENTS.md", "--batch", str(batch))
     assert result.returncode == 2
-    assert "decoded pair exceeds 8 MiB" in result.stdout
     assert target.read_bytes() == before
     assert list(repo.glob(".cairn-write-*")) == []
 
@@ -846,10 +852,13 @@ def test_replacer_refuses_more_than_256_batch_pairs(tmp_path: Path) -> None:
     target = repo / "AGENTS.md"
     before = target.read_bytes()
     batch = tmp_path / "batch.json"
-    batch.write_text(json.dumps([{"old": "x", "new": "y"} for _ in range(257)]), encoding="utf-8")
+    pairs = [{"old": "missing-fixture-text", "new": "y"}] * 256
+    batch.write_text(json.dumps(pairs), encoding="utf-8")
+    within = _run(repo, "replace", "AGENTS.md", "--batch", str(batch))
+    assert within.returncode == 1 and target.read_bytes() == before
+    batch.write_text(json.dumps([*pairs, pairs[0]]), encoding="utf-8")
     result = _run(repo, "replace", "AGENTS.md", "--batch", str(batch))
     assert result.returncode == 2
-    assert "batch must contain 1 to 256 pairs" in result.stdout
     assert target.read_bytes() == before
     assert list(repo.glob(".cairn-write-*")) == []
 
@@ -903,7 +912,7 @@ def test_replacer_refuses_oversized_result_before_write(tmp_path: Path) -> None:
     old.write_bytes(b"zz"); new.write_bytes(b"x" * (8 * 1024 * 1024))
     result = _run(repo, "replace", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 2
-    assert "replacement result exceeds 8 MiB" in result.stdout
+    assert len(before) - len(old.read_bytes()) + new.stat().st_size == 8 * 1024 * 1024 + 1
     assert target.read_bytes() == before
     assert list(repo.glob(".cairn-write-*")) == []
 

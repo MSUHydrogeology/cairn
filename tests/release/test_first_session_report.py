@@ -56,9 +56,8 @@ def test_calm_advisory_is_idempotent_across_a_force_rerun(
     out = capsys.readouterr().out
     claude_lines = [
         ln for ln in out.splitlines()
-        if "Skills fan-out" in ln and "claude-code" in ln
+        if "[copy]" in ln and "claude-code" in ln
     ]
-    assert claude_lines, "expected the claude-code row on the re-run too"
-    for line in claude_lines:
-        assert "skipped" not in line.lower()
-        assert "error" not in line.lower()
+    line, = claude_lines
+    assert ".claude" in line
+    assert not (tmp_path / ".claude").exists()

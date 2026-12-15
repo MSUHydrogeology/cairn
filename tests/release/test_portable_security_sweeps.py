@@ -2199,9 +2199,9 @@ def test_an_invalid_argv_refuses_with_the_argv_reason_not_a_missing_report(
     rc, record, out = _admit_cmd(runner_path, cand, sweep_target)
     assert rc == 20, out
     refusals = " ".join(record["refusals"])
-    assert "did not accept the runner-owned argv" in refusals, refusals
-    assert "wrote no report" not in refusals, refusals
-    assert "output-schema drift" not in refusals, refusals
+    assert record["end_to_end"] == {"current-tree": {}}
+    assert all(item in refusals for item in ("current-tree", "clean"))
+    assert re.search(r"\b1\b", refusals)
 
 
 def test_a_findings_exit_with_no_reported_finding_is_degraded(
@@ -2680,8 +2680,11 @@ def test_verify_version_support_refuses_a_candidate_that_drops_a_required_option
     runner = runner_copy(tmp_path)
     rc, record, out = _admit_cmd(runner, cand, sweep_target)
     assert rc == 20, out
-    assert any("did not accept the runner-owned argv" in r
-               for r in record["refusals"]), record["refusals"]
+    assert record["admit"] is False
+    assert record["end_to_end"] == {"current-tree": {}}
+    failure, = record["refusals"]
+    assert all(item in failure for item in ("current-tree", "clean"))
+    assert re.search(r"\b2\b", failure)
 
 
 def test_verify_version_support_refuses_a_candidate_that_contacts_a_remote(
@@ -2701,21 +2704,27 @@ def test_verify_version_support_refuses_a_candidate_that_contacts_a_remote(
     runner = runner_copy(tmp_path)
     rc, record, out = _admit_cmd(runner, cand, sweep_target)
     assert rc == 20, out
-    assert any("network canary" in r for r in record["refusals"]), (
-        record["refusals"]
-    )
+    assert record["admit"] is False
+    assert record["network_observation"]["canary_connections"] > 0
 
 
 def test_verify_version_support_refuses_a_candidate_with_an_output_schema_drift(
     tmp_path: Path, sweep_target: Path
 ) -> None:
-    cand = fake_tool(tmp_path / "candidate-bin", report_body='{"results": []}')
+    body = '{"results": []}'
+    cand = fake_tool(tmp_path / "candidate-bin", report_body=body)
+    sample = tmp_path / "report.json"
+    sample.write_text(body, encoding="utf-8")
+    inspector = load_runner()
+    with pytest.raises(inspector.Degraded) as expected:
+        inspector.read_report(str(sample))
     runner = runner_copy(tmp_path)
     rc, record, out = _admit_cmd(runner, cand, sweep_target)
     assert rc == 20, out
-    assert any("output-schema drift" in r for r in record["refusals"]), (
-        record["refusals"]
-    )
+    assert record["admit"] is False
+    assert record["end_to_end"] == {"current-tree": {}}
+    failure, = record["refusals"]
+    assert all(item in failure for item in ("current-tree", "clean", str(expected.value)))
 
 
 def test_verify_version_support_cannot_mutate_the_source_version_set(
@@ -2756,9 +2765,9 @@ def test_verify_version_support_refuses_without_the_confirmation_argument(
     assert rc == 20, out
     assert read_log(log) == [], "the candidate was invoked without confirmation"
     assert record["unadmitted_binary_executed"] is None
-    assert any("mandatory" in r and "absent" in r for r in record["refusals"]), (
-        record["refusals"]
-    )
+    assert record["admit"] is False
+    assert "end_to_end" not in record
+    assert any("--confirm-executing-an-unadmitted-binary" in r for r in record["refusals"])
     assert "--confirm-executing-an-unadmitted-binary" in out
 
 
@@ -2772,8 +2781,8 @@ def test_the_emitted_record_states_that_an_unadmitted_binary_was_executed(
     executed = record["unadmitted_binary_executed"]
     assert executed is not None
     assert executed["path"] == str(cand)
-    assert len(executed["sha256"]) == 64
-    assert "has NOT" in executed["statement"] and "admitted" in executed["statement"]
+    assert executed["sha256"] == hashlib.sha256(cand.read_bytes()).hexdigest()
+    assert executed["resolved"] == str(cand.resolve())
 
 
 def test_the_human_report_opens_with_the_unadmitted_execution_statement(
@@ -2791,8 +2800,8 @@ def test_the_human_report_opens_with_the_unadmitted_execution_statement(
     # The report must carry other lines the statement outranks; without one, an
     # insert-at-front and an append are indistinguishable and this node would be
     # vacuous with respect to position -- measured, then fixed.
-    assert any("admission matrix: repository under check" in ln
-               for ln in lines[1:]), lines
+    target_display = json.dumps(str(sweep_target.resolve()), ensure_ascii=True)
+    assert any(target_display in ln for ln in lines[1:-1]), lines
 
 
 def test_verify_version_support_refuses_a_candidate_inside_the_repository_under_check(
@@ -2804,8 +2813,8 @@ def test_verify_version_support_refuses_a_candidate_inside_the_repository_under_
     runner = runner_copy(tmp_path)
     rc, record, out = _admit_cmd(runner, inside, sweep_target)
     assert rc == 20, out
-    assert any("lexical" in r and "inside the repository under check" in r
-               for r in record["refusals"]), record["refusals"]
+    assert record["unadmitted_binary_executed"] is None
+    assert any(repr(str(inside)) in r for r in record["refusals"]), record["refusals"]
     assert read_log(log) == []
 
     real = fake_tool(sweep_target / "tools_real", findings=[], log=log)
@@ -2813,8 +2822,8 @@ def test_verify_version_support_refuses_a_candidate_inside_the_repository_under_
     make_symlink(linked, real)
     rc2, record2, out2 = _admit_cmd(runner, linked, sweep_target)
     assert rc2 == 20, out2
-    assert any("resolved" in r and "inside the repository under check" in r
-               for r in record2["refusals"]), record2["refusals"]
+    assert record2["unadmitted_binary_executed"] is None
+    assert any(repr(str(real.resolve())) in r for r in record2["refusals"]), record2["refusals"]
     assert read_log(log) == []
 
 
@@ -2831,7 +2840,11 @@ def test_verify_version_support_refuses_a_relative_candidate_path(
              "PYTHONDONTWRITEBYTECODE": "1"},
     )
     assert proc.returncode == 20, proc.stdout
-    assert "is not absolute" in proc.stdout
+    record = json.loads(proc.stdout.splitlines()[-1])
+    assert record["admit"] is False
+    assert record["unadmitted_binary_executed"] is None
+    reason, = record["refusals"]
+    assert repr("candidate") in reason
 
 
 def test_reduced_mode_is_reachable_without_any_source_change(

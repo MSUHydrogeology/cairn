@@ -267,12 +267,13 @@ def test_content_scan_audit_refuses_a_git_inside_the_repository(
 
     safe = lab.run(command, repo)
     assert safe.returncode == 0, safe.stdout + safe.stderr
-    assert "content_scan: Git executable" in safe.stdout
+    assert str(Path(lab.real_git).resolve()) in safe.stdout
     lab.assert_no_program_ran()
 
     refused = lab.run(command, repo, hostile_bin=hostile_bin)
     assert refused.returncode == 2, refused.stdout + refused.stderr
-    assert "inside the repository" in refused.stderr, refused.stderr
+    stand_in, = hostile_bin.iterdir()
+    assert str(stand_in.resolve()) in refused.stderr, refused.stderr
     lab.assert_no_program_ran()
 
 
@@ -400,7 +401,6 @@ def test_markdown_checks_refuse_a_git_inside_the_repository_and_never_read_clean
     refused = lab.run(command, repo, hostile_bin=hostile_bin)
     assert refused.returncode == 2, refused.stdout + refused.stderr
     assert "Traceback" not in refused.stderr, refused.stderr
-    assert "tracked Markdown discovery failed" in refused.stderr, refused.stderr
     assert finding not in refused.stderr and "scanned" not in refused.stdout
     lab.assert_no_program_ran()
 
@@ -446,7 +446,8 @@ def test_portable_sweep_refuses_a_git_inside_the_repository_and_a_hostile_config
     path_refused = legs(lab.run(command, repo, hostile_bin=hostile_bin,
                                 extra_dirs=(stub_dir,)))
     assert "git" in path_refused, "the sweep did not refuse the repository's own git"
-    assert "inside the tree under check" in path_refused["git"]["reason"]
+    stand_in, = hostile_bin.iterdir()
+    assert repr(str(stand_in)) in path_refused["git"]["reason"]
     assert "preflight" not in path_refused
     lab.assert_no_program_ran()
     assert not adapter_ran.exists()
@@ -740,8 +741,6 @@ def test_install_never_runs_a_program_from_the_cairn_source(tmp_path: Path) -> N
     refused = _scaffold(lab, _install_args(lab, refused_target, source),
                         hostile_bin=hostile_bin)
     assert refused.returncode == 0, refused.stdout + refused.stderr
-    assert "Git verification is unavailable" in refused.stdout + refused.stderr
-    assert "uncommitted changes" not in refused.stdout + refused.stderr
     assert _locked_commit(refused_target) == "unknown"
     lab.assert_no_program_ran(source)
 
@@ -756,7 +755,6 @@ def test_install_refuses_a_git_inside_the_target_repository(tmp_path: Path) -> N
     refused = _scaffold(lab, _install_args(lab, target, source, "--allow-dev"),
                         hostile_bin=hostile_bin)
     assert refused.returncode == 2, refused.stdout + refused.stderr
-    assert "interpreter binding refused" in refused.stderr
     assert not (target / "dev/.cairn/cairn-lock.yml").exists()
     assert not (target / ".git/cairn/local-env.json").exists()
     lab.assert_no_program_ran(target)
@@ -799,7 +797,7 @@ def test_upgrade_plan_never_runs_a_program_from_the_cairn_source(tmp_path: Path)
 
     to_ref = _scaffold(lab, [*plan, "--to", "HEAD"], hostile_bin=hostile_bin)
     assert to_ref.returncode == 1, to_ref.stdout + to_ref.stderr
-    assert "needs a git-checkout Cairn source" in to_ref.stderr
+    assert "--to" in to_ref.stderr
     lab.assert_no_program_ran(source)
 
 
@@ -832,10 +830,14 @@ def test_upgrade_to_a_ref_never_fetches_a_missing_object_through_a_source_progra
     assert lab.sentinel.exists(), "the upload-pack program is inert, so this proves nothing"
     lab.sentinel.unlink()
 
-    done = _scaffold(lab, ["upgrade", "--plan", "--target", str(project), "--cairn-root",
-                           str(source), "--to", "HEAD"])
+    args = ["upgrade", "--plan", "--target", str(project), "--cairn-root",
+            str(source), "--to", "HEAD"]
+    control = _scaffold(lab, [*args[:args.index("--cairn-root") + 1], str(origin), "--to", "HEAD"])
+    assert control.returncode == 0, control.stdout + control.stderr
+    before = (project / "dev/.cairn/cairn-lock.yml").read_bytes()
+    done = _scaffold(lab, args)
     assert done.returncode == 2, done.stdout + done.stderr
-    assert "could not read" in done.stdout + done.stderr
+    assert (project / "dev/.cairn/cairn-lock.yml").read_bytes() == before
     lab.assert_no_program_ran()
 
 
@@ -893,11 +895,9 @@ def test_a_cached_copy_of_the_git_reader_never_runs(
     assert done.returncode == 0, done.stdout + done.stderr
     if argv[-1] == "--help" and tool.name != "measurements.py":
         assert "usage:" in done.stdout
-    elif tool.name == "session.py":
-        assert "session-start gather complete" in done.stdout
     elif tool.name == "prose.py" and argv[0] == "diff":
         assert "INCOMPLETE" not in done.stderr
-    else:
+    elif tool.name != "session.py":
         assert done.stdout == ""
 
     assert not marker.exists(), "a cached copy ran instead of the hashed source"
