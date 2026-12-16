@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
 **Proposal costs**: omit
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 7b3c88156 (Codex, 2026-12-15); plan security 926a9d550 (Codex, 2026-12-15)
