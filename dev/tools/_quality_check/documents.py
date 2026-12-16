@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -436,13 +437,27 @@ def check_tree(root: Path, files: list[Path],
     - Flag adopter instructions that point to unshipped Cairn-internal paths
       through inline links, reference definitions or backticked paths unless
       the reference is explicitly allowed.
+    - Reject invalid scanner exceptions and report the configuration diagnostic
+      on standard error.
     - Enable external link probes only when requested and apply the supplied host policy.
     """
+    config = scanner_config or load_prose("links").load_scanner_config(root)
+    if config.diagnostic:
+        print(f"quality_check: {config.diagnostic}", file=sys.stderr)
+    return _check_tree(
+        root, files, check_external=check_external, external_allow=external_allow,
+        content_scan_enabled=content_scan_enabled, allow_hosts=allow_hosts,
+        config=config,
+    )
+
+
+def _check_tree(root: Path, files: list[Path], *, check_external: bool,
+                content_scan_enabled: bool, allow_hosts: set[str] | None,
+                config, external_allow: list[str] | None = None) -> Result:
     link_check = load_prose("links")
     allow = external_allow if external_allow is not None else _EXTERNAL_ALLOW
     anchors_by_file: dict[Path, set[str]] = {}
     result = Result()
-    config = scanner_config or link_check.load_scanner_config(root)
     if config.diagnostic:
         result.infos.append(Flag(root, 0, "scanner-config", config.diagnostic))
     checked_links: dict[str, set[str]] = {}
@@ -514,10 +529,10 @@ def check_documents(root: Path, files: list[Path] | None, *, check_external: boo
                 f"temporary review ID {warning.identifier}. Use a durable description "
                 "or a narrow review_ids exception.",
             ))
-    result = check_tree(
+    result = _check_tree(
         root, documents, check_external=check_external,
         content_scan_enabled=content_scan_enabled, allow_hosts=allow_hosts,
-        scanner_config=config,
+        config=config,
     )
     for severity, flags in (("fail", result.flags), ("info", result.infos)):
         for flag in flags:
