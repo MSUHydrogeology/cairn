@@ -1,7 +1,7 @@
 # Review architecture from the top down and describe it from the bottom up
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-15
