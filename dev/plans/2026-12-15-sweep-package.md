@@ -108,3 +108,19 @@ Check the generated Windows calls and the lifetime of the invocation log across 
 
 1. The worker string at sweep lines 2667–2700 calls `runner._WindowsInvocation`, `runner._WindowsFrozenHistory`, and `runner._windows_shim_operation`. Keeping public imports does not preserve these private names. Generate calls to their new owners, including the optional history expression. Check that branch with a disposable fixture carrying trial history. The relay check at `tests/release/test_portable_security_sweeps.py` lines 3091–3105 passes no history.
 2. The sweep writes `_ACTIVE_INVOCATION` in both commands. At line 2076 the reader silently skips recording when the binding is empty. Copying the variable into the Git module would leave it empty even as the command assigns its own global. Use one module attribute for every assignment, lookup, and reset. On one loaded package, check that a refusal followed by another run uses a fresh record and retains its own runner operations.
+
+## Plan review -- Codex (Security Review) -- 2026-12-15
+
+Distinguish changed source bytes from changed hashes in the generated Git program. The existing test changes different fields for different members.
+
+**Foundations**
+
+1. **What already exists?** I ran Code Map and traced both generated programs, the release loader, and the policy and invocation bindings at `d5be34fe9`. Startup checks membership separately from hashes. The release checker independently checks checkout bytes before loading the runner.
+2. **Is the arc complete?** The plan includes both worker paths. I confirmed the usual review’s concern about recording. With a temporary log, the active reader recorded a version call. After clearing the binding, a simulated configuration call left no row. Without a history requirement, the log validator reported no problem.
+3. **Is there a simpler set of changes, including fewer tests?** Use the planned temporary damage cases and keep the current refusal controls. Check which field actually changed before using the exit status as evidence.
+
+**Finding**
+
+1. In `tests/release/test_portable_security_sweeps.py`, `test_generated_git_shim_refuses_a_changed_or_missing_reader_file` edits the first matching text for a name. I generated a disposable POSIX program with `_write_git_shim` and compared the matches with the loaded files. For `worker.py` the first match was its SHA-256 hash. For `posix.py` it was the encoded source. The current missing case removes only the reader hash. Keep those refusals. For the proposed reader probes, select the original encoded bytes and hash separately, confirm both are absent in the omission case, and confirm the original hash survives the changed-source case. Check for refusal and no operation record before counting either result.
+
+I did not run permanent tests or a native Windows relay. The new worker’s size and execution remain unverified.
