@@ -1,11 +1,11 @@
 # Plan: Cairn quality check
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual 29880f5cf (Terra, 2026-12-16), plan security 13da2eae1 (Sol, 2026-12-16), code usual 112b2f275 (Sol, 2026-12-16)
-**Rules that apply**: [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -105,7 +105,7 @@ The Mac run exposed a lost error message. I restored the diagnostic at `check_tr
 
 I ran `test_graph.py select 37df17fd0 f1a788d3d` after all six implementations and reviews. I filtered by host and excluded release-only files. The Maintainer directly approved 105 named files on Mac plus one automatic check, 78 on Linux, and 75 on Windows. The host previews agreed. I ran them with `test_graph.py run --new-environment --files`, the preview count where needed, `--cross-platform` on Mac, and the configured remote launchers on Linux and Windows. I used `--retry` on the remote follow-ups for failures at unchanged inputs. These totals count each file once, including the automatic check.
 
-Mac’s initial run could not save results because I changed an environment-check input while it was running. I also carried two Git overrides into that run. They disabled five positive controls. I removed the overrides. The checks passed without edits. The remaining failures exposed the missing scanner diagnostic and a stale host fixture. The [testing guidance](../proposals/archive/2026-12-16-codex-large-run-guidance.md) also changed while the first batch ran. I kept the checkout stable for the repeat.
+Mac’s initial run could not save results because I changed an environment-check input while it was running. I also carried two Git overrides into that run. They disabled five positive controls. I removed the overrides. The checks passed without edits. The remaining failures exposed the missing scanner diagnostic and a stale host fixture. The [testing guidance](../../proposals/archive/2026-12-16-codex-large-run-guidance.md) also changed while the first batch ran. I kept the checkout stable for the repeat.
 
 | Host | Python | Files checked | Final check |
 |---|---|---:|---|
@@ -119,6 +119,36 @@ At `681dc1d73` the graph had 106 green files on Mac, 78 on Linux, and 75 on Wind
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-16 UTC was 69.1% (3,398 of 4,915 recorded replies assigned to a plan or proposal). Meter collection incomplete (source_too_large). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.3-astra | frontier | 1 | 101561.2 | none | unknown | none |
+| joint-closeout | gpt-6.3-astra | frontier | 11 | 1160212 | none | unknown | none |
+| combined-graph | gpt-6.3-astra | frontier | 203 | 17235871.2 | 3041 s | unknown | 106 |
+| implement | gpt-6.2-sol | high | 62 | 1237088.2 | none | unknown | none |
+| combined-graph | gpt-6.2-sol | high | 17 | 288598.2 | 3041 s | unknown | 106 |
+| complete-checker | gpt-6.3-astra | frontier | 41 | 4788032.4 | none | unknown | none |
+| revising-code | gpt-6.3-astra | frontier | 18 | 1642451.2 | none | unknown | none |
+| verification | gpt-6.3-astra | frontier | 44 | 3584618.4 | none | unknown | none |
+| verification | gpt-6.2-sol | high | 25 | 524821.4 | none | unknown | none |
+| integration | gpt-6.3-astra | frontier | 86 | 6694480.8 | none | unknown | none |
+| integration | gpt-6.2-sol | high | 21 | 325288 | none | unknown | none |
+| coordinate-implementation | gpt-6.3-astra | frontier | 86 | 7452349.6 | none | unknown | none |
+| coordinate-implementation | gpt-6.1-terra | medium | 26 | 106728.55 | none | unknown | none |
+| coordinate-implementation | gpt-6.2-sol | high | 5 | 102027.2 | none | unknown | none |
+| implementation | gpt-6.1-terra | medium | 22 | 87427.55 | none | unknown | none |
+| integration-plan | gpt-6.3-astra | frontier | 110 | 7146241.2 | none | unknown | none |
+| integration-plan | gpt-6.1-terra | medium | 97 | 370721.65 | none | unknown | none |
+| integration-plan | gpt-6.2-sol | high | 48 | 663280.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-16-codex-test-support-and-tools.md&#58; support-reuse | gpt-6.3-astra | frontier | 20 | 2261659.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-16-codex-test-support-and-tools.md&#58; quality-check-name | gpt-6.3-astra | frontier | 2 | 169142.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-16-codex-test-support-and-tools.md&#58; proposal-inventory | gpt-6.3-astra | frontier | 15 | 1417640.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-16-codex-test-support-and-tools.md&#58; graph-exceptions | gpt-6.3-astra | frontier | 25 | 2478301.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-16-codex-test-support-and-tools.md&#58; counts-revision | gpt-6.3-astra | frontier | 8 | 1100808.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-16-codex-test-support-and-tools.md&#58; revision | gpt-6.3-astra | frontier | 24 | 2374567.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-16-codex-test-support-and-tools.md&#58; proposal-review | gpt-6.2-sol | high | 14 | 118743 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-16-codex-test-support-and-tools.md&#58; proposal-review | gpt-6.3-astra | frontier | 2 | 216114.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-16-codex-test-support-and-tools.md&#58; proposal | gpt-6.3-astra | frontier | 9 | 1101822 | none | unknown | none |
+
+Commits: 11 before the archive commit (changed the plan or name it).

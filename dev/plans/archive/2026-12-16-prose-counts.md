@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual 32f4dd00f (Terra, 2026-12-16), plan security a1fa33e38 (Sol, 2026-12-16), code usual b52ee1d0d (Sol, 2026-12-16)
@@ -71,6 +71,13 @@ The [joint graph check](2026-12-16-quality-check.md#joint-graph-check) covers th
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-16 UTC was 69.1% (3,398 of 4,915 recorded replies assigned to a plan or proposal). Meter collection incomplete (source_too_large). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| implementation | gpt-6.2-sol | high | 84 | 1618835.1 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 12 | 202643.9 | none | unknown | none |
+| 1 | gpt-6.1-terra | medium | 58 | 276177.4 | none | unknown | none |
+| planning | gpt-6.1-terra | medium | 8 | 34333.05 | none | unknown | none |
+
+Commits: 12 before the archive commit (changed the plan or name it).

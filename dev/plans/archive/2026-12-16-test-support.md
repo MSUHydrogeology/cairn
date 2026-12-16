@@ -2,11 +2,11 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual 2b9522626 (Terra, 2026-12-16), plan security fa54ec107 (Sol, 2026-12-16), code usual 2f1027bc7 (Sol, 2026-12-16)
-**Rules that apply**: [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Protected surfaces](../rules/protected-surfaces.md), [Development environments](../rules/development-environment.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Protected surfaces](../../rules/protected-surfaces.md), [Development environments](../../rules/development-environment.md)
 
 ## Build summary
 
@@ -14,7 +14,7 @@ Remove the old audit and Windows launchers and duplicate pip list, and share the
 
 ## What exists
 
-I traced the ten support modules in `tests/`. [The graph fixture](../../tests/_graph_fixture.py) calls the real graph entry point, key builder, and store. [Meter support](../../tests/meter_support.py) makes a temporary home and logs, then runs the real Meter. [Session support](../../tests/session_support.py) creates repositories and sample files. Its callers exercise the real Session code. [Session tree](../../tests/_session_tree.py) copies the launcher and packages. The tag fixture reads historical data with the installer’s Git reader. These tools do not need second implementations.
+I traced the ten support modules in `tests/`. [The graph fixture](../../../tests/_graph_fixture.py) calls the real graph entry point, key builder, and store. [Meter support](../../../tests/meter_support.py) makes a temporary home and logs, then runs the real Meter. [Session support](../../../tests/session_support.py) creates repositories and sample files. Its callers exercise the real Session code. [Session tree](../../../tests/_session_tree.py) copies the launcher and packages. The tag fixture reads historical data with the installer’s Git reader. These tools do not need second implementations.
 
 The tests locate Cairn by `.zenodo.json`. Installed tools resolve their known location. Using one lookup for both would change which checkout the tests exercise. The shared Git reader handles reads. Fixture setup also writes and commits, so keep those operations local. Keep the graph startup stand-in for isolated suites. The security manifest plan isolates its remaining permanent-file target.
 
@@ -28,13 +28,13 @@ The tests locate Cairn by `.zenodo.json`. Installed tools resolve their known lo
 ## The work
 
 1. Remove *tests/audit_report.py* and its two historical audit cases, the three detached-review cases that called only that parser, its imports, and its Guard from `tests/test_replacement_tools.py`. Keep the board and review-reading checks. The old parser counted zero reviews on a plan with three. Sweep G remains the check on completed work.
-2. Remove *tests/run_windows_interpreter_binding.py*. It targets an obsolete location and simulates graph startup. Preserve both source and shipped variants of the four junction and link locations in [the binding tests](../../tests/security/test_git_interpreter_binding_portable.py). When either binding copy or its Windows fixture changes, the implementer checks all eight Windows cases in the same authorized graph run. Use the Python plugin’s per-case outcomes in `progress.jsonl` or `results.json` before temporary cleanup. Match the eight named variants in the committed file to eight passes and record the revision and interpreter. The saved file result alone lacks passing names. Missing, failed, or skipped cases leave verification open. Record that duty in [development environments](../rules/development-environment.md). Leave POSIX exclusions unchanged.
+2. Remove *tests/run_windows_interpreter_binding.py*. It targets an obsolete location and simulates graph startup. Preserve both source and shipped variants of the four junction and link locations in [the binding tests](../../../tests/security/test_git_interpreter_binding_portable.py). When either binding copy or its Windows fixture changes, the implementer checks all eight Windows cases in the same authorized graph run. Use the Python plugin’s per-case outcomes in `progress.jsonl` or `results.json` before temporary cleanup. Match the eight named variants in the committed file to eight passes and record the revision and interpreter. The saved file result alone lacks passing names. Missing, failed, or skipped cases leave verification open. Record that duty in [development environments](../../rules/development-environment.md). Leave POSIX exclusions unchanged.
 3. Remove those two root exceptions in `dev/.cairn/root-count-allow.json` with the scripts. Commit this change before the quality plan removes the checker and counter entries. That plan owns the final layout check. Do not widen its exceptions.
 4. Retire *tests/requirements-dev.txt*. Keep Vermin at least 1.8.0 in `environment.yml` with the existing Bandit and pip-audit requirements. Replace the obsolete pip-list comment with the manual setup reference. Update `tests/test_python_floor.py` setup advice. Keep the separate container setup, historical installer migration, and runtime dependency policy intact.
 5. In `tests/_upgrade_fixture.py` replace the duplicate comment stripping and JSON parsing for routine setup with `read_lockfile`. Check each caller in the release upgrade tests. Keep direct inspection where the raw serialized output is the evidence. Keep independent digests and the raw before-and-after lock comparison on a retired-owner refusal. Keep Git fixture setup independent of installed tooling.
 6. Share only the compiler invocation between `tests/_windows_programs.py` and `tests/_git_stand_in.py`. Retain each compiler path, existing 120 and 60 second timeouts respectively, cleanup, and reuse of one compiled program per process. Keep the Git relay’s streams and return code, and the other launcher’s embedded script bytes. The production security sweep supervises its own verified executable and must stay independent.
 
-**Doctrine.** Update the [dependency budget](../../install/DEPENDENCY_BUDGET.md) and [runtime contract](../../docs/methodology/runtime-contract.md) together. Keep a manual pip route to the same tools. Distinguish the local skip when Vermin is missing from the required Mac release result. The quality plan integrates shared guides and the changelog.
+**Doctrine.** Update the [dependency budget](../../../install/DEPENDENCY_BUDGET.md) and [runtime contract](../../../docs/methodology/runtime-contract.md) together. Keep a manual pip route to the same tools. Distinguish the local skip when Vermin is missing from the required Mac release result. The quality plan integrates shared guides and the changelog.
 
 ## Scope check
 
@@ -69,6 +69,13 @@ The [joint graph check](2026-12-16-quality-check.md#joint-graph-check) covers th
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-16 UTC was 69.1% (3,398 of 4,915 recorded replies assigned to a plan or proposal). Meter collection incomplete (source_too_large). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| implementing | gpt-6.2-sol | high | 48 | 741276.1 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 18 | 455432.5 | none | unknown | none |
+| security-review | gpt-6.2-sol | high | 12 | 251642.3 | none | unknown | none |
+| plan | gpt-6.3-astra | frontier | 2 | 208162.4 | none | unknown | none |
+
+Commits: 11 before the archive commit (changed the plan or name it).

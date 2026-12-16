@@ -2,11 +2,11 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual 13b33cd54 (Terra, 2026-12-16), plan security cfc2704e1 (Sol, 2026-12-16), code usual 09900a7b6 (Sol, 2026-12-16)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Development environments](../rules/development-environment.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Development environments](../../rules/development-environment.md)
 
 ## Build summary
 
@@ -64,6 +64,18 @@ The [joint graph check](2026-12-16-quality-check.md#joint-graph-check) covers th
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-16 UTC was 69.1% (3,398 of 4,915 recorded replies assigned to a plan or proposal). Meter collection incomplete (source_too_large). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| code revision&#44; supply the source-only reader configuration | gpt-6.2-sol | high | 6 | 49045.5 | none | unknown | none |
+| code revision&#44; restore the case-skip control | gpt-6.2-sol | high | 14 | 122705.6 | none | unknown | none |
+| revise-roster | gpt-6.3-astra | frontier | 19 | 1897636.4 | none | unknown | none |
+| revising-code | gpt-6.3-astra | frontier | 10 | 894027.6 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 5 | 71837.2 | none | unknown | none |
+| host-integration | gpt-6.3-astra | frontier | 13 | 1346705.6 | none | unknown | none |
+| implementation | gpt-6.1-terra | medium | 81 | 508713.45 | none | unknown | none |
+| security-review | gpt-6.2-sol | high | 17 | 315332.3 | none | unknown | none |
+| draft | gpt-6.2-sol | high | 20 | 355366.8 | none | unknown | none |
+
+Commits: 13 before the archive commit (changed the plan or name it).
