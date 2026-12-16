@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Build, run, plot, test and benchmark a reference copy in its run repository, from one command file.
+"""Build, run, plot, test and benchmark reference copies, or verify committed translations in temporary repositories.
 
 ``commands.json`` (beside this file) holds each copy's run, plot, test and benchmark steps once; ``<language>/build.json``
-holds its environment setup and compile for the one engine in ``build_engine.py``. Every action works only in
+holds its environment setup and compile for the one engine in ``build_engine.py``. Those actions work in
 ``<modeling folder>/<language>``, a run repository this CLI exports from committed inputs or updates in place. The
 modeling folder is ``reference-runs`` inside the run folder recorded with ``session.py environment set folders run``;
 it has no default. Like pytest,
 a step runs the branch's code with your rights: review ``commands.json`` as code.
 
 Promises:
-- Work only in ``<modeling folder>/<language>``; refuse an ``--out`` outside it, a host other than the Mac and a modeling
+- Work in ``<modeling folder>/<language>`` for ordinary actions; refuse an ``--out`` outside it, a host other than the Mac and a modeling
   folder that is missing or inside the Cairn checkout.
 - Export a missing run repository from committed inputs, and update an existing one in place with the committed inputs
   and the graph files of the same Cairn revision (its Git history is kept and nothing is deleted from disk); refuse a
@@ -25,6 +25,8 @@ Promises:
   touches the network.
 - Run ``test`` through the graph (``dev/tools/test_graph.py run --files``) and pass ``--maintainer-approved`` and
   ``--new-environment`` only when the user typed them; refuse both with ``--all``.
+- Run ``verify`` for named translations or all ten, using clean temporary exports of one committed source revision.
+  Check saved graph results and scientific controls there without opening a persistent run repository.
 - Under ``--all``, run every language, report each and exit non-zero if any failed.
 - Label a benchmark with the short Cairn ``HEAD``, or with ``--revision`` outside the Cairn tree.
 - ``benchmark --profile`` runs the language's ``profile`` steps, which run the benchmark under its built-in profiler and
@@ -39,6 +41,7 @@ import importlib
 import importlib.util
 import io
 import json
+from math import isfinite
 import os
 from pathlib import Path
 import re
@@ -103,12 +106,12 @@ _R_PACKAGE = re.compile(r"[A-Za-z][A-Za-z0-9.]{0,99}")
 # ---------------------------------------------------------------------------
 
 
-def run(root, *args):
+def run(root, *args, expected=0, extra_env=None):
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-    result = subprocess.run(args, cwd=root, env=env, capture_output=True, check=False)
-    if result.returncode:
+    result = subprocess.run(args, cwd=root, env={**env, **(extra_env or {})}, capture_output=True, check=False)
+    if result.returncode != expected:
         output = (result.stdout + result.stderr).decode(errors="replace").strip()
-        raise RuntimeError(f"{args[0]} exited {result.returncode}: {output[-4000:]}")
+        raise RuntimeError(f"{args[0]} exited {result.returncode} (expected {expected}): {output[-4000:]}")
     return result.stdout
 
 
@@ -412,12 +415,12 @@ def check_commands(commands, compiled=()):
     return commands
 
 
-def _compiled():
+def _compiled(reference=HERE):
     """Return the languages whose ``build.json`` holds a compile list (read before the spec is checked in full)."""
     found = []
     for language in LANGUAGES:
         try:
-            if json.loads((HERE / language / engine.SPEC).read_text(encoding="utf-8")).get("compile"):
+            if json.loads((reference / language / engine.SPEC).read_text(encoding="utf-8")).get("compile"):
                 found.append(language)
         except (OSError, ValueError, AttributeError):
             pass
@@ -425,8 +428,9 @@ def _compiled():
 
 
 def load_commands(path=COMMANDS):
-    """Read and check the ``commands.json`` beside this file (the only command file this CLI reads)."""
-    return check_commands(json.loads(Path(path).read_text(encoding="utf-8")), _compiled())
+    """Read and check the command file using the build specs beside it."""
+    path = Path(path)
+    return check_commands(json.loads(path.read_text(encoding="utf-8")), _compiled(path.parent))
 
 
 def load_spec(language, tree):
@@ -628,7 +632,7 @@ def _execute(steps, values, project, log, stream, extra=(), passthrough=None):
 
 def run_action(commands, language, action, *, folder, source=ROOT, root=ROOT, revision=None, hardware=None,
                out=None, case="demo.json", approved=None, new_environment=False, profile=False, log=None, stream=None,
-               fetch=None):
+               fetch=None, prepared=False):
     """Run ``action`` for ``language`` in its run repository below ``folder``; raise ``ValueError`` on a refusal or a failure."""
     log = log or sys.stderr
     stream = stream or sys.stdout.buffer
@@ -651,16 +655,16 @@ def run_action(commands, language, action, *, folder, source=ROOT, root=ROOT, re
     if action != "build" and not steps:
         raise ValueError(f"{language} has no {action} entry in commands.json")
     folder = Path(folder)
-    try:
-        head = cairn_revision(source, language, full=True)
-    except ValueError:
-        head = ""
-    if head:
-        refuse_uncommitted(source, language)
     project = folder / language
-    if head:
-        project = prepare(source, head, language, folder)
-    elif not project.is_dir():
+    if not prepared:
+        try:
+            head = cairn_revision(source, language, full=True)
+        except ValueError:
+            head = ""
+        if head:
+            refuse_uncommitted(source, language)
+            project = prepare(source, head, language, folder)
+    if not project.is_dir():
         raise ValueError(f"{project} is missing and this is not the Cairn tree: export it from Cairn first")
     folder_out = _out_folder(project, out)
     _exclude(project, "out", *([folder_out.relative_to(project.resolve()).as_posix()] if out else []))
@@ -695,11 +699,325 @@ def run_action(commands, language, action, *, folder, source=ROOT, root=ROOT, re
     _execute(steps, values, project, log, stream, extra=extra if action == "test" else (), passthrough=passthrough)
 
 
+# ---------------------------------------------------------------------------
+# Disposable verification
+# ---------------------------------------------------------------------------
+
+
+# Two deliberate faults per copy (halved cell width, reversed recharge sign): its affected test file must fail on each.
+_BREAKS = {
+    "python": ("src/groundwater/__init__.py", [("width = length / count\n", "width = length / count / 2\n"),
+                                                ("source = np.full(count, recharge * width)", "source = np.full(count, -recharge * width)")]),
+    "matlab": ("src/groundwater_solve.m", [("d = model.length_m / n;", "d = model.length_m / n / 2;"),
+                                            ("source = repmat(model.recharge_m_day * d, n, 1);",
+                                             "source = repmat(-model.recharge_m_day * d, n, 1);")]),
+    "javascript": ("src/groundwater.js", [("const width = length / count;", "const width = length / count / 2;"),
+                                            ("fill(recharge * width)", "fill(-recharge * width)")]),
+    "julia": ("src/Groundwater.jl", [("width = length_m / count\n", "width = length_m / count / 2\n"),
+                                      ("fill(recharge * width, count)", "fill(-recharge * width, count)")]),
+    "r": ("R/groundwater_solve.R", [("  width <- length_m / count\n", "  width <- length_m / count / 2\n"),
+                                     ("rep(recharge * width, count)", "rep(-recharge * width, count)")]),
+    "rust": ("src/lib.rs", [("let width = length_m / count as f64;", "let width = length_m / count as f64 / 2.0;"),
+                            ("vec![recharge * width; count]", "vec![-recharge * width; count]")]),
+    "c": ("src/groundwater.c", [("const double width = model->length_m / (double)count, dt", "const double width = model->length_m / (double)count / 2.0, dt"),
+                                ("source[i] = model->recharge_m_day * width;", "source[i] = -model->recharge_m_day * width;")]),
+    "cpp": ("src/groundwater.cpp", [("const double width = m.length_m / static_cast<double>(n), dt", "const double width = m.length_m / static_cast<double>(n) / 2.0, dt"),
+                                    ("source(n, m.recharge_m_day * width)", "source(n, -m.recharge_m_day * width)")]),
+    "fortran": ("src/groundwater.f90", [("    width = m%length_m / real(n, dp)\n", "    width = m%length_m / real(n, dp) / 2.0_dp\n"),
+                                        ("    source = m%recharge_m_day * width\n", "    source = -m%recharge_m_day * width\n")]),
+    "java": ("src/Groundwater.java", [("final double width = m.lengthM / n, dt", "final double width = m.lengthM / n / 2.0, dt"),
+                                      ("source[i] = m.rechargeMDay * width;", "source[i] = -m.rechargeMDay * width;")]),
+}
+
+# One planted skip per copy, in its unaffected file: the edit, the case it skips, the kind and where it is declared
+# (``mark`` or ``call``). The reason is always ``planted skip``.
+_SKIPS = {
+    "python": (("def test_demo_tables(pytestconfig, monkeypatch, case_dir, load_case, tmp_path):\n",
+                "def test_demo_tables(pytestconfig, monkeypatch, case_dir, load_case, tmp_path):\n"
+                "    pytest.skip(\"planted skip\")\n"),
+               "test_demo_tables", "skipped", "call"),
+    "matlab": (("function testDemoTables(testCase)\n", "function testDemoTables(testCase)\ntestCase.assumeFail('planted skip');\n"),
+               "testPublic/testDemoTables", "skipped", "call"),
+    "javascript": (("test('demo tables', () => {\n", "test('demo tables', (t) => {\n  t.skip('planted skip');\n"),
+                   "demo tables", "skipped", "call"),
+    "julia": (("@testset \"demo tables\" begin\n", "@testset \"demo tables\" begin\n    @test_skip \"planted skip\"\n"),
+              "demo tables", "skipped", "call"),
+    "r": (("test_that(\"demo tables\", {\n", "test_that(\"demo tables\", {\n  skip(\"planted skip\")\n"),
+          "demo tables", "skipped", "call"),
+    "rust": (("#[test]\nfn demo_tables() {", "#[test]\n#[ignore = \"planted skip\"]\nfn demo_tables() {"),
+             "demo_tables", "skipped", "mark"),
+    "c": (("CAIRN_CASE(demo_tables) {\n", "CAIRN_CASE(demo_tables) {\n    CAIRN_SKIP(\"planted skip\");\n"),
+          "demo_tables", "skipped", "call"),
+    "cpp": (("CAIRN_CASE(demo_tables) {\n", "CAIRN_CASE(demo_tables) {\n    CAIRN_SKIP(\"planted skip\");\n"),
+            "demo_tables", "skipped", "call"),
+    "fortran": (("    call cairn_begin('demo_tables')\n", "    call cairn_begin('demo_tables')\n    call cairn_skip('planted skip')\n"),
+                "demo_tables", "skipped", "call"),
+    "java": (("    @Test\n    void demoTables()", "    @Test\n    @org.junit.jupiter.api.Disabled(\"planted skip\")\n    void demoTables()"),
+             "demoTables", "skipped", "mark"),
+}
+
+# The only packages the Julia copy's manifest may list: JSON.jl, the LinearAlgebra standard library and what they need
+# (names only; versions are pinned there).
+_JULIA_PACKAGES = {"Artifacts", "CompilerSupportLibraries_jll", "Dates", "Groundwater", "JSON", "Libdl", "LinearAlgebra",
+                   "Logging", "OpenBLAS_jll", "Parsers", "PrecompileTools", "Preferences", "Printf", "Random", "SHA",
+                   "StructUtils", "TOML", "UUIDs", "Unicode", "libblastrampoline_jll"}
+
+# The only packages the R copy's packages.csv may list: jsonlite, Matrix, testthat and what a green or red run of them loads.
+_R_PACKAGES = {"Matrix", "R6", "base", "brio", "cli", "compiler", "crayon", "datasets", "desc", "diffobj", "glue", "grDevices",
+               "graphics", "grid", "jsonlite", "lattice", "magrittr", "methods", "pkgload", "rlang", "rprojroot", "stats", "testthat",
+               "tools", "utils", "waldo", "withr", "callr", "digest", "evaluate", "fs", "lifecycle", "pkgbuild", "praise", "processx",
+               "ps"}
+
+
+# The only crates the Rust copy's Cargo.lock may list: serde_json, serde with its derive feature and the crates they
+# resolve to (names only; versions and checksums are pinned there). serde_derive and its tree are built.
+_RUST_CRATES = {"groundwater", "itoa", "memchr", "proc-macro2", "quote", "serde", "serde_core", "serde_derive",
+                "serde_json", "syn", "unicode-ident", "zmij"}
+
+
+def _test_graph(project, *args, expected=0):
+    script = project / "dev/tools/test_graph.py"
+    return run(project, sys.executable, "-B", str(script), *args, expected=expected).decode()
+
+
+def _check_states(project, expected):
+    source = """\
+import json
+from pathlib import Path
+from dev.tools._test_graph.core import config as graph_config, status, store, trees
+
+root = Path.cwd()
+config = graph_config.load_config(root / "dev/tools")
+board = store.read_board(store.find_store(root), config=config)
+tree, ids = trees.read_worktree(root, config)
+report = status.board_report(board, tree, ids, config=config)
+print(json.dumps({path: {"state": info["state"], "record": info["record"]}
+                  for path, info in report["files"].items()}))
+"""
+    states = json.loads(run(project, sys.executable, "-B", "-c", source))
+    for path, required in expected.items():
+        actual = states.get(path, {}).get("state", "missing from the report")
+        if actual != required:
+            raise AssertionError(f"expected {path} to be {required}, got {actual}")
+    return {path: states[path]["record"] for path in expected}
+
+
+def _commit_edit(project, name, old, new, message):
+    path = project / name
+    text = path.read_text(encoding="utf-8")
+    if text.count(old) != 1:
+        raise AssertionError(f"the edit site {old!r} is not unique in {name}")
+    path.write_text(text.replace(old, new), encoding="utf-8")
+    git(project, "add", "--", name)
+    git(project, "commit", "-qm", message)
+    return git(project, "rev-parse", "HEAD").decode().strip()
+
+
+def _check_breaks(project, language, probe):
+    name, edits = _BREAKS[language]
+    affected = probe["affected"]
+    original = (project / name).read_bytes()
+    for old, new in edits:
+        commit = _commit_edit(project, name, old, new, f"Break the solver: {new.strip()[:40]}")
+        try:
+            output = _test_graph(project, "run", "--files", affected, expected=1)
+            record = _check_states(project, {affected: "failed"})[affected]
+            if record["commit"] != commit:
+                raise AssertionError(f"{affected} has no failing result at fault commit {commit}")
+            if language == "python" and not any(line.startswith(f"FAILED {affected}::") for line in output.splitlines()):
+                # Pytest reports fixture setup, teardown and collection errors separately from test failures.
+                raise AssertionError(f"{affected} reported no failed Python test at fault commit {commit}")
+        finally:
+            git(project, "revert", "--no-edit", commit)
+            if (project / name).read_bytes() != original:
+                raise AssertionError(f"the fault revert did not restore {name}")
+
+
+def _check_skips(project, language, probe):
+    name = probe["unaffected"]
+    (old, new), case, kind, where = _SKIPS[language]
+    commit = _commit_edit(project, name, old, new, "Plant a skip")
+    _test_graph(project, "run", "--files", name)
+    record = _check_states(project, {name: "green"})[name]
+    skips = record.get("skips", {})
+    saved = skips.get(f"{name}::{case}")
+    if (record["commit"] != commit or saved is None or saved["outcome"] != kind or saved["reason"] != "planted skip"
+            or (saved["source"] or {}).get("kind") != where):
+        raise AssertionError(f"{language}: the planted skip was saved as {skips}")
+
+    def check_applicable(count):
+        output = _test_graph(project, "run", "--preview", "--files", name)
+        summary = next((line for line in output.splitlines() if line.startswith("preview: ")), "")
+        if not summary.endswith(f" of {count} applicable"):
+            raise AssertionError(f"{language}: expected {count} applicable files when requesting {name}, got {output!r}")
+
+    check_applicable(1)  # A plain case skip leaves its file in the graph.
+    git(project, "revert", "--no-edit", commit)
+    for host, count in ((os.name, 1), ("nt" if os.name == "posix" else "posix", 0)):
+        if language == "python":
+            line = "# SPDX-License-Identifier: MIT\n"
+            edit = (line, f"{line}# Test host: {host}\n")
+        else:
+            marker = {"julia": "#", "r": "#", "fortran": "!", "matlab": "%"}.get(language, "//")
+            line = f"{marker} Guards:\n"
+            edit = (line, f"{marker} Test host: {host}\n\n{line}")
+        commit = _commit_edit(project, name, *edit, f"Mark the file for {host}")
+        check_applicable(count)
+        git(project, "revert", "--no-edit", commit)
+
+
+def _check_julia_manifest(project):
+    manifest = tomllib.loads((project / "Manifest.toml").read_text(encoding="utf-8"))
+    found = {name for name in manifest.get("deps", {})}
+    if not found <= _JULIA_PACKAGES or "JSON" not in found:
+        raise AssertionError(f"the Julia manifest lists packages beyond JSON.jl, LinearAlgebra and their needs: {sorted(found - _JULIA_PACKAGES)}")
+
+
+def _check_rust_crates(project):
+    lock = tomllib.loads((project / "Cargo.lock").read_text(encoding="utf-8"))
+    found = {entry["name"] for entry in lock["package"]}
+    if not found <= _RUST_CRATES or "serde_json" not in found:
+        raise AssertionError(f"Cargo.lock lists crates beyond serde_json, serde and what they resolve to: {sorted(found - _RUST_CRATES)}")
+    if any(entry.get("source") and not entry.get("checksum") for entry in lock["package"]):
+        raise AssertionError("Cargo.lock lists a registry crate with no checksum")
+
+
+def _check_r_packages(project):
+    rows = (project / "packages.csv").read_text(encoding="utf-8").splitlines()
+    if rows[:1] != ["package,version,sha256,place"]:
+        raise AssertionError("packages.csv has no header package,version,sha256,place")
+    found = {row.split(",")[0] for row in rows[1:]}
+    if not found <= _R_PACKAGES or not {"jsonlite", "testthat"} <= found:
+        raise AssertionError(f"packages.csv lists packages beyond jsonlite, testthat and what they load: {sorted(found - _R_PACKAGES)}")
+
+
+
+
+_TABLES = {
+    "heads.csv": ("step,time_day,x_m,head_m", (0, 1e-12, 1e-12, 1e-9)),
+    "budget.csv": ("step,time_day,left_in_m2_day,right_in_m2_day,recharge_m2_day,well_out_m2_day,storage_m2_day,residual_m2_day",
+                   (0, 1e-12, *([1e-8] * 6))),
+}
+
+
+def _rows(path, header, width):
+    first, _, body = path.read_text(encoding="utf-8").partition("\n")
+    if first != header or not body:
+        raise AssertionError(f"{path}: the expected header or data rows are missing")
+    rows = []
+    for number, line in enumerate(body.splitlines(), 2):
+        cells = line.split(",")
+        if len(cells) != width:
+            raise AssertionError(f"{path}:{number}: wanted {width} cells, got {len(cells)}")
+        values = tuple(float(cell) for cell in cells)
+        if not all(map(isfinite, values)) or not values[0].is_integer():
+            raise AssertionError(f"{path}:{number}: output needs finite numbers and an integer step")
+        rows.append(values)
+    return rows
+
+
+def _check_tables(source, folder, project, language):
+    reference = source / "reference-model"
+    commands = load_commands(reference / "commands.json")
+    fetch = None
+    if language == "java":
+        setting = os.environ.get("CAIRN_GSON")
+        if not setting:
+            raise ValueError("Java verification needs the pinned Gson file in CAIRN_GSON")
+
+        def fetch(_url):
+            return Path(setting).read_bytes()  # The build engine checks the bytes against the committed hash.
+
+    for name in ("demo.json", "verification/mixed-pump.json"):
+        mine = project / f"out-{Path(name).stem}"
+        theirs = folder / f"python-{Path(name).stem}"
+        run_action(commands, language, "run", folder=folder, source=source, root=source, out=mine, case=name,
+                   log=io.StringIO(), stream=io.BytesIO(), prepared=True, fetch=fetch)
+        run(source, sys.executable, "-B", "-m", "groundwater", "run", str(reference / "cases" / name), str(theirs),
+            extra_env={"PYTHONPATH": str(reference / "python/src")})
+        for table, (header, limits) in _TABLES.items():
+            a = _rows(mine / table, header, len(limits))
+            b = _rows(theirs / table, header, len(limits))
+            if len(a) != len(b):
+                raise AssertionError(f"{language} {name} {table}: the row count differs from the Python copy")
+            for row_a, row_b in zip(a, b):
+                if any(abs(value - ref) > limit for value, ref, limit in zip(row_a, row_b, limits)):
+                    raise AssertionError(f"{language} {name} {table}: {row_a} differs from the Python copy {row_b}")
+
+
+def verify(source, language, *, revision, r_library=None):
+    """Verify a translation from the supplied checkout and captured Git commit.
+
+    Promises:
+    - Install and run in a fresh temporary repository using the committed source, installer and templates.
+    - Require recorded passes, exact case selection and reuse, saved skip evidence, host selection and detection of
+      both planted faults. Check R, Julia and Rust package evidence and compare compiled outputs with Python.
+    - Leave existing run repositories alone, including when a check fails.
+    """
+    with tempfile.TemporaryDirectory(prefix=f"cairn-reference-{language}-") as directory:
+        folder = Path(directory).resolve()
+        snapshot = folder / "source"
+        snapshot.mkdir()
+        git(snapshot, "init", "-q")
+        git(snapshot, "fetch", "--quiet", "--no-tags", "--depth=1", str(source), revision)
+        git(snapshot, "checkout", "--quiet", "--detach", revision)
+        project = prepare(snapshot, revision, language, folder)
+        if language == "r":
+            if r_library is None:
+                row = r_runner.ROW
+                program = launch.toolchain(row.env, row.default, row.probe, root=project)
+                _, _, r_library = program["output"].splitlines()
+            configure_r_test_library(project, r_library, temp_parent=folder)
+        config = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))
+        probe = config["tool"]["cairn_reference"]
+        affected = probe["affected"]
+        current = dict.fromkeys((probe["canary"], affected, probe["unaffected"]), "green")
+        _test_graph(project, "run", "--files", *current)
+        baseline = _check_states(project, current)
+        commit = git(project, "rev-parse", "HEAD").decode().strip()
+        if any(record["commit"] != commit for record in baseline.values()):
+            raise AssertionError(f"{language}: the named passes were not all recorded at {commit}")
+
+        case = project / probe["case"]
+        original = case.read_bytes()
+        data = json.loads(original)
+        data["initial_head_m"] += 0.125
+        case.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        git(project, "add", "--", probe["case"])
+        git(project, "commit", "-qm", "Change one tracked groundwater input")
+        selected = _test_graph(project, "select", "HEAD^", "HEAD").splitlines()
+        if selected != [affected]:
+            raise AssertionError(f"expected just {affected}, got {selected}")
+        _check_states(project, {**current, affected: "stale"})
+
+        git(project, "revert", "--no-edit", "HEAD")
+        if case.read_bytes() != original or _check_states(project, current) != baseline:
+            raise AssertionError("the case revert did not restore the fixture and its saved passes")
+        if language == "julia":
+            _check_julia_manifest(project)
+        if language == "r":
+            _check_r_packages(project)
+        if language == "rust":
+            _check_rust_crates(project)
+        if language in SHARED_READER or language == "java":
+            _check_tables(snapshot, folder, project, language)
+        _check_breaks(project, language, probe)
+        _check_skips(project, language, probe)
+        print(f"{language}: {len(current)} recorded files, case selection and reuse passed at {revision}")
+
+
 def main(argv=None, *, commands=None, folder=None, source=ROOT, log=None, stream=None):
-    """Parse the command line and run one language's action or, with ``--all``, every language's; return the exit code."""
+    """Dispatch one ordinary action or verify the requested committed translations.
+
+    Promises:
+    - Verify one or more named translations, or all languages, without resolving a persistent modeling folder.
+    - Refuse unknown translations and uncommitted verification inputs before exporting any copy.
+    - Return a nonzero exit status if an action fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("words", nargs="+", metavar="[LANGUAGE] ACTION",
-                        help=f"language ({', '.join(LANGUAGES)}) and action ({', '.join(ACTIONS)}); --all takes the action only")
+    parser.add_argument("words", nargs="+", metavar="LANGUAGE_OR_ACTION",
+                        help=f"language ({', '.join(LANGUAGES)}) and action ({', '.join((*ACTIONS, 'verify'))}); "
+                             "verify accepts multiple languages; --all takes the action only")
     parser.add_argument("--all", action="store_true", help="run the action for every language; report each; exit 1 if any failed")
     parser.add_argument("--revision", help="label for a benchmark; required outside the Cairn tree")
     parser.add_argument("--hardware", help="label for a benchmark (default: this Mac's CPU name)")
@@ -709,31 +1027,58 @@ def main(argv=None, *, commands=None, folder=None, source=ROOT, log=None, stream
     parser.add_argument("--new-environment", action="store_true", help="tell the graph the changed environment is intended (test only)")
     parser.add_argument("--profile", action="store_true",
                         help="run the benchmark under the language's built-in profiler; save the report in the output folder")
+    parser.add_argument("--r-library", type=Path, help="prebuilt R package folder when R's own library lacks the pins (verify only)")
     arguments = parser.parse_args(argv)
     log, stream = log or sys.stderr, stream or sys.stdout.buffer
     words = arguments.words
-    if len(words) != (1 if arguments.all else 2):
-        parser.error("give LANGUAGE ACTION, or --all ACTION")
+    action = words[-1]
+    verifying = action == "verify"
+    count_ok = len(words) == 1 if arguments.all else (len(words) >= 2 if verifying else len(words) == 2)
+    if not count_ok:
+        parser.error("give LANGUAGE ACTION, LANGUAGE [LANGUAGE ...] verify, or --all ACTION")
     if arguments.all and (arguments.out or arguments.maintainer_approved is not None or arguments.new_environment):
         parser.error("--all takes no --out, --maintainer-approved or --new-environment: each language has its own")
-    action = words[-1]
-    languages = LANGUAGES if arguments.all else (words[0],)
+    languages = LANGUAGES if arguments.all else tuple(dict.fromkeys(words[:-1]))
+    if verifying:
+        for language in languages:
+            if language not in LANGUAGES:
+                parser.error(f"unknown reference translation {language!r}")
+        if (arguments.revision or arguments.hardware or arguments.out or arguments.case != "demo.json"
+                or arguments.maintainer_approved is not None or arguments.new_environment or arguments.profile):
+            parser.error("verify accepts only languages, --all and --r-library")
+    elif arguments.r_library is not None:
+        parser.error("--r-library applies to verify only")
     try:
         refuse_host()
-        commands = commands if commands is not None else load_commands()
-        folder = Path(folder) if folder else modeling_folder()
-    except (ValueError, OSError) as error:
+        if verifying:
+            source = Path(source).resolve()
+            revision = cairn_revision(source, languages[0], full=True)
+            inputs = dict.fromkeys(("install", "templates", "CITATION.cff", "reference-model/reference_cli.py",
+                                    "reference-model/commands.json", "reference-model/build_engine.py",
+                                    "reference-model/cases", "reference-model/SPEC.md", "reference-model/case-reader",
+                                    "reference-model/python", *(f"reference-model/{name}" for name in languages), *GRAPH))
+            changed = git(source, "status", "--porcelain", "--untracked-files=all", "--", *inputs).decode().splitlines()
+            if changed:
+                raise ValueError("verify runs committed inputs; commit or discard these changes first: "
+                                 + ", ".join(line[3:] for line in changed))
+        else:
+            commands = commands if commands is not None else load_commands()
+            folder = Path(folder) if folder else modeling_folder()
+    except (ValueError, RuntimeError, OSError) as error:
         print(f"refused: {error}", file=log)
         return 2
     results = {}
     for language in languages:
         try:
-            run_action(commands, language, action, folder=folder, source=source, revision=arguments.revision,
-                       hardware=arguments.hardware, out=arguments.out, case=arguments.case,
-                       approved=arguments.maintainer_approved, new_environment=arguments.new_environment,
-                       profile=arguments.profile, log=log, stream=stream)
+            if verifying:
+                verify(source, language, revision=revision, r_library=arguments.r_library)
+            else:
+                run_action(commands, language, action, folder=folder, source=source, revision=arguments.revision,
+                           hardware=arguments.hardware, out=arguments.out, case=arguments.case,
+                           approved=arguments.maintainer_approved, new_environment=arguments.new_environment,
+                           profile=arguments.profile, log=log, stream=stream)
             results[language] = "ok"
-        except (ValueError, RuntimeError, OSError) as error:
+        except (ValueError, RuntimeError, OSError, AssertionError, KeyError) as error:
             results[language] = f"FAILED: {error}"
             print(f"{language} {action}: {error}", file=log)
     if arguments.all:

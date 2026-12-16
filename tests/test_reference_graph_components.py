@@ -2,13 +2,16 @@
 """Reference verification dispatch and a native MATLAB driver case.
 
 Guards:
-- tests/verify_reference_graph.py::main
+- reference-model/reference_cli.py::main
+- reference-model/reference_cli.py::verify
 - dev/tools/_test_graph/languages/matlab/test_graph_matlab_runner.m
 
 Whole-file guard reasons:
 dev/tools/_test_graph/languages/matlab/test_graph_matlab_runner.m — program
 """
 
+import importlib.util
+import io
 import json
 import shutil
 import subprocess
@@ -18,7 +21,6 @@ from pathlib import Path
 import pytest
 
 from dev.tools._test_graph.core.process import child_env
-from tests import verify_reference_graph as verifier
 from tests._repo_root import repository_root
 
 
@@ -26,21 +28,78 @@ pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="the native ref
 
 
 def test_reference_verifier_dispatches_requested_translation(tmp_path, monkeypatch):
-    project = tmp_path / "reference-model" / "python"
-    project.mkdir(parents=True)
-    (project / "pyproject.toml").write_text('[project]\nname = "reference-fixture"\n', encoding="utf-8")
+    root = repository_root(Path(__file__))
+    spec = importlib.util.spec_from_file_location("reference_cli", root / "reference-model/reference_cli.py")
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    source = tmp_path / "repository"
+    files = {
+        "install/scaffold.py": "committed installer",
+        "templates/graph.py": "committed graph",
+        "reference-model/commands.json": "committed commands",
+        "reference-model/python/src/groundwater/__init__.py": "committed Python comparison",
+    }
+    for name in ("r", "matlab"):
+        files[f"reference-model/{name}/pyproject.toml"] = (
+            '[tool.cairn_reference]\ncanary = "tests/canary"\naffected = "tests/affected"\n'
+            f'unaffected = "tests/{name}"\n'
+        )
+    for name, value in files.items():
+        path = source / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(value, encoding="utf-8")
+    cli.git(source, "init", "-q")
+    cli.git(source, "add", "--all")
+    cli.git(source, "commit", "-qm", "Reference inputs")
+    revision = cli.git(source, "rev-parse", "HEAD").decode().strip()
     library = tmp_path / "r-library"
     library.mkdir()
+
+    def refuse_persistent_folder():
+        pytest.fail("verification looked for the persistent run folder")
+
+    verify = cli.verify
     dispatched = []
+    checked_library = []
 
-    def record(source, language, *, r_library):
-        dispatched.append((source, language, r_library))
+    def move_checkout(checkout, language, **options):
+        assert checkout == source
+        if not dispatched:
+            path = source / "reference-model/commands.json"
+            path.write_text("later commands", encoding="utf-8")
+            cli.git(source, "commit", "-qm", "Later changes", "--", path)
+            (source / "templates/untracked.py").touch()
+        return verify(checkout, language, **options)
 
-    monkeypatch.setattr(verifier, "repository_root", lambda _: tmp_path)
-    monkeypatch.setattr(verifier, "verify", record)
-    monkeypatch.setattr(sys, "argv", ["verify_reference_graph.py", "python", "--r-library", str(library)])
-    verifier.main()
-    assert dispatched == [(tmp_path, "python", library)]
+    def read_export(snapshot, pinned, language, folder):
+        assert snapshot != source
+        assert pinned == revision == cli.git(snapshot, "rev-parse", "HEAD").decode().strip()
+        assert {name: (snapshot / name).read_text(encoding="utf-8") for name in files} == files
+        assert not (snapshot / "templates/untracked.py").exists()
+        return snapshot / "reference-model" / language
+
+    def check_library(project, store, *, temp_parent):
+        assert store == library
+        assert project.is_relative_to(temp_parent)
+        checked_library.append(store)
+
+    def stop_before_graph(project, *_args):
+        dispatched.append(project.name)
+        raise RuntimeError("stop before the model graph")
+
+    monkeypatch.setattr(cli, "modeling_folder", refuse_persistent_folder)
+    monkeypatch.setattr(cli, "verify", move_checkout)
+    monkeypatch.setattr(cli, "prepare", read_export)
+    monkeypatch.setattr(cli, "configure_r_test_library", check_library)
+    monkeypatch.setattr(cli, "_test_graph", stop_before_graph)
+    assert cli.main(["r", "matlab", "verify", "--r-library", str(library)], source=source, log=io.StringIO()) == 1
+    assert dispatched == ["r", "matlab"]
+    assert checked_library == [library]
+    assert cli.main(["r", "verify"], source=source, log=io.StringIO()) == 2
+    assert dispatched == ["r", "matlab"]
+    with pytest.raises(SystemExit) as error:
+        cli.main(["r", "unknown", "verify"], source=source)
+    assert error.value.code == 2
 
 
 def test_matlab_driver_reports_one_requested_case(tmp_path):
