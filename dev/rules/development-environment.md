@@ -4,7 +4,7 @@
 
 Project-local reference. Verified 2026-11-03; check versions before a new validation run.
 
-In a fresh checkout, run `python dev/tools/session.py environment init` to preview the binding, then, after the human confirms the binding, run the displayed `python dev/tools/session.py environment init --confirm` command using the selected interpreter. Run `python dev/tools/session.py environment check` and compare its entries with the input folder requirement in the project's setup instructions or conventions before testing. For entries needed by a task, follow the confirmation and recording rule in `AGENTS.md`. The untracked worktree record holds setting declarations and values; `environment check` lists a declared setting with no value as unsettled and a recorded one that is no longer declared as no longer declared.
+In a fresh checkout, preview the Python binding with `python dev/tools/session.py environment init`. After the human confirms it, run the displayed `environment init --confirm` command with the selected interpreter. Before testing, run `python dev/tools/session.py environment check` and compare the entries with the project's setup instructions or conventions, including any input folder requirement. For a checkout used to sign releases, include [release signing](#release-signing). Confirm each needed setting under `AGENTS.md` and record it in the untracked worktree record. The check reports missing values as unsettled and identifies values whose declarations were removed.
 
 If you tried a development version that used `environment_settings.json` at the top of `dev/`, keep your edited file as a reference and manually declare the needed settings in each worktree's record. Cairn does not import it automatically. If a development install still records the edited file, review it and run `python install/scaffold.py upgrade --target <repo> --finalize dev/environment_settings.json` to keep it under integrity checking, or save what you need elsewhere, remove it yourself, and use the same command to clear its record. Confirm needed values with the human under `AGENTS.md`. If a declaration has a leftover value, use `environment set declarations NAME <json> --replace` to clear that value, then confirm and record the value again.
 
@@ -84,16 +84,19 @@ For Python 3.12 compatibility runs, `$HOME/conda_envs/miniforge3/bin/python3.12`
 
 `pytest-xdist` is in the `cairn` environment, and only there. From the checkout root, run the graph with `python dev/tools/test_graph.py run -n 2`. The runner records a result only when pytest and each worker report complete collection, outcomes and checkout-local origins.
 
-### Graphical signing prompt
+### Release signing
 
-The local Homebrew installation includes `ssh-askpass` 1.5.1. For manual release-tag signing, select it in the Maintainer's Terminal before running the signing command:
+Only the Maintainer signs release tags. In a signing checkout, ask the Maintainer to confirm a GitHub-verified address for `RELEASE_EMAIL`. Suggest the global Git email if available. The address will appear on the public tag.
 
-```sh
-export SSH_ASKPASS=/opt/homebrew/bin/ssh-askpass
-export SSH_ASKPASS_REQUIRE=force
+Declare the setting once. If the Maintainer confirmed the global Git address, record it with the second command. Otherwise, supply the confirmed address as a JSON string instead. Use `--replace` on the value command only for a confirmed change.
+
+```bash
+python dev/tools/session.py environment set declarations RELEASE_EMAIL '{"kind":"text","description":"GitHub-verified email for signing Cairn release tags."}'
+python dev/tools/session.py environment set settings RELEASE_EMAIL "$(git config --global --get user.email | python -c 'import json, sys; print(json.dumps(sys.stdin.read().strip()))')"
+python dev/tools/session.py environment check
 ```
 
-The Maintainer alone signs the tag.
+Confirm that `settings.RELEASE_EMAIL` is settled. The [Step 7 script](../release/RELEASE_PROCESS.md#27-step-7-sign-the-tag-locally) selects Homebrew’s `ssh-askpass` for the key prompt when available unless `SSH_ASKPASS` is already set.
 
 ## The VMs: Transfer, Code and the `cairn` environment
 

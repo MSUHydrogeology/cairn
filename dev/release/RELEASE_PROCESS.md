@@ -230,11 +230,13 @@ The first command lists additions and deletions, including file moves. The secon
 
 The release agent gathers the green graph verdicts and security scans for the candidate, plus each host's [spot check](#252-release-spot-check) result for this cut. The agent supplies the exact commit and the signing command. The Maintainer confirms that the candidate passed and each host's sample passed during the cut, then signs the tag locally. Record the signed tag object ID and gate commit.
 
-* A **signed annotated tag** naming the exact full commit ID reported by the security gate. Confirm that local `master` still points to that commit. Create the tag without pushing it, as the Maintainer, with your GitHub-verified committer email:
+As Maintainer, run the reviewed script from the Cairn root in the [Cairn environment](../rules/development-environment.md#release-signing) with the full commit ID reported by the security gate. **Keep `--sign-only` in this step.** The script checks local `master`, creates or verifies the signed annotated tag, and prints its object ID without pushing.
 
-  ```bash
-  GIT_COMMITTER_EMAIL=<your-verified-address> git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen tag -s <tag> <full-gate-commit> -m "Cairn <tag>"
-  ```
+```bash
+bash dev/release/push_signed_release.sh --sign-only <tag> <full-gate-commit>
+```
+
+The script uses the worktree’s `RELEASE_EMAIL` for a new tag. If unset, enter a GitHub-verified email for that signing at the prompt.
 
 ### 2.8 Step 8. Build and try the ZIP
 

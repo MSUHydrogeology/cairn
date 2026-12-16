@@ -10,22 +10,33 @@
 # - Requires an interactive terminal, a local master ref at the supplied
 #   full commit, and the official Cairn push destination. Selects the push
 #   objects and signer roster from the supplied commit and tag arguments.
-# - Refuses malformed or placeholder tagger emails before either push.
-# - Pushes only the named master commit, then creates or reuses a signed
-#   annotated tag for that commit. Verifies its signature and signed name
-#   before pushing only that tag object. Never forces a ref update.
+# - With --sign-only, creates or verifies a local signed tag and reports
+#   its object ID without pushing. Uses the worktree's RELEASE_EMAIL
+#   setting, or prompts for this signing if the setting is absent.
+# - Before either push, requires an existing signed annotated tag with
+#   the requested name and commit. Rejects malformed or placeholder emails.
+#   Pushes only that master commit and verified tag object, without force.
 # - Stops on failure. Rerunning with the same inputs can resume a partial
 #   push or reuse a verified local tag.
 
 set -euo pipefail
 
 stop() { printf '%s\n' "$*" >&2; exit 1; }
-usage() { printf '%s\n' 'Usage (from the Cairn root): bash /path/to/reviewed/push_signed_release.sh vMAJOR.MINOR.PATCH FULL_GATE_COMMIT'; }
+usage() {
+    printf '%s\n' 'Run from the Cairn root.' \
+        'Step 7 (local only)  bash dev/release/push_signed_release.sh --sign-only vMAJOR.MINOR.PATCH FULL_GATE_COMMIT' \
+        'Step 9 (after ZIP)   bash dev/release/push_signed_release.sh vMAJOR.MINOR.PATCH FULL_GATE_COMMIT'
+}
 git() { command git --no-replace-objects "$@"; }
 
 if [[ $# == 1 && $1 == --help ]]; then
     usage
     exit 0
+fi
+sign_only=false
+if [[ ${1:-} == --sign-only ]]; then
+    sign_only=true
+    shift
 fi
 if [[ $# != 2 ]]; then
     usage >&2
@@ -76,35 +87,55 @@ verify_release_tag() {
         -c gpg.ssh.allowedSignersFile="$roster" verify-tag "$tag_object^{tag}"
 }
 
-tag_object=
-check_origin
-if git show-ref --verify --quiet "$tag_ref"; then
-    verify_release_tag
-    identity=$(git cat-file tag "$tag_object^{tag}" | sed -n '4p')
-    email_error='The signed tag has a placeholder email. Check the existing tag before retrying.'
-else
+valid_email() {
+    local pattern='^[^<>[:space:]@]+@[[:alnum:]-]+(\.[[:alnum:]-]+)+$'
+    [[ $1 =~ $pattern ]] || return 1
+    case "$(printf '%s' "${1##*@}" | tr '[:upper:]' '[:lower:]')" in
+        example.com|example.net|example.org|*.example|*.invalid|*.localhost|*.test) return 1 ;;
+    esac
+}
+
+sign_release_tag() {
+    local email
     git config --get user.signingKey >/dev/null || stop 'Configure your Git release signing key first.'
-    identity=$(git var GIT_COMMITTER_IDENT)
-    email_error='Git would sign the tag with a placeholder email. Use your GitHub-verified committer email.'
-fi
-email_pattern='<([^<>[:space:]@]+@[[:alnum:]-]+(\.[[:alnum:]-]+)+)>[[:space:]]-?[0-9]+[[:space:]][+-][0-9]{4}$'
-[[ "$identity" =~ $email_pattern ]] || stop "$email_error"
-tagger_email=${BASH_REMATCH[1]}
-case "$(printf '%s' "${tagger_email##*@}" | tr '[:upper:]' '[:lower:]')" in
-    example.com|example.net|example.org|*.example|*.invalid|*.localhost|*.test) stop "$email_error" ;;
-esac
-
-push_ref "$commit^{commit}" refs/heads/master
-
-if [[ -z "$tag_object" ]]; then
+    email=$(python -IB -c '
+import sys
+from pathlib import Path
+sys.path.insert(0, "dev/tools")
+import session
+try:
+    print(session.project_setting_variables(Path.cwd()).get("CAIRN_SETTING_RELEASE_EMAIL", ""))
+except session.LifecycleError as error:
+    sys.exit(str(error))
+') || stop 'Cannot read RELEASE_EMAIL. Check the Cairn environment before signing.'
+    if [[ -z "$email" ]]; then
+        IFS= read -r -p 'RELEASE_EMAIL is unset. GitHub-verified email for this tag: ' email ||
+            stop 'No email supplied. Signing cancelled.'
+    fi
+    valid_email "$email" || stop 'Use a valid GitHub-verified email. Check RELEASE_EMAIL in the worktree setup.'
     if [[ -z "${SSH_ASKPASS:-}" && -x /opt/homebrew/bin/ssh-askpass ]]; then
         export SSH_ASKPASS=/opt/homebrew/bin/ssh-askpass
         export SSH_ASKPASS_REQUIRE=force
     fi
-    GIT_COMMITTER_EMAIL="$tagger_email" git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen \
+    GIT_COMMITTER_EMAIL="$email" git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen \
         tag -s "$tag" "$commit^{commit}" -m "Cairn $tag"
-    verify_release_tag
-fi
+}
 
+check_origin
+if ! git show-ref --verify --quiet "$tag_ref"; then
+    [[ "$sign_only" == true ]] || stop 'The signed tag is missing. Stop and check the Step 8 ZIP record before pushing.'
+    sign_release_tag
+fi
+verify_release_tag
+identity=$(git cat-file tag "$tag_object" | sed -n '4p')
+tagger_pattern='<([^<>]+)>[[:space:]]-?[0-9]+[[:space:]][+-][0-9]{4}$'
+[[ "$identity" =~ $tagger_pattern ]] && valid_email "${BASH_REMATCH[1]}" ||
+    stop 'The signed tag has an invalid or placeholder email. Check the existing tag before retrying.'
+
+if [[ "$sign_only" == true ]]; then
+    printf 'Verified local %s (tag object %s) at %s. Nothing pushed.\n' "$tag" "$tag_object" "$commit"
+    exit 0
+fi
+push_ref "$commit^{commit}" refs/heads/master
 push_ref "$tag_object^{tag}" "$tag_ref"
 printf 'Pushed master and verified signed tag %s at %s.\n' "$tag" "$commit"
