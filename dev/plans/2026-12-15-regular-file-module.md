@@ -1,10 +1,10 @@
 # Plan: Give ordinary file operations their own module
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-regular-file-module.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: plan usual ee939f5b8 (Codex, 2026-12-15); plan security 67efc3c9e (Codex, 2026-12-15)
+**Reviews**: plan usual ee939f5b8 (Codex, 2026-12-15); plan security 67efc3c9e (Codex, 2026-12-15); code usual 5ed98c181 (Codex, 2026-12-15)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -67,7 +67,11 @@ The installation agent ran `install/scaffold.py` with the solo-greenfield profil
 
 `test_graph.py coverage 4e6538ce6 9f2202c6f` completed with exit 1. It named 11 uncovered definitions in the local copy, no missing Promises, and no incomplete comparison. The six test files moved 22 symbol guards with their definitions, mostly on the shipped copy. The guard set and selector rules stayed the same.
 
-The Maintainer approved “Approve 16 on Mac and 15 each on Linux and Windows”. I used `test_graph.py select 4e6538ce6 9f2202c6f` and each host's status and preview. The only difference was the Mac reference scripts check. The named graph runs are in progress. The cut runs stale release-only checks.
+The Maintainer approved “Approve 16 on Mac and 15 each on Linux and Windows”. I used `test_graph.py select 4e6538ce6 9f2202c6f` and each host's status and preview. The only difference was the Mac reference scripts check. The cut runs stale release-only checks.
+
+## Implementation closeout -- Codex -- 2026-12-15
+
+I checked the three saved graph run logs for `9f2202c6f`. All selected files passed. Mac and Linux used Cairn Python 3.13.13. Mac passed 16 files (470 cases passed, five skipped) and Linux passed 15 (450 passed, five skipped). Windows used Cairn Python 3.13.17 and passed 15 files (434 passed, 21 skipped). The code review found no required changes. I left release checks at their existing cut step.
 
 ## Plan costs
 
