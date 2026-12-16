@@ -17,8 +17,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
 
-_MEASUREMENTS_SRC = Path(__file__).resolve().parent / 'measurements.py'
-
 # The annotation: ``<!-- verify: <key> -->``.  The key is registry-only --
 # word characters and hyphens, no path / command syntax.
 _VERIFY_RE = re.compile(r'<!--\s*verify:\s*(?P<key>[\w-]+)\s*-->')
@@ -27,10 +25,7 @@ _VERIFY_RE = re.compile(r'<!--\s*verify:\s*(?P<key>[\w-]+)\s*-->')
 _NUMBER_RE = re.compile(r'(?P<num>\d{1,3}(?:,\d{3})+|\d+)')
 
 
-def _load_measurements(name: str = 'cairn_measurements') -> ModuleType:
-    """Import the sibling ``measurements.py`` by file path (the house
-    spec_from_file_location pattern; register before exec so its
-    ``@dataclass`` defs resolve).
+@dataclass`` defs resolve).
 
     Promises:
     - Loads the sibling source by its explicit file path and registers it
@@ -204,7 +199,6 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        measurements = _load_measurements()
         registry = measurements.load_registry()
     except Exception as exc:
         print(f"verify_counts: registry or support unavailable: {exc}", file=sys.stderr)
@@ -215,12 +209,12 @@ def main(argv: list[str] | None = None) -> int:
         if not file.is_file():
             print(f'verify_counts: not a file: {file}', file=sys.stderr)
             return 2
-        all_results.extend(
-            verify_text(
-                file.read_text(encoding='utf-8', errors='replace'),
-                file, registry, measurements,
-            )
-        )
+        try:
+            text = _SESSION.read_regular_bytes(file.absolute(), 16 * 1024 * 1024, root=_REPO_ROOT).decode('utf-8', errors='replace')
+        except (OSError, ValueError) as exc:
+            print(f'counts: cannot read {file}: {exc}', file=sys.stderr)
+            return 2
+        all_results.extend(verify_text(text, file, registry, measurements))
 
     failures = [r for r in all_results if r.status in {'drift', 'refused', 'error'}]
     skipped = [r for r in all_results if r.status == 'skipped']

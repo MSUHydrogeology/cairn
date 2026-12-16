@@ -67,7 +67,7 @@ def tracked_markdown(root: Path) -> list[Path]:
     ``git ls-files`` still lists a file whose deletion is not yet committed
     (and a tracked symlink whose target is gone); reading either raises, so
     both are dropped and counted.  The note on stderr names no tool on
-    purpose: ``check_cairn`` calls this same function, so a tool-name prefix
+    purpose: the quality checker calls this same function, so a tool-name prefix
     here would sometimes name the wrong tool.
 
     Promises:

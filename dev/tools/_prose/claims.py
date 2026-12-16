@@ -73,7 +73,7 @@ asserting instance log, and the nag generated the ``claim-check-allow-
 count`` header bloat it was meant to silence.  Numeric drift is now
 governed by the three-kind precision / ``as_of`` discipline (approximate
 a decision-irrelevant count, date a snapshot, register a live invariant)
-and the code-side ``verify_counts`` registry, not by a write-time nag.
+and the code-side measurement registry, not by a write-time nag.
 The ``soft_flags`` channel, the two-tuple :func:`check_text` contract,
 and ``--fail-on-soft`` are retained (no behavior change for callers; the
 channel simply has no producer today).  A stray
@@ -738,7 +738,7 @@ _LIFECYCLE_ARCHIVE_PREFIXES = ('dev/proposals/archive/', 'dev/plans/archive/')
 #: directives) than this one (is this file in scope at all).  The rule is
 #: root-anchored and matches ``link_check.filter_sources`` exactly, so all three
 #: checkers agree on what "archived" means; a divergence here would make
-#: ``check_cairn`` and a direct run disagree about the same file.
+#: the quality checker and a direct run disagree about the same file.
 def is_out_of_scope_source(rel: Path) -> bool:
     """Is ``rel`` a historical / ephemeral source rather than a live claim?
 
@@ -1676,7 +1676,7 @@ def main(argv: list[str] | None = None) -> int:
         help='Also check files under dev/**/archive/ and dev/reflections/, '
              'which are skipped by default because their claims are a '
              'historical record nobody may rewrite. Mirrors the flag of the '
-             'same name on link_check and check_cairn.',
+             'same name on the link and quality checks.',
     )
     parser.add_argument(
         '--external-allow', action='append', default=None, metavar='GLOB',

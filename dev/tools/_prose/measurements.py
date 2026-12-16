@@ -12,44 +12,10 @@ from __future__ import annotations
 import ast
 import datetime
 import json
-import importlib.util
 import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
-import runpy
-_ROOT_HELPER = Path(__file__).resolve().parent / "tool_startup.py"
-if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
-    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "tool_startup.py"
-_ROOT_API = runpy.run_path(str(_ROOT_HELPER))
-_REPO_ROOT = Path(_ROOT_API["repo_root"]())
-
-#: The Cairn repo root (this file lives in ``<cairn>/dev/tools/``).
-_CAIRN_ROOT = _REPO_ROOT
-_REPO_ROOT = _CAIRN_ROOT
-
-
-def _load_verified_git_read():
-    """Load this delivery's sibling Git reader package.
-
-    Promises:
-    - Loads the ``_git_read/`` package beside ``tool_startup.py`` through the
-      session kernel, from its files' checked bytes, with no stored digest.
-    - Refuses a helper that is missing or fails to load.
-    - Compiles the helper's source bytes and never reads its bytecode cache.
-    """
-    try:
-        session = _ROOT_API["load_package"](
-            Path(_ROOT_API["tool_dir"]()), "_session", "_cairn_measurements_session")
-        module = session.load_git_read_helper()
-    except Exception:
-        raise RuntimeError("git-read-binding-failed") from None
-    return module
-
-
-_GIT_READ = _load_verified_git_read()
-
-
 #: A rev-range accepted by :func:`git_commits_in_range`.  Deliberately
 #: narrow -- ref characters plus the ``..`` / ``...`` range operators
 #: only, so a range can never carry a shell metacharacter or a path
@@ -118,8 +84,7 @@ def count_lines(root: Path, target: str) -> int:
     path = _resolve_within(root, target)
     if not path.is_file():
         raise FileNotFoundError(f'count_lines: not a file: {path}')
-    with path.open(encoding='utf-8', errors='replace') as handle:
-        return sum(1 for _ in handle)
+    return len(_SESSION.read_regular_bytes(path, 16 * 1024 * 1024, root=root).decode('utf-8', errors='replace').splitlines())
 
 
 def count_files(root: Path, target: str) -> int:
@@ -136,13 +101,17 @@ def count_files(root: Path, target: str) -> int:
     if not path.is_dir():
         raise NotADirectoryError(f'count_files: not a directory: {path}')
     total = 0
-    for item in path.rglob('*'):
-        if any(part.startswith('.') for part in item.relative_to(path).parts):
-            continue
-        if not item.resolve().is_relative_to(root.resolve(strict=True)):
-            raise ValueError("child escapes root")
-        if item.is_file():
-            total += 1
+    def fail(error):
+        raise error
+    for directory, dirs, files in os.walk(path, onerror=fail, followlinks=False):
+        dirs[:] = [name for name in dirs if not name.startswith('.')]
+        for name in dirs + [name for name in files if not name.startswith('.')]:
+            item = Path(directory) / name
+            if not item.resolve(strict=True).is_relative_to(root.resolve(strict=True)):
+                raise ValueError("child escapes root")
+            if item.is_symlink() and item.is_dir():
+                raise ValueError("directory symlink prevents complete inventory")
+        total += sum(1 for name in files if not name.startswith('.'))
     return total
 
 
@@ -158,7 +127,7 @@ def count_defs(root: Path, target: str) -> int:
     path = _resolve_within(root, target)
     if not path.is_file():
         raise FileNotFoundError(f'count_defs: not a file: {path}')
-    tree = ast.parse(path.read_text(encoding='utf-8', errors='replace'))
+    tree = ast.parse(_SESSION.read_regular_bytes(path, 16 * 1024 * 1024, root=root).decode('utf-8', errors='replace'))
     return sum(
         1 for node in ast.walk(tree)
         if isinstance(
@@ -238,7 +207,7 @@ def load_registry():
     registry_path = (project / "dev/.cairn/measurements.json").resolve(strict=True)
     if not registry_path.is_relative_to(project):
         raise ValueError("registry escapes project")
-    data = json.loads(registry_path.read_text(encoding="utf-8"), object_pairs_hook=_unique)
+    data = json.loads(_SESSION.read_regular_bytes(registry_path, 1024 * 1024, root=project).decode("utf-8"), object_pairs_hook=_unique)
     if not isinstance(data, dict):
         raise ValueError("registry must be an object")
     registry = {}
@@ -264,6 +233,13 @@ def load_registry():
             resolved = (project / root_path).resolve()
             if not resolved.is_relative_to(project):
                 raise ValueError("root escapes project")
+            if fn == "git_commits_in_range":
+                if target.startswith("-") or not _REV_RANGE_RE.fullmatch(target):
+                    raise ValueError("unsafe Git range")
+            else:
+                candidate = (resolved / target).resolve()
+                if not candidate.is_relative_to(resolved):
+                    raise ValueError("target escapes root")
             registry[key] = Invariant(resolved, fn, target)
         else:
             raise ValueError("invalid registry entry fields")

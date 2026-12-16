@@ -571,7 +571,7 @@ def check_links(
 
     Returns ``(flags, n_external_links)``. *anchors_by_file* is a cache
     shared across a tree scan so each target file's headings are parsed
-    once. This is the composable core: ``check_cairn.py`` calls it with
+    once. This is the composable core: the quality checker calls it with
     its own scannable lines so Cairn runs the exact shipped tool.
 
     *link_allow* is the set of link target strings declared exempt for

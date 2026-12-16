@@ -59,7 +59,7 @@ claim_check: ... -- 1 hard flag(s):
 
 ## Measurement tools
 
-With `documentation-plan`, `python dev/tools/token_budget.py` estimates always-loaded text with a labelled characters/4 approximation; name files explicitly or use project-root analysis. `--cap N` warns and `--strict` makes exceeding it fail. With `claim-check`, `python dev/tools/verify_counts.py <file> ...` checks key-only annotations against the project's editable `dev/.cairn/measurements.json` registry. The claim-check module guide describes definitions, dates, skips and Git limits.
+With `claim-check`, `python dev/tools/prose.py counts <file> ...` checks key-only annotations against the project's editable `dev/.cairn/measurements.json` registry. The claim-check module guide describes definitions, dates, skips and Git limits. Migrate imports and callers of the old count scripts to the prose command before `upgrade --remove-retired`; remove calls to the retired token estimator.
 
 With `test-graph` configured, `python dev/tools/test_graph.py run --preview` shows which files would run. See [Testing](testing.md#day-to-day) for setup, runs and saved results. [Measuring costs](measuring-costs.md) explains Meter consent and how to read an archived plan’s cost table.
 

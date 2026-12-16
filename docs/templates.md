@@ -59,7 +59,7 @@ The body is the module's **template content** — the doctrine fragment, role, o
 Open `dev/modules/README.md` in your project to find the installed modules, their entry points and a first task for each. A fresh board lists those tasks under Onboarding. They belong to the project once written. Repeat installs leave them alone. To add an approved module, follow [the module adoption steps](../install/BOOTSTRAP.md#act-iii--operate-and-improve).
 
 
-The claim-check module also installs `dev/tools/verify_counts.py`, `dev/tools/measurements.py` and the editable `dev/.cairn/measurements.json` registry. Documentation-plan installs `dev/tools/token_budget.py`.
+The claim-check module installs count helpers for `prose.py counts` and the editable `dev/.cairn/measurements.json` registry.
 
 | Set | Module | Selected when |
 |-----|--------|---------------|
@@ -69,7 +69,7 @@ The claim-check module also installs `dev/tools/verify_counts.py`, `dev/tools/me
 | optional | `security` | one toolset for review, verification, offline sweeps, Python audits and network checks. Check the selected duties in the installation record. |
 | default-on | `work-intents` | team and compatibility presets; its commit hooks are opt-in |
 | default-on | `test-graph` | compatibility presets or explicit selection. Enable the [languages your project uses](testing.md#day-to-day). |
-| default-on | `documentation-plan` | project, team and compatibility presets; installs `dev/tools/token_budget.py` |
+| default-on | `documentation-plan` | project, team and compatibility presets |
 | check | Python audit | a full preset can select this check with a filled `python_package`. The other checks need no package. |
 | team-gated | `dual-review` | the team has two agent types, or multiple humans |
 | team-gated | `domain-agents` | the codebase is large *and* the agent team is multiple |

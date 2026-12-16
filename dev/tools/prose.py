@@ -20,6 +20,7 @@ _LOCK_LIMIT = 16 * 1024 * 1024
 _CLAIMS_COMMAND = "python dev/tools/prose.py claims"
 _COMMAND_FILES = {
     "claims": ("claims",),
+    "counts": ("measurements", "counts"),
     "links": ("tracked", "markdown", "links"),
     "snippets": ("tracked", "snippets"),
     "diff": ("diff",),
@@ -58,7 +59,7 @@ def _load_command(command, startup, session):
     attrs = {"_REPO_ROOT": repo_root, "_ROOT": os.fspath(repo_root),
              "_TOOL_DIR": _TOOL_DIR, "_SESSION": session,
              "_FILES": session.bounded_service("files")}
-    if "tracked" in members:
+    if "tracked" in members or "measurements" in members:
         try:
             reader = session.load_git_read_helper()
         except RuntimeError as exc:
@@ -146,11 +147,23 @@ def _check(argv):
     checks = (("claims", "claim-check"), ("links", "doc-drift-prevention"),
               ("snippets", "doc-drift-prevention"))
     check_args = ["--root", os.fspath(root), "--", args.file]
+    try:
+        text = session.read_regular_bytes(Path(args.file).absolute(), 16 * 1024 * 1024, root=root).decode("utf-8", errors="replace")
+    except (OSError, ValueError) as exc:
+        print(f"prose check: INCOMPLETE: cannot read file ({str(exc)!a})", file=sys.stderr)
+        return 2
+    # Match the count parser's attempted-marker recognition, including malformed markers.
+    import re
+    has_counts = bool(re.search(r"<!--\s*verify:", text))
+    if has_counts:
+        checks += (("counts", "claim-check"),)
     ran = False
     status = 0
     for command, module_name in checks:
         if module_name not in modules:
             print(f"prose check: {command} disabled ({module_name} is not selected)")
+            if command == "counts":
+                status = 2
             continue
         if command == "claims" and claims != _CLAIMS_COMMAND:
             print(f"prose check: claims INCOMPLETE: run separately: {session.encode_display(claims)}",
@@ -166,7 +179,11 @@ def _check(argv):
         ran = True
         print(f"prose check: running {command}", flush=True)
         try:
-            status = max(status, handler.main(check_args))
+            result = handler.main([args.file] if command == "counts" else check_args)
+            if result in (1, 2):
+                status = 2 if result == 2 or status == 2 else 1
+            elif result == 3 and status == 0:
+                status = 3
         except _BIND_ERRORS as exc:
             print(f"prose check: {command} INCOMPLETE ({str(exc)!a})", file=sys.stderr)
             status = 2
@@ -190,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     """
     args = sys.argv[1:] if argv is None else argv
     if not args or args[0] in {"--help", "-h"}:
-        print("usage: prose.py {check,claims,links,snippets,diff,replace} ...")
+        print("usage: prose.py {check,claims,counts,links,snippets,diff,replace} ...")
         return 0 if args else 2
     command, *tail = args
     if command == "check":

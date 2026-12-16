@@ -1,8 +1,4 @@
-<!-- claim-check-allow: dev/.cairn/claim-check-allow.json, tests/check_cairn.py, dev/.cairn/measurements.json -->
-<!-- ^ Adopter-safety: this module doc cites Cairn's own `tests/check_cairn.py`
-     (which exists in Cairn but not in an adopter tree). The directive travels
-     with the rendered copy so every installed adopter passes its own claim
-     checker. -->
+<!-- claim-check-allow: dev/.cairn/claim-check-allow.json, dev/.cairn/measurements.json -->
 
 # Module: claim-check
 
@@ -14,7 +10,7 @@ The claim-check module operationalizes **verify-before-asserting**: before a loa
 
 ## Checking registered counts
 
-The registry starts empty. Edit `dev/.cairn/measurements.json` as project data and review definition changes in Git. For example, register a file count as `{"docs-files":{"kind":"invariant","fn":"count_files","target":"docs"}}`, then write the number followed by &lt;!-- verify: docs-files --&gt; on the same line. A snapshot uses `{"kind":"snapshot","value":3,"as_of":"2026-01-01"}` and its date must appear before the verified number on that line, for example `as of 2026-01-01: 3` &lt;!-- verify: snapshot --&gt;. Invariants use `count_lines`, `count_files`, `count_defs` or `git_commits_in_range`; optional `root` selects a project-relative directory. History needs Git 2.45 or later and a revision range. Run `python dev/tools/verify_counts.py <file> ...`. The command checks markers in the named files. Malformed markers fail. With no markers, it reports zero checks. An absent contained root is reported as skipped with exit 3; failures exit 1. Registry paths and measured targets cannot escape their roots.
+The registry starts empty. Edit `dev/.cairn/measurements.json` as project data and review definition changes in Git. For example, register a file count as `{"docs-files":{"kind":"invariant","fn":"count_files","target":"docs"}}`, then write the number followed by &lt;!-- verify: docs-files --&gt; on the same line. A snapshot uses `{"kind":"snapshot","value":3,"as_of":"2026-01-01"}` and its date must appear on the same line, for example `3` &lt;!-- verify: snapshot --&gt; `as of 2026-01-01`. Invariants use `count_lines`, `count_files`, `count_defs` or `git_commits_in_range`; optional `root` selects a project-relative directory. History needs Git 2.45 or later and a revision range. Run `python dev/tools/prose.py counts <file> ...`. The command checks markers in the named files. Malformed markers fail. With no markers, it reports zero checks. An absent contained root is reported as skipped with exit 3; failures exit 1. Registry paths and measured targets cannot escape their roots.
 
 ## What the checker covers — and the costlier kind it cannot
 
@@ -80,7 +76,7 @@ Use `python dev/tools/prose.py check FILE` to run the installed read-only checks
   config for anything standing: an exemption comment is read by every human who opens the document and acted on by none of them, and it accumulates. Cairn moved 136 globs out of 29 of its own documents for exactly that reason.
 * The markdown-context rules are small, readable edits at the top of the script if your conventions differ.
 
-Cairn runs this exact script on itself: `tests/check_cairn.py` imports its claim-path checker (and adds link-checking on top), so the methodology's own gate and the tool it ships an adopter are the same code -- no drift between what Cairn preaches and what it hands out.
+Cairn's local quality checker uses the same claim-path checker and adds link checks.
 
 ## Out of scope (deferred)
 

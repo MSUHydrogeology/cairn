@@ -831,6 +831,8 @@ _RELEASED_CLAIM_SLOTS = frozenset({
 })
 _PROSE_CUTOVER_FILES = {
     "claim_check.py": ("claims.py",),
+    "verify_counts.py": ("counts.py", "measurements.py"),
+    "measurements.py": ("counts.py", "measurements.py"),
     "link_check.py": ("links.py", "tracked.py", "markdown.py"),
     "sync_doc_snippets.py": ("snippets.py", "tracked.py"),
     "prose_diff.py": ("diff.py",),

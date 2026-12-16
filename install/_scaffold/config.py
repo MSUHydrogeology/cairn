@@ -958,6 +958,20 @@ _RETIRED_INSTALLS: tuple[
      'dev/tools/_git_read/__init__.py'),
 )
 
+_RETIRED_INSTALLS += (
+    ("modules/default-on/verify_counts.py", "dev/tools/verify_counts.py", True, (
+        ('a990502e7d0ed3996aba11442b4299d06e0d57b1f4b7fcf9d0acededffc77e7c', '22ec4c4fcbba1e6cebbc483a325de7ff961fe8f1', '59b2244cecb466134f8049a0435b3e7ec2c7b0eb'),
+    ), "dev/tools/prose.py counts"),
+    ("modules/default-on/measurements.py", "dev/tools/measurements.py", True, (
+        ('18cc5d4cdcc80f05a8bd0398dd4b22e6ec994a144326a3237dcf41390dbfcf60', '22ec4c4fcbba1e6cebbc483a325de7ff961fe8f1', '8429de420bf13822a710793154b519a9b1246c76'),
+        ('acc70f7ec5928a6b273468a011a4d6ab263ffb901bc0e3b180e585f3c4645b12', 'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', '05392e270fb32d083a3e17249f3cfdfb73425485'),
+    ), "dev/tools/prose.py counts"),
+    ("modules/default-on/token_budget.py", "dev/tools/token_budget.py", True, (
+        ('8ef9afac6829d8d836bd523a7efdd335adbbc4a4867175751e65d7cce0531ca0', '22ec4c4fcbba1e6cebbc483a325de7ff961fe8f1', '833f77ea8b4192d99737e50dd5e79dc6db66c6ce'),
+        ('b070dbbfc64fe8ae6e4618ec56627622b5d95174d63d020e7ae492695fbf167c', 'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', '92abacdb07ea4c7fc64689342c23560bf151840f'),
+    ), None),
+)
+
 # Security tools moved between layouts. Each path has its own release history.
 _RETIRED_INSTALLS += (
     ('modules/default-on/run_security_verification.py',
@@ -1381,10 +1395,10 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         # plan's cost table from the saved meter report.
         InstallSpec("default-on/archive.py",
                     "dev/tools/archive.py", verbatim=True),
-        InstallSpec("default-on/verify_counts.py",
-                    "dev/tools/verify_counts.py", verbatim=True),
-        InstallSpec("default-on/measurements.py",
-                    "dev/tools/measurements.py", verbatim=True),
+        InstallSpec("team-gated/_prose/counts.py",
+                    "dev/tools/_prose/counts.py", verbatim=True),
+        InstallSpec("team-gated/_prose/measurements.py",
+                    "dev/tools/_prose/measurements.py", verbatim=True),
         InstallSpec("default-on/measurements.json",
                     "dev/.cairn/measurements.json"),
     ],
@@ -1412,8 +1426,6 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     "documentation-plan": [
         InstallSpec("default-on/documentation-plan.md",
                     "dev/modules/documentation-plan.md"),
-        InstallSpec("default-on/token_budget.py",
-                    "dev/tools/token_budget.py", verbatim=True),
         InstallSpec("default-on/documentation_plan_template.md",
                     "dev/DOCUMENTATION_PLAN.md"),
         InstallSpec("default-on/scanner-check-allow.json",
