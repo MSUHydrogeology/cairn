@@ -116,7 +116,7 @@
     },
     {
       "dst": "dev/.cairn/scanner-check-allow.json",
-      "hash": "sha256:2c7556767785ddce8505e30672578d018467e27b56d1e65274dc017af44ddc59",
+      "hash": "sha256:be239cebce28727de3b0a428db4dbd6ad89d6142ba63e466100473f33f4ecaeb",
       "src": "modules/default-on/scanner-check-allow.json",
       "unrecoverable_base": true,
       "verbatim": false
@@ -160,7 +160,7 @@
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:58f6f4e62672bac79a3f0173e0b9b7be622835739fcbd5816f9bd2885e9189eb",
+      "hash": "sha256:07808cff72162de0f97961919fc33361b663cb0b7ef1dd7810d7c3baf68b614f",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -799,7 +799,7 @@
     },
     {
       "dst": "dev/tools/_security/content/text.py",
-      "hash": "sha256:aadf53d6ed904e9665594581a10840405ed3bf8f6cf6d0f1116be50ea96c2b9c",
+      "hash": "sha256:c7b599c9b139c605f2f8b8841175a72f00edcda9e5dfae2f511876d7f4848bd1",
       "src": "modules/team-gated/_security/content/text.py",
       "verbatim": true
     },

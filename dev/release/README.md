@@ -4,6 +4,8 @@
 
 Use the [release procedure](RELEASE_PROCESS.md) to cut a release. Its tools live beside it. The [evidence index](evidence/graph-evidence/README.md) points to retained test-run records.
 
+The [quality gate](quality_gate.py) checks neutrality and redundancy. The [consolidation review](../measurement/consolidation-review.md) records the decisions on its findings.
+
 ## Retained records
 
 - `evidence/graph-evidence/` contains the platform run reports and index used by the release check.

@@ -1,81 +1,57 @@
 """Focused quality-gate command contracts on built fixture trees.
 
 Guards:
-- tests.quality_gate.main
-- tests.quality_gate.run_gates
-- tests.quality_gate._build_arg_parser
-- tests.quality_gate._print_report
-- tests.quality_gate._run_neutrality
-- tests.quality_gate._walk_neutrality_files
-- tests.quality_gate._scan_neutrality_file
-- tests.quality_gate._is_directive_only_line
-- tests.quality_gate._NEUTRALITY_FILE_SUFFIXES
-- tests.quality_gate._VENDOR_DENYLIST
-- tests.quality_gate._PROJECT_DENYLIST
-- tests.quality_gate_unused_def_whitelist.WHITELIST
-- tests.quality_gate._ALL_NEUTRALITY_TOKENS
-- tests.quality_gate._VENDOR_OK_BEGIN_RE
-- tests.quality_gate._VENDOR_OK_END_RE
-- tests.quality_gate._VENDOR_OK_LINE_RE
-- tests.quality_gate._CASE_STUDY_RE
-- tests.quality_gate._ANY_DIRECTIVE_RE
-- tests.quality_gate.Finding
-- tests.quality_gate.GateReport
-- tests.quality_gate._SUB_GATES
-- tests.quality_gate._DEFAULT_SHINGLE_SIZE
-- tests.quality_gate._DEFAULT_JACCARD_THRESHOLD
-- tests.quality_gate._R1_SCAN_ROOTS
-- tests.quality_gate._R6_SCAN_ROOTS
-- tests.quality_gate._word_shingles
-- tests.quality_gate._jaccard
-- tests.quality_gate._run_r1_redundancy
-- tests.quality_gate._collect_py_defs_and_refs
-- tests.quality_gate._run_r6_redundancy
-- tests.quality_gate._run_redundancy
+- dev.release.quality_gate.main
+- dev.release.quality_gate.run_gates
+- dev.release.quality_gate._build_arg_parser
+- dev.release.quality_gate._print_report
+- dev.release.quality_gate._run_neutrality
+- dev.release.quality_gate._walk_neutrality_files
+- dev.release.quality_gate._scan_neutrality_file
+- dev.release.quality_gate._is_directive_only_line
+- dev.release.quality_gate._NEUTRALITY_FILE_SUFFIXES
+- dev.release.quality_gate._VENDOR_DENYLIST
+- dev.release.quality_gate._PROJECT_DENYLIST
+- dev/release/quality_gate_exceptions.json
+- dev.release.quality_gate._ALL_NEUTRALITY_TOKENS
+- dev.release.quality_gate._VENDOR_OK_BEGIN_RE
+- dev.release.quality_gate._VENDOR_OK_END_RE
+- dev.release.quality_gate._VENDOR_OK_LINE_RE
+- dev.release.quality_gate._CASE_STUDY_RE
+- dev.release.quality_gate._ANY_DIRECTIVE_RE
+- dev.release.quality_gate.Finding
+- dev.release.quality_gate.GateReport
+- dev.release.quality_gate._SUB_GATES
+- dev.release.quality_gate._SHINGLE_SIZE
+- dev.release.quality_gate._JACCARD_THRESHOLD
+- dev.release.quality_gate._R1_SCAN_ROOTS
+- dev.release.quality_gate._R6_SCAN_ROOTS
+- dev.release.quality_gate._word_shingles
+- dev.release.quality_gate._jaccard
+- dev.release.quality_gate._run_r1_redundancy
+- dev.release.quality_gate._collect_py_defs_and_refs
+- dev.release.quality_gate._run_r6_redundancy
 
+Whole-file guard reasons:
+dev/release/quality_gate_exceptions.json — document
 """
 from __future__ import annotations
 
-import importlib.util
-import sys
 from pathlib import Path
-from types import ModuleType
 from typing import NamedTuple
 
 import pytest
 
-from tests._repo_root import repository_root
-
-CAIRN_ROOT = repository_root(Path(__file__))
-QG_SRC = CAIRN_ROOT / "tests" / "quality_gate.py"
-
-pytestmark = pytest.mark.skipif(
-    not QG_SRC.exists(), reason="quality_gate.py not available",
-)
-
-
-def _load_qg(name: str = "_quality_gate_components_under_test") -> ModuleType:
-    spec = importlib.util.spec_from_file_location(name, QG_SRC)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-@pytest.fixture(scope="module")
-def qg() -> ModuleType:
-    return _load_qg()
+from dev.release import quality_gate as qg
 
 
 class TestExitCodes:
-    def test_bad_root_exits_2(self, qg, tmp_path, capsys):
+    def test_bad_root_exits_2(self, tmp_path, capsys):
         not_a_dir = tmp_path / "nope"
         rc = qg.main(["--root", str(not_a_dir), "--sub", "neutrality"])
         assert rc == 2
 
-    def test_clean_neutrality_subset_exits_0(self, qg, tmp_path, capsys):
-        # An empty repo under the seven scan roots: zero findings -> 0.
+    def test_clean_neutrality_subset_exits_0(self, tmp_path, capsys):
         (tmp_path / "docs" / "methodology").mkdir(parents=True)
         (tmp_path / "docs" / "methodology" / "ok.md").write_text(
             "# Clean prose with no vendor or project tokens.\n"
@@ -91,10 +67,9 @@ class TestExitCodes:
         assert "[neutrality]" in out
         assert "fail=0" in out
         assert "info=0" in out
-        assert "[order-independence]" not in out
         assert "[redundancy]" not in out
 
-    def test_neutrality_failure_exits_1(self, qg, tmp_path, capsys):
+    def test_neutrality_failure_exits_1(self, tmp_path, capsys):
         (tmp_path / "docs" / "methodology").mkdir(parents=True)
         (tmp_path / "docs" / "methodology" / "leak.md").write_text(
             "# Some text mentioning Claude without exemption.\n"
@@ -106,7 +81,7 @@ class TestExitCodes:
 
 
 class TestReport:
-    def test_machine_report_is_tab_separated(self, qg, tmp_path, capsys):
+    def test_machine_report_is_tab_separated(self, tmp_path, capsys):
         (tmp_path / "docs" / "methodology").mkdir(parents=True)
         (tmp_path / "docs" / "methodology" / "leak.md").write_text(
             "Mention of Claude here.\n"
@@ -126,18 +101,7 @@ class TestReport:
 
 
 class TestSubSelection:
-    def test_sub_neutrality_only_runs_neutrality(self, qg, tmp_path, capsys):
-        (tmp_path / "docs" / "methodology").mkdir(parents=True)
-        (tmp_path / "docs" / "methodology" / "ok.md").write_text("clean prose\n")
-        qg.main([
-            "--root", str(tmp_path), "--sub", "neutrality",
-        ])
-        out = capsys.readouterr().out
-        assert "[neutrality]" in out
-        assert "[redundancy]" not in out
-        assert "[order-independence]" not in out
-
-    def test_sub_repeatable(self, qg, tmp_path, capsys):
+    def test_sub_repeatable(self, tmp_path, capsys):
         (tmp_path / "docs" / "methodology").mkdir(parents=True)
         (tmp_path / "docs" / "methodology" / "ok.md").write_text("clean prose\n")
         qg.main([
@@ -147,7 +111,6 @@ class TestSubSelection:
         out = capsys.readouterr().out
         assert "[neutrality]" in out
         assert "[redundancy]" in out
-        assert "[order-independence]" not in out
 
 
 class _Report(NamedTuple):
@@ -156,10 +119,8 @@ class _Report(NamedTuple):
     stderr: str
 
 
-def _public_report(qg, capsys, root: Path, *options: str) -> _Report:
-    status = qg.main([
-        "--root", str(root), "--sub", "redundancy", "--report", *options,
-    ])
+def _public_report(capsys, root: Path) -> _Report:
+    status = qg.main(["--root", str(root), "--sub", "redundancy", "--report"])
     captured = capsys.readouterr()
     return _Report(status, captured.out, captured.err)
 
@@ -169,54 +130,22 @@ def _report_rows(result: _Report) -> list[str]:
 
 
 class TestR1Shingles:
-    def test_cli_threshold_changes_report(self, qg, tmp_path, capsys):
-        common = (
-            "alpha beta gamma delta epsilon zeta eta theta iota kappa "
-            "one two three four five six seven eight nine ten "
-            "eleven twelve thirteen fourteen fifteen sixteen"
-        )
-        docs = tmp_path / "docs" / "methodology"
-        docs.mkdir(parents=True)
-        (docs / "a.md").write_text(common + " Xa Xb Xc")
-        (docs / "b.md").write_text(common + " Yp Yq Yr")
-
-        low = _public_report(qg, capsys, tmp_path, "--jaccard-threshold", "0.40")
-        high = _public_report(qg, capsys, tmp_path, "--jaccard-threshold", "0.99")
-        assert low.returncode == high.returncode == 0
-        assert any("R1 overlap" in row for row in _report_rows(low)), low.stdout
-        assert not any("R1 overlap" in row for row in _report_rows(high)), high.stdout
-
-        default_passage = (
-            "The quick brown fox jumps over the lazy dog and "
-            "the rain in Spain stays mainly on the plain.\n"
-        )
-        (docs / "a.md").write_text(default_passage)
-        (docs / "b.md").write_text(default_passage)
-        default = _public_report(qg, capsys, tmp_path)
-        assert default.returncode == 0, default.stderr
-        assert any("R1 overlap" in row for row in _report_rows(default)), default.stdout
-
-    def test_cli_shingle_size_changes_report(self, qg, tmp_path, capsys):
-        docs = tmp_path / "docs" / "methodology"
-        docs.mkdir(parents=True)
-        (docs / "a.md").write_text("alpha beta gamma delta epsilon\n")
-        (docs / "b.md").write_text(
-            "alpha beta gamma delta epsilon other words different stuff\n"
-        )
-
-        short = _public_report(
-            qg, capsys, tmp_path, "--shingle-size", "5", "--jaccard-threshold", "0.10",
-        )
-        long = _public_report(
-            qg, capsys, tmp_path, "--shingle-size", "10", "--jaccard-threshold", "0.10",
-        )
-        assert short.returncode == long.returncode == 0
-        assert any("R1 overlap" in row for row in _report_rows(short)), short.stdout
-        assert not any("R1 overlap" in row for row in _report_rows(long)), long.stdout
+    def test_cli_reports_similar_documents_only(self, tmp_path, capsys):
+        docs = tmp_path / "docs"
+        docs.mkdir()
+        passage = "The quick brown fox jumps over the lazy dog."
+        (docs / "a.md").write_text(passage)
+        (docs / "b.md").write_text(passage)
+        (docs / "c.md").write_text("A different workflow has separate instructions.")
+        result = _public_report(capsys, tmp_path)
+        assert result.returncode == 0, result.stderr
+        rows = _report_rows(result)
+        assert len(rows) == 1
+        assert "a.md" in rows[0] and "b.md" in rows[0]
 
 
 class TestR6UnusedDef:
-    def test_cli_counts_cross_file_helper_reference(self, qg, tmp_path, capsys):
+    def test_cli_counts_cross_file_helper_reference(self, tmp_path, capsys):
         release = tmp_path / "dev/release"
         release.mkdir(parents=True)
         (release / "a_consumer.py").write_text(
@@ -228,7 +157,7 @@ class TestR6UnusedDef:
             "def unrelated_unused():\n    return 2\n"
         )
 
-        report = _public_report(qg, capsys, tmp_path)
+        report = _public_report(capsys, tmp_path)
         rows = _report_rows(report)
         assert report.returncode == 1, report.stdout
         assert not any("R6 def `helper`" in row for row in rows), report.stdout
@@ -371,7 +300,7 @@ _VERDICTS = [
 
 @pytest.mark.parametrize("files, fails, printed", _VERDICTS)
 def test_neutrality_gate_verdicts_through_its_cli(
-    qg, tmp_path, capsys, files, fails, printed,
+    tmp_path, capsys, files, fails, printed,
 ):
     """Names fail, exemptions are scoped and need a reason, and templates
     refuse every exemption.  Judged by the exit status, the failing

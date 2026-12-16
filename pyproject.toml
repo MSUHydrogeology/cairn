@@ -309,10 +309,9 @@ patterns = ["test_reference_model_graph"]
 
 [[tool.test_graph_roster.release_only]]
 hosts = ["mac"]
-reason = "Tests of tests/quality_gate.py, the quality check run before a cut (order independence, neutrality, redundancy). Only the Maintainer's cut runs it."
+reason = "Tests of dev/release/quality_gate.py. The cut runs its neutrality and redundancy checks on Mac."
 patterns = [
     "test_quality_gate_cli",
-    "test_quality_gate_order_independence",
     "test_quality_gate_redundancy",
     "test_quality_gate_neutrality",
 ]

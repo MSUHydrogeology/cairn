@@ -13,16 +13,13 @@ with collection errors. Calling the hook function directly would exercise none
 of that. Each test builds a scratch tree carrying a copy of the real conftest
 and runs pytest in it, so what is measured is the shipped mechanism.
 
-**Why the child environment is scrubbed rather than inherited.** The guard is
-switched off by an environment variable, and these tests very often run inside
-a session that has set it -- the order-independence sub-gate sets it for every
-child, and an operator running the full suite sets it by hand. A child that
-simply inherited the parent's environment would find the guard disabled, and
-every refusal assertion here would pass without testing anything. That failure
-is silent, which is what makes it worth a paragraph.
+**Why the child environment is scrubbed.** A parent process can have a
+broad-run override. Inheriting it would disable the guard under test.
 
 Guards:
 - tests/conftest.py
+- tests/conftest.py::pytest_configure
+- tests/conftest.py::_refuse_plain_run
 - tests/conftest.py::_approved_partial_files
 - tests/conftest.py::_refuse_broad_run_if_warranted
 - tests/conftest.py::_refuse_if_a_hook_was_shadowed
@@ -117,7 +114,7 @@ def _refused(proc: subprocess.CompletedProcess) -> bool:
 
 
 def test_a_pytest_run_the_graph_did_not_start_is_refused_before_any_test(tmp_path) -> None:
-    """Without ``--graph-results``, collect-only or the shuffle seed, no test runs."""
+    """Collection alone is allowed. Plain execution must leave the body untouched."""
     root = _tree(tmp_path, 1, body_marker=True)
     argv = [sys.executable, "-m", "pytest", "bootstrap/tests", "-q", "-p", "no:cacheprovider"]
     env = {k: v for k, v in os.environ.items() if not k.startswith("CAIRN_")}
@@ -424,9 +421,7 @@ def test_a_shadow_carrying_the_ownership_decorator_is_still_refused(
     file's own convention writes ``@_own def <existing hook>`` -- and if the
     decorator re-registered silently, that would overwrite the record of the
     function it just deleted, leaving the identity check comparing the shadow
-    against itself. Measured before the double-registration refusal existed:
-    that restored the complete pre-fix hazard, and stayed silent under the
-    order-independence seed.
+    against itself.
 
     Directional: the undecorated shadow is refused too, by the other arm.
     """
@@ -441,23 +436,16 @@ def test_a_shadow_carrying_the_ownership_decorator_is_still_refused(
     assert _run(_tree(tmp_path / "plain", 3, extra_conftest=plain)).returncode == 4
 
 
-def test_the_check_runs_before_the_option_hook_it_used_to_live_in(
-        tmp_path) -> None:
-    """Shadowing ``pytest_addoption`` must not evade the check.
-
-    The check ran from ``pytest_addoption`` until a Security Review measured
-    that ``pytest_addhooks`` is call #1 for a conftest plugin. An append
-    shadowing both hooks was silent for every invocation that omits the shuffle
-    flag -- which is all scoped-testing iteration.
-    """
-    both = ("def pytest_addoption(parser):\n"
+def test_early_check_detects_both_replaced_hooks(tmp_path) -> None:
+    """Replacing configuration and session finish must fail before collection."""
+    both = ("def pytest_configure(config):\n"
             "    pass\n"
             "def pytest_sessionfinish(session, exitstatus):\n"
             "    pass\n")
     proc = _run(_tree(tmp_path, 3, extra_conftest=both))
     assert proc.returncode == 4, proc.stdout + proc.stderr
     combined = proc.stdout + proc.stderr
-    assert "pytest_addoption" in combined and "pytest_sessionfinish" in combined
+    assert "pytest_configure" in combined and "pytest_sessionfinish" in combined
 
 
 # --------------------------------------------------------------------------

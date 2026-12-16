@@ -1,12 +1,13 @@
 """A live callback invoked by name and checked by the redundancy gate.
 
 Guards:
-- tests/quality_gate.py
-- tests.quality_gate._UNUSED_DEF_WHITELIST
-- tests.quality_gate._run_r6_redundancy
+- dev/release/quality_gate.py
+- dev/release/quality_gate_exceptions.json
+- dev.release.quality_gate._run_r6_redundancy
 
 Whole-file guard reasons:
-tests/quality_gate.py — program
+dev/release/quality_gate.py — program
+dev/release/quality_gate_exceptions.json — document
 """
 from __future__ import annotations
 
@@ -14,23 +15,17 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
-QG_SRC = CAIRN_ROOT / "tests" / "quality_gate.py"
-
-pytestmark = pytest.mark.skipif(
-    not QG_SRC.exists(), reason="quality_gate.py not available",
-)
+QG_SRC = CAIRN_ROOT / "dev" / "release" / "quality_gate.py"
 
 
-def _public_report(root: Path, *options: str) -> subprocess.CompletedProcess[str]:
+def _public_report(root: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [
             sys.executable, str(QG_SRC), "--root", str(root),
-            "--sub", "redundancy", "--report", *options,
+            "--sub", "redundancy", "--report",
         ],
         cwd=CAIRN_ROOT, capture_output=True, text=True, check=False,
     )

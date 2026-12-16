@@ -65,10 +65,6 @@ def project(tmp_path: Path) -> Path:
         target = tmp_path / _EXPECTED_RELEASE_PATHS.get(name, "tests/" + name)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("def test_pass():\n    assert True\n", encoding="utf-8")
-    # The fixture preserves the release option, not the suite's shuffle engine.
-    (tmp_path / "conftest.py").write_text(
-        'def pytest_addoption(parser):\n'
-        '    parser.addoption("--quality-gate-shuffle-seed")\n', encoding="utf-8")
     return tmp_path
 
 
@@ -88,7 +84,7 @@ def _sequence(root: Path, *, omit: str | None = None, adopter: bool = False,
     report = root / "pytest.xml"
     env = _env()
     start = time.time_ns()
-    pytest_argv = [sys.executable, "-m", "pytest", "tests", "--quality-gate-shuffle-seed=0",
+    pytest_argv = [sys.executable, "-m", "pytest", "tests",
                    "-o", f"junit_family={family}", "--junitxml", str(report)]
     if omit:
         pytest_argv.extend(["--ignore", omit])

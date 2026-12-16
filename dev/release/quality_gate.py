@@ -2,111 +2,38 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""quality_gate.py -- consolidated pre-release quality-gate suite.
+"""Check Cairn's public text for neutrality and its sources for redundancy.
 
-Sibling of ``scripts/check_cairn.py``: where ``check_cairn`` runs the
-*every-commit* link / claim integrity gate, ``quality_gate`` runs the
-*pre-cut + on-demand* deeper sweep.  Both stdlib-only.
-
-Three sub-gates, dispatched via ``--sub <name>`` (default: all):
-
-* **order-independence** (D-3) -- the test suite must pass under
-  pytest collection-shuffling for a configured set of deterministic
-  seeds.  Catches test interdependencies that hide under a stable
-  alphabetical collection order.  Shuffling uses an in-tree
-  ``conftest.py`` hook (stdlib ``random.Random``), so the sub-gate
-  has zero external-dependency surface.
-
-* **neutrality** (E-4) -- scan ``cairn/{dimensions,bootstrap,
-  scripts,on-ramp,docs,examples}/`` for vendor/project tokens (Claude,
-  Codex, modflow_tools, ...) that don't belong in vendor-neutral
-  framework prose.  Three sanctioned-exception directives keep the
-  legitimate cases auditable: ``<!-- vendor-ok: reason -->`` exempts
-  the same line or the line below; ``<!-- vendor-ok-begin: reason -->``
-  / ``<!-- vendor-ok-end -->`` exempt a block; ``<!-- case-study -->``
-  inside ``cairn/case-studies/`` exempts a whole file.  Exemption
-  directives are **forbidden inside ``cairn/templates/``** (they
-  would ship to adopters and silently propagate vendor leaks).
-
-* **redundancy** (G R1 + R6) -- detect doc passages with high
-  n-gram overlap (R1 shingle / Jaccard) and Python defs that no
-  static reference exercises (R6 stdlib AST walk).  Both surface
-  candidates for human disposition in
-  ``docs/methodology/consolidation-review.md``.  R7 (capability necessity)
-  and R1's layer-contract filter stay manual -- they need judgment
-  the gate cannot honestly mechanize.
-
-Usage::
-
-    python scripts/quality_gate.py                       # run all sub-gates
-    python scripts/quality_gate.py --sub neutrality      # one sub-gate
-    python scripts/quality_gate.py --sub order-independence --seed-count 3
-    python scripts/quality_gate.py --report              # machine-readable
-    python scripts/quality_gate.py --root <dir>          # override repo root
-
-Exit codes: ``0`` clean; ``1`` at least one ``fail`` finding;
-``2`` usage error.
-
-The sub-gates are intentionally heterogeneous in implementation
-(pytest invocation wrapper, regex denylist scan, n-gram overlap +
-AST walk), unified at the CLI + report surface.
-Each sub-gate's failure mode is independent: a
-neutrality regression does not block a redundancy report, and
-vice versa.
-
-Promises:
-- Exits 2 for a root it cannot use.
-- Exits 1 when the neutrality sub-gate fails.
-- Fails a vendor or project token that no sanctioned exception covers, and
-  echoes the reason of one that does.
-- Names the shuffle seed that fails.
-- Surfaces file pairs above the overlap threshold, and goes silent below it.
+Run both checks with no arguments. Use --sub to select one, --root to
+check another tree, and --report for tab-separated output. The review
+record lives in dev/measurement/consolidation-review.md.
 """
 from __future__ import annotations
 
 import argparse
 import ast
-import os
+import json
 import re
-import subprocess
+import runpy
 import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# Import the R6 whitelist as a sibling module by file path so the
-# CLI can be invoked from any cwd without a package context.
-import importlib.util as _importlib_util
-
 _HERE = Path(__file__).resolve().parent
-_REPO_ROOT = _HERE.parent
-
-_whitelist_spec = _importlib_util.spec_from_file_location(
-    "_quality_gate_unused_def_whitelist",
-    _HERE / "quality_gate_unused_def_whitelist.py",
-)
-assert _whitelist_spec is not None and _whitelist_spec.loader is not None
-_whitelist_mod = _importlib_util.module_from_spec(_whitelist_spec)
-_whitelist_spec.loader.exec_module(_whitelist_mod)
-_UNUSED_DEF_WHITELIST: frozenset[str] = _whitelist_mod.WHITELIST
-
-
-# ---------------------------------------------------------------------------
-# Findings + report shape
-# ---------------------------------------------------------------------------
+_REPO_ROOT = runpy.run_path(str(_HERE.parent / "tools" / "tool_startup.py"))["repo_root"]()
+_EXCEPTIONS = _HERE / "quality_gate_exceptions.json"
 
 
 @dataclass
 class Finding:
-    """One quality-gate finding.
+    """One result from a static check.
 
-    ``severity == "fail"`` contributes to the non-zero exit code;
-    ``severity == "info"`` is reported but does not fail the gate
-    (used for exemption-audit lines and the order-independence
-    seed-echo summary).
+    Promises:
+    - Identify the check, severity, source location, and message.
     """
 
-    sub_gate: str       # "order-independence" | "neutrality" | "redundancy"
+    sub_gate: str       # "neutrality" | "redundancy"
     severity: str       # "fail" | "info"
     file: str           # repo-relative path; "" for sub-gate-level findings
     line: int           # 1-based; 0 if N/A
@@ -115,18 +42,31 @@ class Finding:
 
 @dataclass
 class GateReport:
-    """The cumulative result of one or more sub-gate runs."""
+    """Results of the requested checks.
+
+    Promises:
+    - Keep the findings from all selected checks together.
+    """
 
     findings: list[Finding] = field(default_factory=list)
 
     def add(self, *fs: Finding) -> None:
+        """Promises:
+        - Append the supplied findings in order.
+        """
         self.findings.extend(fs)
 
     @property
     def failed(self) -> bool:
+        """Promises:
+        - Return true if any finding failed a check.
+        """
         return any(f.severity == "fail" for f in self.findings)
 
     def by_sub(self) -> dict[str, list[Finding]]:
+        """Promises:
+        - Group findings by check, preserving order within each group.
+        """
         out: dict[str, list[Finding]] = defaultdict(list)
         for f in self.findings:
             out[f.sub_gate].append(f)
@@ -134,81 +74,9 @@ class GateReport:
 
 
 # ===========================================================================
-# Sub-gate 1: order-independence (D-3)
+# Neutrality
 # ===========================================================================
-#
-# Thin pytest-invocation wrapper.  The shuffle hook lives in
-# ``cairn/bootstrap/tests/conftest.py`` (stdlib only); the sub-gate
-# shells out to pytest with a ``--quality-gate-shuffle-seed=<int>``
-# arg per requested seed and asserts each invocation passes.
-#
-# The seed contract (per plan-review finding #2):
-#   * default seed list = ``[0]`` (one deterministic baseline run)
-#   * ``--seed N``         -- override with a single seed
-#   * ``--seed-count N``   -- run seeds ``[0, 1, ..., N-1]``
-#   * ``--seed-list a,b,c`` -- explicit list (escape hatch)
-# Every run echoes the exact seed used; first-failure reports its
-# seed so the failure is reproducible.
 
-_DEFAULT_TEST_DIR = "tests"
-
-
-def _run_order_independence(
-    seeds: list[int], repo_root: Path, test_dir: str,
-) -> list[Finding]:
-    """Run ``pytest <test_dir> --quality-gate-shuffle-seed=<seed>``
-    for each seed; return one Finding per seed (severity ``fail`` on
-    a non-zero pytest exit, ``info`` on a clean run).
-    """
-    findings: list[Finding] = []
-    tests_path = (repo_root / test_dir).resolve()
-    for seed in seeds:
-        cmd = [
-            sys.executable, "-m", "pytest", str(tests_path),
-            f"--quality-gate-shuffle-seed={seed}",
-            "-q", "--no-header", "--no-summary",
-        ]
-        # An explicit order-independence request authorizes this suite run.
-        env = {**os.environ, "CAIRN_FULL_SUITE": "1"}
-        proc = subprocess.run(
-            cmd, cwd=str(repo_root), capture_output=True, text=True, env=env,
-        )
-        if proc.returncode == 0:
-            findings.append(Finding(
-                "order-independence", "info", test_dir, 0,
-                f"seed={seed}: PASS",
-            ))
-        else:
-            # First-failure summary lives in pytest's stderr; surface
-            # the seed and the first 40 lines of stderr.
-            err_head = "\n".join(proc.stderr.splitlines()[:40])
-            findings.append(Finding(
-                "order-independence", "fail", test_dir, 0,
-                f"seed={seed}: pytest exit {proc.returncode}\n{err_head}",
-            ))
-    return findings
-
-
-# ===========================================================================
-# Sub-gate 2: neutrality (E-4)
-# ===========================================================================
-#
-# Scan ``cairn/{dimensions,bootstrap,scripts,on-ramp,docs,
-# examples}/`` for vendor / project tokens.  Templates/ is scanned for
-# tokens too, comment lines included (nothing there is exempt), and for
-# the directive-forbidden gate (any directive there is a leak risk).
-# Three sanctioned-exception directives keep audit trails surfaceable
-# outside templates/.  Matching is whole-word and case-sensitive.
-
-# Last updated: 2026-10-18.  Adding a vendor / model name: include
-# it here and (when convenient) attach a brief Cairn-side commit
-# message naming the vendor-launch / new-name signal that prompted
-# the update.  Copilot, Windsurf, Cline and OpenCode were added on
-# 2026-10-18: they are coding-agent tools a project may use, so shipped
-# text must not name them any more than it names the others below.
-# Meta was removed on 2026-12-09: the word is also an ordinary folder and
-# code name (R keeps each installed package's metadata in ``Meta/``), so it
-# failed shipped code that names no vendor.
 _VENDOR_DENYLIST: frozenset[str] = frozenset({
     "Claude", "Codex",
     "Anthropic", "OpenAI", "Google", "DeepMind", "Microsoft",
@@ -220,10 +88,6 @@ _PROJECT_DENYLIST: frozenset[str] = frozenset({
     "modflow_tools", "LHM",
 })
 _ALL_NEUTRALITY_TOKENS = _VENDOR_DENYLIST | _PROJECT_DENYLIST
-
-_NEUTRALITY_SCAN_ROOTS = (
-    "install", "docs", "examples",
-)
 
 _VENDOR_OK_BEGIN_RE = re.compile(
     r"<!--\s*vendor-ok-begin:\s*(?P<reason>.+?)\s*-->"
@@ -302,24 +166,13 @@ def _scan_neutrality_file(
     # A case-study mention inside prose (backticks / mid-sentence) is
     # documentation of the syntax, not a live marker -- require the
     # whole line to be a directive-only HTML comment.
-    case_study_exempt = False
     for lineno, line in enumerate(lines, start=1):
         if _CASE_STUDY_RE.search(line) and _is_directive_only_line(line):
-            if rel.startswith("docs/case-studies/"):
-                case_study_exempt = True
-            else:
-                findings.append(Finding(
-                    "neutrality", "fail", rel, lineno,
-                    "case-study marker outside cairn/docs/case-studies/ "
-                    "(cannot exempt non-case-study files)",
-                ))
-    if case_study_exempt:
-        # Whole-file exemption; record as info and stop scanning.
-        findings.append(Finding(
-            "neutrality", "info", rel, 1,
-            "case-study (whole-file exemption)",
-        ))
-        return findings
+            findings.append(Finding(
+                "neutrality", "fail", rel, lineno,
+                "case-study marker outside cairn/docs/case-studies/ "
+                "(cannot exempt non-case-study files)",
+            ))
 
     # Block-exemption + line-exemption + denylist scan.
     #
@@ -466,8 +319,7 @@ def _walk_neutrality_files(repo_root: Path) -> list[Path]:
     for the directive-forbidden rule (templates ship to adopters).
     Code files (``.py``) outside ``templates/`` are NOT scanned --
     test fixtures and docstrings legitimately name the reference
-    deployment.  ``bootstrap/tests/`` is scanned under the
-    ``bootstrap`` root, for ``.md`` files only.
+    deployment.
     """
     files: list[Path] = []
     for root, suffixes in _NEUTRALITY_FILE_SUFFIXES.items():
@@ -490,33 +342,13 @@ def _run_neutrality(repo_root: Path) -> list[Finding]:
 
 
 # ===========================================================================
-# Sub-gate 3: redundancy (G R1 + R6)
+# Redundancy
 # ===========================================================================
-#
-# R1 -- n-gram overlap detector across the .md corpus.  Two
-# passages with shingle-Jaccard above the threshold surface as a
-# candidate pair for human disposition (see
-# docs/methodology/consolidation-review.md).
-#
-# R6 -- stdlib AST walk: for each .py file under cairn/scripts,
-# cairn/bootstrap, and cairn/templates/modules/, collect top-level
-# function / class names and all referenced names; flag any def
-# whose name is never referenced (and not in the whitelist file).
 
-_DEFAULT_SHINGLE_SIZE = 5
-_DEFAULT_JACCARD_THRESHOLD = 0.75
+_SHINGLE_SIZE = 5
+_JACCARD_THRESHOLD = 0.75
 _R1_SCAN_ROOTS = ("install/dimensions", "install/on-ramp", "docs")
-#: R6 scans production code under these roots only.  ``bootstrap/tests/``
-#: is excluded because pytest discovers test classes / functions by
-#: name pattern (``Test*`` / ``test_*``), not by static reference --
-#: scanning it would generate a wall of false positives on every
-#: test class.  When code-review work surfaces an additional R6
-#: false-positive class, add to ``_UNUSED_DEF_WHITELIST`` rather than
-#: expanding this list.
-_R6_SCAN_ROOTS = (
-    "install", "dev/release", "tests", "templates/modules",
-)
-_R6_EXCLUDE_DIRS = ()
+_R6_SCAN_ROOTS = ("install", "dev/release", "tests", "templates/modules")
 
 
 def _word_shingles(text: str, size: int) -> set[tuple[str, ...]]:
@@ -540,15 +372,8 @@ def _jaccard(a: set, b: set) -> float:
     return inter / union if union else 0.0
 
 
-def _run_r1_redundancy(
-    repo_root: Path, shingle_size: int, jaccard_threshold: float,
-) -> list[Finding]:
-    """Scan .md corpus for high-overlap passage pairs.
-
-    Returns one **info** finding per surfaced pair (severity info,
-    not fail: R1 surfaces candidates for human disposition per the
-    consolidation-review guidance; it does not adjudicate).
-    """
+def _run_r1_redundancy(repo_root: Path) -> list[Finding]:
+    """Report document pairs whose word sequences substantially overlap."""
     findings: list[Finding] = []
     files: list[tuple[str, set]] = []
     for root in _R1_SCAN_ROOTS:
@@ -560,17 +385,17 @@ def _run_r1_redundancy(
                 text = path.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 continue
-            shingles = _word_shingles(text, shingle_size)
+            shingles = _word_shingles(text, _SHINGLE_SIZE)
             if shingles:
                 files.append((path.relative_to(repo_root).as_posix(), shingles))
     for i, (a_rel, a_sh) in enumerate(files):
         for b_rel, b_sh in files[i + 1:]:
             j = _jaccard(a_sh, b_sh)
-            if j >= jaccard_threshold:
+            if j >= _JACCARD_THRESHOLD:
                 findings.append(Finding(
                     "redundancy", "info", a_rel, 0,
                     f"R1 overlap with {b_rel}: Jaccard={j:.2f} "
-                    f"(shingle={shingle_size}, threshold>={jaccard_threshold:.2f})",
+                    f"(shingle={_SHINGLE_SIZE}, threshold>={_JACCARD_THRESHOLD:.2f})",
                 ))
     return findings
 
@@ -610,27 +435,17 @@ def _collect_py_defs_and_refs(
             # rebinding is already an ast.Name at every use site.
             for alias in node.names:
                 refs.add(alias.name)
-        elif isinstance(node, ast.Call):
-            # Direct ast.Name calls are already captured above; this
-            # branch is here to make the intent explicit.
-            pass
     return defs, refs
 
 
 def _run_r6_redundancy(repo_root: Path) -> list[Finding]:
-    """Stdlib AST unreferenced-def scan.
-
-    For each .py file in the R6 scan roots, collect top-level def
-    names + every referenced name in the *combined* corpus; flag
-    each def name that the corpus never references AND is not in
-    the whitelist.  This is a within-corpus check: a def used only
-    by external callers via the file's CLI entry point (the
-    ``__main__`` guard) is still seen as referenced because
-    ``main`` is a referenced name in that guard.
-
-    Promises:
-    - Never report a definition whose name is in the unused-def whitelist.
-    """
+    """Find definitions with no visible caller in the combined sources."""
+    exceptions = json.loads(_EXCEPTIONS.read_text(encoding="utf-8"))
+    if not isinstance(exceptions, dict) or not all(
+        name.isidentifier() and isinstance(reason, str) and reason.strip()
+        for name, reason in exceptions.items()
+    ):
+        raise ValueError(f"{_EXCEPTIONS.name} must map names to reasons")
     files: list[Path] = []
     for root in _R6_SCAN_ROOTS:
         d = repo_root / root
@@ -640,9 +455,6 @@ def _run_r6_redundancy(repo_root: Path) -> list[Finding]:
             rel = p.relative_to(repo_root).as_posix()
             if rel.startswith("tests/") and (p.parent != repo_root / "tests"
                     or p.name.startswith(("test_", "_", "conftest"))):
-                continue
-            if any(rel.startswith(ex + "/") or rel == ex
-                   for ex in _R6_EXCLUDE_DIRS):
                 continue
             files.append(p)
     all_defs: list[tuple[Path, str, int]] = []
@@ -654,17 +466,11 @@ def _run_r6_redundancy(repo_root: Path) -> list[Finding]:
         all_refs |= refs
     findings: list[Finding] = []
     for path, name, lineno in all_defs:
-        if name in all_refs:
-            continue
-        if name in _UNUSED_DEF_WHITELIST:
+        if name in all_refs or name in exceptions:
             continue
         # Dunder methods on a class are referenced implicitly; skip.
         if name.startswith("__") and name.endswith("__"):
             continue
-        # Pytest-discovery patterns (defense-in-depth -- the scan
-        # excludes bootstrap/tests/ already, but a misplaced test file
-        # under scripts/ or bootstrap/ outside tests/ would otherwise
-        # trip on these patterns).
         if name.startswith("Test") or name.startswith("test_"):
             continue
         # Private helpers can be referenced in tests we don't scan
@@ -675,36 +481,18 @@ def _run_r6_redundancy(repo_root: Path) -> list[Finding]:
             "redundancy", sev,
             path.relative_to(repo_root).as_posix(), lineno,
             f"R6 def `{name}` is never referenced in the scanned "
-            f"corpus (add to whitelist if it's a static-dispatch "
-            f"target like an argparse callback, or delete it)",
+            f"corpus. Check for calls by name before removing it.",
         ))
     return findings
 
 
-def _run_redundancy(
-    repo_root: Path, shingle_size: int, jaccard_threshold: float,
-) -> list[Finding]:
-    findings: list[Finding] = []
-    findings.extend(_run_r1_redundancy(repo_root, shingle_size, jaccard_threshold))
-    findings.extend(_run_r6_redundancy(repo_root))
-    return findings
-
-
-# ===========================================================================
-# Sub-gate dispatch + CLI
-# ===========================================================================
-
-
-_SUB_GATES = ("order-independence", "neutrality", "redundancy")
+_SUB_GATES = ("neutrality", "redundancy")
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="quality_gate",
-        description=(
-            "Consolidated Cairn quality-gate suite "
-            "(order-independence + neutrality + redundancy)."
-        ),
+        description="Check Cairn's public text for neutrality and its sources for redundancy.",
     )
     p.add_argument(
         "--root", type=Path, default=_REPO_ROOT,
@@ -722,48 +510,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help="Emit a machine-readable report (one finding per line, "
              "TAB-separated: sub_gate\\tseverity\\tfile\\tline\\tmessage).",
     )
-    # Order-independence seed contract.
-    p.add_argument(
-        "--seed", type=int, default=None,
-        help="Order-independence: single seed for the shuffle hook.",
-    )
-    p.add_argument(
-        "--seed-count", type=int, default=None,
-        help="Order-independence: run seeds 0, 1, ..., N-1.",
-    )
-    p.add_argument(
-        "--seed-list", type=str, default=None,
-        help="Order-independence: comma-separated explicit seed list.",
-    )
-    p.add_argument(
-        "--test-dir", type=str, default=_DEFAULT_TEST_DIR,
-        help=f"Order-independence: test directory. Default: {_DEFAULT_TEST_DIR}.",
-    )
-    # R1 tuning.
-    p.add_argument(
-        "--shingle-size", type=int, default=_DEFAULT_SHINGLE_SIZE,
-        help=f"R1 shingle word size. Default: {_DEFAULT_SHINGLE_SIZE}.",
-    )
-    p.add_argument(
-        "--jaccard-threshold", type=float, default=_DEFAULT_JACCARD_THRESHOLD,
-        help=f"R1 Jaccard threshold. Default: {_DEFAULT_JACCARD_THRESHOLD}.",
-    )
     return p
-
-
-def _resolve_seeds(args: argparse.Namespace) -> list[int]:
-    """Resolve the seed list from the CLI args.
-
-    Precedence: ``--seed-list`` > ``--seed-count`` > ``--seed`` >
-    default ``[0]``.  Returns a list (possibly with one element).
-    """
-    if args.seed_list is not None:
-        return [int(s.strip()) for s in args.seed_list.split(",") if s.strip()]
-    if args.seed_count is not None:
-        return list(range(int(args.seed_count)))
-    if args.seed is not None:
-        return [int(args.seed)]
-    return [0]
 
 
 def _print_report(
@@ -776,13 +523,6 @@ def _print_report(
     tooling.
     """
     if machine:
-        # Machine-mode contract: one finding per line, TAB-separated
-        # (sub_gate, severity, file, line, message).  Multi-line
-        # messages (e.g. order-independence failure echoes the first
-        # 40 lines of pytest stderr) are flattened with `\\n` escapes
-        # so downstream line-oriented tooling can parse cleanly.  A
-        # consumer that wants the original line shape can replace
-        # `\\n` -> newline.
         for f in report.findings:
             flat = f.message.replace("\\", "\\\\").replace("\n", "\\n")
             print(
@@ -810,37 +550,31 @@ def _print_report(
             print(f"  info  {where}: {f.message}")
 
 
-def run_gates(
-    sub_gates: list[str], repo_root: Path, *,
-    seeds: list[int] | None = None,
-    test_dir: str = _DEFAULT_TEST_DIR,
-    shingle_size: int = _DEFAULT_SHINGLE_SIZE,
-    jaccard_threshold: float = _DEFAULT_JACCARD_THRESHOLD,
-) -> GateReport:
-    """Run *sub_gates* against *repo_root* and return the report.
-
-    Public entry point for tests; the CLI ``main`` wraps this.
+def run_gates(sub_gates: list[str], repo_root: Path) -> GateReport:
+    """Run the selected checks on a repository.
 
     Promises:
-    - Run the selected repository gates and return their structured findings.
-    - Use the requested seeds for order independence, defaulting to seed zero.
+    - Report names that breach neutrality and explain permitted exceptions.
+    - Report similar documents and unused definitions. Omit callbacks named
+      in the tool's exception file, even when checking another tree.
     """
     report = GateReport()
-    if "order-independence" in sub_gates:
-        report.add(*_run_order_independence(
-            seeds if seeds is not None else [0],
-            repo_root, test_dir,
-        ))
     if "neutrality" in sub_gates:
         report.add(*_run_neutrality(repo_root))
     if "redundancy" in sub_gates:
-        report.add(*_run_redundancy(
-            repo_root, shingle_size, jaccard_threshold,
-        ))
+        report.add(*_run_r1_redundancy(repo_root))
+        report.add(*_run_r6_redundancy(repo_root))
     return report
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Check a project and print the findings.
+
+    Promises:
+    - Run neutrality and redundancy by default, or just the named checks.
+    - Return 2 for an invalid root, 1 for a failing finding, and 0 otherwise.
+    - With --report, print one tab-separated row per finding.
+    """
     parser = _build_arg_parser()
     args = parser.parse_args(argv)
     if not args.root.is_dir():
@@ -850,14 +584,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
     sub_gates = list(args.sub) if args.sub else list(_SUB_GATES)
-    seeds = _resolve_seeds(args)
-    report = run_gates(
-        sub_gates, args.root,
-        seeds=seeds,
-        test_dir=args.test_dir,
-        shingle_size=args.shingle_size,
-        jaccard_threshold=args.jaccard_threshold,
-    )
+    report = run_gates(sub_gates, args.root)
     _print_report(report, sub_gates, machine=args.report)
     return 1 if report.failed else 0
 

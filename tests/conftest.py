@@ -1,9 +1,4 @@
-"""Pytest conftest for Cairn's bootstrap test suite.
-
-Carries several mechanisms, all stdlib-only and all inert unless explicitly
-activated: the **order-independence shuffle hook**, the **release-mode outcome
-rule** and the **broad-run guard** (documented at
-the section that implements it, near the end of this file).
+"""Cairn's test-run controls, native host marks, and release outcome rules.
 
 Release mode (``CAIRN_RELEASE_GATE_ACTIVE``)
 --------------------------------------------
@@ -25,31 +20,16 @@ Three boundaries, each deliberate:
   code**.  Overwriting a ``2`` (interrupted) with a ``1`` would hide
   the more serious outcome behind the less serious one.
 
-When pytest is invoked without ``--quality-gate-shuffle-seed``
-(the normal case), the hook is a no-op and tests run in the
-default collection order.  When the flag is passed, the hook
-deterministically reorders ``items`` using a fresh ``random.Random``
-seeded with the int value, so the same seed always produces the
-same order.
-
-Repeat-call protection: an invocation can pass multiple
-``--quality-gate-shuffle-seed`` values; pytest keeps only the last
-one.  That is sufficient for the quality-gate sub-gate's "run once
-per seed" contract (the sub-gate spawns a subprocess per seed).
-
 Promises:
-- The shuffle hook is deterministic for a supplied seed and inert without one.
 - Explicit release mode refuses incomplete execution. The graph verifies its own evidence.
 - Cases the source `native` mark names skip on the opposite platform.
 - Routine test runs above ten files need explicit approval for their scope before test module collection.
-- A pytest run the test graph did not start is refused before any test runs, except a collect-only run and the quality gate's shuffle run.
 """
 from __future__ import annotations
 
 import json
 import math
 import os
-import random
 import sys
 import time
 from datetime import datetime, timezone
@@ -127,8 +107,6 @@ def _own(fn):
     what an agent copying this file's own convention writes, since ``@_own``
     sits above every hook here -- overwrites the record of the function it just
     deleted, leaving the identity check comparing the shadow against itself.
-    Measured: that restores the complete pre-fix hazard, silently, and stays
-    silent under the order-independence seed.
 
     The collision is visible at the second decoration, which is why this needs
     no ordering trick: import order is definition order.
@@ -215,56 +193,24 @@ def _release_mode() -> bool:
 
 @_own
 def pytest_addhooks(pluginmanager):
-    """Earliest hook a plugin receives -- call #1, ahead of ``pytest_addoption``.
+    """Check hook ownership before pytest calls the other hooks.
 
-    The shadow check runs here rather than in ``pytest_addoption`` so that an
-    append shadowing *both* is still caught. Measured hook order for a conftest
-    plugin: ``pytest_addhooks`` then ``pytest_addoption``. An earlier review
-    recorded that no earlier hook existed; that was false, and the residual it
-    described was therefore avoidable rather than necessary.
+    Promises:
+    - Reject a replaced hook before configuration and test collection.
     """
     _refuse_if_a_hook_was_shadowed()
 
 
 @_own
-def pytest_addoption(parser):
-    """Register the ``--quality-gate-shuffle-seed`` flag, and verify this
-    module's own hooks have not been shadowed.
-
-    Default ``None`` means "do not shuffle" (the normal pytest
-    invocation path).  Any int activates the shuffle.
-    """
-    parser.addoption(
-        "--quality-gate-shuffle-seed",
-        action="store",
-        default=None,
-        type=int,
-        help=(
-            "If set, shuffle test collection order deterministically "
-            "using this integer as the seed.  Stdlib `random.Random`; "
-            "no pytest plugin dependency.  Used by "
-            "scripts/quality_gate.py --sub order-independence."
-        ),
-    )
-
-
-@_own
 @pytest.hookimpl(wrapper=True, tryfirst=True)
 def pytest_collection_modifyitems(config, items):
-    """Apply native host markers and shuffle items under the requested seed.
+    """Apply the source's native marks before the other collection hooks.
 
-    A deterministic shuffle: the same seed always produces the same
-    permutation, so a failing seed is reproducible.
+    Promises:
+    - Mark cases for the opposite platform before the remaining hooks run.
     """
-    seed = config.getoption("--quality-gate-shuffle-seed")
     _apply_native_marks(items)
-    if seed is None:
-        result = yield
-        return result
-    rng = random.Random(seed)
-    rng.shuffle(items)
-    result = yield
-    return result
+    return (yield)
 
 
 _NATIVE_READER = "dev/release/check_release_test_members.py"
@@ -638,13 +584,10 @@ def pytest_collectreport(report):
 def _refuse_plain_run(config) -> None:
     """Refuse a pytest run of these tests that the test graph did not start.
 
-    The graph passes ``--graph-results``; a plain run records nothing, so the
-    graph would run every file again. ``--collect-only`` runs no test, and the
-    quality gate's order-independence run passes its own shuffle seed.
+    The graph passes ``--graph-results``. Collection alone runs no test.
     """
     if (config.getoption("graph_results", default=None)
-            or config.getoption("collectonly", default=False)
-            or config.getoption("--quality-gate-shuffle-seed", default=None) is not None):
+            or config.getoption("collectonly", default=False)):
         return
     raise pytest.UsageError(
         "Refusing a plain pytest run: run these tests through the graph, "
@@ -653,7 +596,12 @@ def _refuse_plain_run(config) -> None:
 
 @_own
 def pytest_configure(config):
-    """Register the per-change and host markers the collector applies."""
+    """Register the per-change and host markers the collector applies.
+
+    Promises:
+    - Refuse execution without the graph's results option before any test
+      runs. Permit collection alone.
+    """
     global _PARALLEL_CONTROLLER_CONFIG, _PARALLEL_COLLECTION_FAILED
     _refuse_plain_run(config)
     if not hasattr(config, "workerinput"):

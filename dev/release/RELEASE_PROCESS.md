@@ -48,7 +48,7 @@ The lenses overlap slightly by design, but each **owns** a distinct question so 
 
 **Read the docs against the release.** For each entry under `## Unreleased` in `CHANGELOG.md`, and each rule whose wording changed since the last release, find every page that describes it: the README, `docs/`, the install guides, the shipped modules and templates, the glossary and each changed tool's `--help` text. Read each against what the release now does and bring it into line. A new feature is described on a page reachable from `docs/README.md`; a retired one appears only in `install/UPGRADE.md` and the changelog. Rewrite, do not patch, a passage that describes a retired procedure. Then read the adopter path once, from start to finish, as a newcomer would: the README, `install/on-ramp/README.md`, `docs/quickstart.md` and `docs/getting-started.md`.
 
-**Cheap checks before slow ones.** For each template changed since the last release, compare its local and shipped copies byte for byte. Run the prose gates on the changed text: `python dev/tools/prose.py claims <file>`, `python dev/tools/prose.py links <file>`, `python dev/tools/prose.py snippets --check <file>` and `python tests/quality_gate.py --sub neutrality`. Run `python -B -m dev.release.report_boundary` from the Cairn checkout. It reads the release keep list and reports checkout references, possible adopter destinations and paths that need review. Add `--details` for individual locations and spellings. The report is advisory. Bring new checkout references and unresolved review findings to the Maintainer. Use the findings to bring the docs into line before the cut. The whole-tree `python tests/check_cairn.py` runs during the cut.
+**Cheap checks before slow ones.** For each template changed since the last release, compare its local and shipped copies byte for byte. Run the prose gates on the changed text: `python dev/tools/prose.py claims <file>`, `python dev/tools/prose.py links <file>`, `python dev/tools/prose.py snippets --check <file>` and `python dev/release/quality_gate.py --sub neutrality`. Run `python -B -m dev.release.report_boundary` from the Cairn checkout. It reads the release keep list and reports checkout references, possible adopter destinations and paths that need review. Add `--details` for individual locations and spellings. The report is advisory. Bring new checkout references and unresolved review findings to the Maintainer. Use the findings to bring the docs into line before the cut. The whole-tree `python tests/check_cairn.py` runs during the cut.
 
 #### 1.2.2 Sweep C: promises and guards
 
@@ -176,7 +176,7 @@ Run these checks against the release candidate.
 On the Mac, after the verdict succeeds, run the independent gates:
 
 ```bash
-python tests/quality_gate.py --sub neutrality --sub redundancy
+python dev/release/quality_gate.py
 python tests/check_cairn.py
 ```
 

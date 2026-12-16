@@ -166,7 +166,7 @@
         "bootstrap/tests/_gate_preflight.py"
       ]
     },
-    "docs/methodology/consolidation-review.md": {
+    "dev/measurement/consolidation-review.md": {
       "paths": [
         "docs/DOCUMENTATION_PLAN.md",
         "bootstrap/fidelity-check.md",

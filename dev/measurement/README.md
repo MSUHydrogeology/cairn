@@ -25,6 +25,7 @@ A linked worktree can share its claim log while Meter reads that checkout's loca
 
 ### Other measurement records
 
+* **[Consolidation review](consolidation-review.md)** — Reviewers record how they resolved findings from Cairn’s neutrality and redundancy checks.
 * **Agent turnaround pilot** — The coordinator saves the JSON from `python dev/tools/intent.py stage --plan <plan> --step <step> --json` and a unique dispatch ID before launch. On return, pipe one JSON line to `python dev/tools/archive.py --record-turnaround` with `stage` (the saved stage object), `id` (32 lowercase hex digits), `model` (the requested model), `tier` and `elapsed_ms` (from the coordinator's monotonic clock). The recorder requires macOS or Linux and an ignored `agent-turnaround.jsonl` in this directory. The archive shows summed turnaround and dispatch count separately from usage.
 * **Aggregate lifecycle metrics** — The collector defines the store's name and format. Dated exports and other derived results belong in `snapshots/`.
 * **Operational ledgers** — A tool appends a record as work happens. Ignore generated ledgers in Git. Keep the reader with the project's tools so it can report earlier measurements without repeating the work.

@@ -1,54 +1,33 @@
 """Neutrality scans every nonempty file type in the installer manifest.
 
 Guards:
-- tests.quality_gate.main
-- tests.quality_gate.run_gates
-- tests.quality_gate._run_neutrality
-- tests.quality_gate._walk_neutrality_files
-- tests.quality_gate._scan_neutrality_file
-- tests.quality_gate._NEUTRALITY_FILE_SUFFIXES
-- tests.quality_gate._VENDOR_DENYLIST
-- tests.quality_gate._ALL_NEUTRALITY_TOKENS
-- tests.quality_gate.GateReport
+- dev.release.quality_gate.main
+- dev.release.quality_gate.run_gates
+- dev.release.quality_gate._run_neutrality
+- dev.release.quality_gate._walk_neutrality_files
+- dev.release.quality_gate._scan_neutrality_file
+- dev.release.quality_gate._NEUTRALITY_FILE_SUFFIXES
+- dev.release.quality_gate._VENDOR_DENYLIST
+- dev.release.quality_gate._ALL_NEUTRALITY_TOKENS
+- dev.release.quality_gate.GateReport
 - install/scaffold.py
-- tests.quality_gate._print_report
+- dev.release.quality_gate._print_report
 
 Whole-file guard reasons:
 install/scaffold.py — program
 """
 from __future__ import annotations
 
-import importlib.util
 import subprocess
 import sys
 from pathlib import Path
-from types import ModuleType
 
 import pytest
 
+from dev.release import quality_gate as qg
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
-QG_SRC = CAIRN_ROOT / "tests" / "quality_gate.py"
-
-pytestmark = pytest.mark.skipif(
-    not QG_SRC.exists(), reason="quality_gate.py not available",
-)
-
-
-def _load_qg(name: str = "_quality_gate_neutrality_under_test") -> ModuleType:
-    spec = importlib.util.spec_from_file_location(name, QG_SRC)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-@pytest.fixture(scope="module")
-def qg() -> ModuleType:
-    return _load_qg()
-
 
 _EACH_FILE_ONCE = "every file written fails once, on line 1"
 
@@ -79,7 +58,7 @@ _VERDICTS = [
 
 @pytest.mark.parametrize("files, fails, printed", _VERDICTS)
 def test_neutrality_gate_verdicts_through_its_cli(
-    qg, tmp_path, capsys, files, fails, printed,
+    tmp_path, capsys, files, fails, printed,
 ):
     """Names fail, exemptions are scoped and need a reason, and templates
     refuse every exemption.  Judged by the exit status, the failing

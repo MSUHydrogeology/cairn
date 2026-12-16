@@ -23,7 +23,7 @@ The published methodology is separate from the forkable templates. `docs/methodo
 | `onboarding.md` | How does a new project get oriented — once, at install? |
 | `doc-governance.md` | Where does a piece of documentation or methodology content live? |
 | `runtime-contract.md` | What must an adopter provide to run the scaffold engine — the Python floor and the tested matrix? |
-| `consolidation-review.md` | What does the manual half of the redundancy gate check? |
+| `consolidation-review.md` | How do reviewers decide which capabilities and repeated instructions to keep? |
 | `rationale.md` | Why this method at all — the framework anchors and the gap analysis behind it? |
 
 The invariant core is small by design. A project running Cairn *also* selects optional modules along the adaptation dimensions (`dimensions/`); the methodology here is what no dimension removes.

@@ -14,7 +14,7 @@ When the runner saves unfinished work, use `run --resume`. For a named run, also
 
 Ordinary work above the routine limit (`routine_run_file_threshold`, 10 by default) of distinct test files on one host, whole-graph runs included, requires Maintainer approval for the exact list. Include follow-ups and earlier launches in the same scope. The canary (environment-check) files the graph adds when the environment changes are counted apart, unless they alone pass the limit; then the approval counts them too. Keep the approval in the existing plan or task record. Preview the named graph run, then add `--maintainer-approved N --files` with the approved paths. N is the number of test files in the Maintainer's message approving the host and list, never a count taken from the preview. `--full` needs the same count. A later batch that would take the run past N stops and prints its new total for a new approval. Supply the same paths and the newly approved N on resume.
 
-Plain pytest on these tests is refused: `tests/conftest.py` accepts only a run the graph started (or `--collect-only`, or the quality gate's shuffle run). The graph sets `CAIRN_APPROVED_TEST_FILES` itself for an approved larger run, and only the quality gate sets `CAIRN_FULL_SUITE=1`.
+Run permanent tests through the graph so it records their results. `tests/conftest.py` refuses plain pytest execution. You can still use `--collect-only` to list tests. The graph sets `CAIRN_APPROVED_TEST_FILES` for an approved larger run.
 
 ## Label whole-file guards
 
