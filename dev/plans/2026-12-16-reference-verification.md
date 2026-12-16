@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual bcf81ac15 (Terra, 2026-12-16), plan security 3a6f4598b (Sol, 2026-12-16)
@@ -14,7 +14,7 @@ Give the reference command a verify action that checks one or more translations 
 
 ## What exists
 
-[The reference command](../../reference-model/reference_cli.py) knows the source root, languages, prerequisites, exports, and how to run a copy. `tests/verify_reference_graph.py` first finds the checkout through the test package, then loads that same command by path. Move the verification steps into the command’s own file. The two files total 1,083 lines before removing duplicate startup. No new tool, subpackage, or per-language command entry is needed.
+[The reference command](../../reference-model/reference_cli.py) knows the source root, languages, prerequisites, exports, and how to run a copy. *tests/verify_reference_graph.py* first finds the checkout through the test package, then loads that same command by path. Move the verification steps into the command’s own file. The two files total 1,083 lines before removing duplicate startup. No new tool, subpackage, or per-language command entry is needed.
 
 **Planned symbols.** Keep the existing fixtures and thresholds together. Move private operations with their single jobs. Use `run`, `git`, `prepare`, `configure_r_test_library`, and `run_action` directly.
 
@@ -35,7 +35,7 @@ Give the reference command a verify action that checks one or more translations 
 1. In `reference-model/reference_cli.py` accept `python -B reference-model/reference_cli.py python matlab verify` and `--all verify`. Keep the explicit R library option for verification. Dispatch before resolving the persistent modeling folder. Keep the Mac host check, input checks, and failure reporting. Restrict this action to known translations. Ordinary command specifications must not acquire a required verify entry. Keep ordinary builds, plots, benchmarks, and tests unchanged.
 2. Resolve the supplied source commit once. Reuse the Git export helpers to give each language a temporary, clean copy of that commit, including the installer, templates, command specifications, cases, solver, and Python comparison code. Pass that root explicitly to command loading, installation, and both table producers. Use the prepared copy for run actions so they cannot refresh it from a moving checkout. Keep case edits, commits, reverts, and output there. Use the supplied source root. Remove test-package discovery, the duplicate parser, and the separate launcher. Keep the existing R library setup and other prerequisites. Make no changes to the ten models or their test files.
 3. Preserve the positive and negative controls. Record the named passes, change the tracked case, and require exactly its guarding file to become stale. Reverting restores applicability without another run. Check the saved skip and both host directions. For Python, coordinate with the host plan on the opening comment form. Keep the plain-skip distinction in the graph tests. Compare the same head and budget tables with the Python copy using [the specification](../../reference-model/SPEC.md). Reject missing, extra, or non-finite numeric cells on either side before applying the same tolerances. For each planted fault, require a fresh failing result for the named test from that edit. A launch error, failed setup, or earlier failure cannot qualify. After each revert, compare the solver bytes with the original.
-4. Update `tests/test_reference_graph_components.py` to call the real command’s dispatch with an isolated source. Change [the release caller](../../tests/release/test_reference_model_graph.py) to use the new action with the same available-language selection, model Python, and timeout. Retarget Guards to the public operations checked. Keep the independent MATLAB driver case and each model’s graph. Remove `tests/verify_reference_graph.py`.
+4. Update `tests/test_reference_graph_components.py` to call the real command’s dispatch with an isolated source. Change [the release caller](../../tests/release/test_reference_model_graph.py) to use the new action with the same available-language selection, model Python, and timeout. The graph lists the top-level reference files as data. Guard the command as `computed-load` in the dispatch fixture and `program` in the release caller. Keep the independent MATLAB driver case and each model’s graph. Remove *tests/verify_reference_graph.py*.
 5. **Documentation.** Update [the reference guide](../../reference-model/README.md), command help, and Promises to distinguish disposable verification from normal work in the run folder. No doctrine surface changes. The quality plan owns the shared changelog. Hand it the new command and any live cross-references. Keep historical evidence intact.
 
 ## Scope check

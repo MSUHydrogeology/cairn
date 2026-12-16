@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual 010d1f653 (Terra, 2026-12-16), plan security 43bd915cb (Sol, 2026-12-16)
@@ -12,12 +12,9 @@
 
 Replace the Python security manifest with data while preserving every required file and the independent check on the release roster.
 
-Proposed paths:
-- `tests/security_manifest.json`
-
 ## What exists
 
-[The release reader](../release/check_release_test_members.py) reads a literal dictionary from `tests/security_manifest.py`, maps two filenames to their new locations, and adds the marker test. [The marker test](../../tests/test_security_marker.py) imports that module and compares the reviewed set and policy with the graph. [Consumer](../tools/_architecture/consumer/checks.py) recognizes Cairn by that file. Missing the name change there would silently switch off the protection of the security tier.
+[The release reader](../release/check_release_test_members.py) reads a literal dictionary from *tests/security_manifest.py*, maps two filenames to their new locations, and adds the marker test. [The marker test](../../tests/test_security_marker.py) imports that module and compares the reviewed set and policy with the graph. [Consumer](../tools/_architecture/consumer/checks.py) recognizes Cairn by that file. Missing the name change there would silently switch off the protection of the security tier.
 
 I read all 13 records on Mac with Python 3.13.13 and tried exact paths as JSON keys in memory. The same paths plus the marker matched all 14 entries in the Mac must-pass list. [The graph’s JSON reader](../tools/_test_graph/core/formats.py) already rejects repeated keys. The release reader already checks the origin of its installed graph reader. Reuse both without adding a dependency to the explicit adopter list.
 
