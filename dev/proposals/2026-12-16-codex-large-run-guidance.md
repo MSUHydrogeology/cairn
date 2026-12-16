@@ -1,7 +1,7 @@
 # Explain who supplies the test count
 
 **Author**: Codex
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-16
@@ -53,3 +53,11 @@ Preserved. The correction changes only what the resume message reports.
 1. Taken. Keep the existing saved total and compare the hint with the resume preview. Applying the interrupted run’s canary deduction a second time would give the wrong number.
 
 The disposable run above showed that the current hint differs from the saved total. Follow the saved total as the review asked.
+
+## Decision -- Maintainer -- 2026-12-16
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> Accept the guidance proposal at light tier
