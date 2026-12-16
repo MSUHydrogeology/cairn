@@ -6,8 +6,7 @@ Run `python dev/tools/board.py` for open proposals and plans. Add `--maintainer`
 
 ## Where Cairn stands
 
-- **Preparing v0.12.0** on `master` for December 16, 2026. See the [release notes](../CHANGELOG.md#0120--2026-12-16) and [cut steps](release/RELEASE_PROCESS.md).
-- **Latest published release** [v0.11.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.11.0) came out on December 10, 2026 ([DOI](https://doi.org/10.5281/zenodo.25076341)). [CITATION.cff](../CITATION.cff) lists earlier releases.
+- **Latest published release** [v0.12.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.12.0) came out on December 16, 2026. See the [release notes](../CHANGELOG.md#0120--2026-12-16) and [archived installer ZIP](https://doi.org/10.5281/zenodo.25306585). [CITATION.cff](../CITATION.cff) lists earlier releases.
 - **Next** on `0.13-dev`, improve Cairn’s internal architecture and simplify how teams install and maintain it.
 
 ## Waiting on you
@@ -25,7 +24,7 @@ Improve Cairn’s internal architecture. Review the tools and tests together, al
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 1 | Try the Consumer on Cairn. | Await Maintainer approval to test whether it catches the planted bad cuts. | [Consumer record](measurement/consumer.md) · [module](modules/consumer.md) · [proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) |
+| 1 | Run the Consumer’s pass on Cairn after the v0.12.0 tag. | Await Maintainer approval to test whether it catches the planted bad cuts. | [Consumer record](measurement/consumer.md) · [module](modules/consumer.md) · [proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) |
 | 2 | Reorganize the full test suite by capability to reduce unrelated selections. Preserve public Promise checks. | Ground the proposal in published research and established practice. Trace tests to Promises, narrow Guards, share fixtures, and separate installer inventory, behavior, and end-to-end checks. Replay real edits including Step 37, plus one edit per tested file. Compare selections, automatic checks, and elapsed time. | Maintainer, 2026-12-15. Aim for a median of three or fewer test files per single-file edit. Step 37 on Mac went from 45 + 3 to 44 + 4. For per-file case times, see the local copy in *dev/scratch/2026-12-16-windows-linux-case-times.csv*. |
 | 2 | Audit test selection across programming styles in all ten languages. | Compare the reference models and reader tests with the language features each plugin supports. Try edits to functions, methods, types, and shared data where applicable. Change a body and its Promise separately. Check which tests run for the edited symbol, its direct caller, and unrelated code. Distinguish missing examples from incorrect selections. | [Direct caller trials](plans/archive/2026-12-15-direct-caller-parity.md#implementation-evidence) · [Reference verifier](../reference-model/reference_cli.py) · Maintainer, 2026-12-16 |
 | 2 | Review all shipped tools for shared functionality alongside the test review. | Compare the folder layout with a bottom-up account of the code, callers, and tests. | [Architecture assessment](measurement/architecture_review.md) |
