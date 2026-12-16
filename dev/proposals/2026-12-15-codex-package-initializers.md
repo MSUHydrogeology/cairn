@@ -1,7 +1,7 @@
 # Make Cairn’s packages readable from their entry points
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
