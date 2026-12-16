@@ -36,6 +36,9 @@ class EngineIncomplete(RuntimeError):
     code = _ENGINE_INCOMPLETE_CODE
 
     def __init__(self, reason: str = "member_absent") -> None:
+        """Promises:
+        - Record the reason for refusing the engine. Default to a missing member.
+        """
         self.reason = reason
         super().__init__(f"{_ENGINE_INCOMPLETE_CODE}:{reason}")
 

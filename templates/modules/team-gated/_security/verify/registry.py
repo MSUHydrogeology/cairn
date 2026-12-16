@@ -81,6 +81,10 @@ class RegistryEntry:
     additional_immutable_paths: tuple[str, ...]
 
     def __post_init__(self) -> None:
+        """Promises:
+        - Reject unapproved arguments, evidence modes, or bindings, invalid
+          additional paths, and disagreement between policy mode and path.
+        """
         if self.argv_mode not in _ARGV_MODES:
             raise ValueError(
                 f"argv_mode {self.argv_mode!r} is not one of "
@@ -217,6 +221,9 @@ class Degraded(Exception):
     """
 
     def __init__(self, reason: str) -> None:
+        """Promises:
+        - Preserve the supplied failure reason for the verifier's report.
+        """
         super().__init__(reason)
         self.reason = reason
 
