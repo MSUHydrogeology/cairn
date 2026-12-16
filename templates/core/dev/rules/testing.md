@@ -14,7 +14,7 @@ Use the project's existing test or result check for the public promise the chang
 
 If the project uses the test graph (`dev/modules/test-graph.md`), `python dev/tools/test_graph.py select` names the tests a change can affect, and `python dev/tools/test_graph.py run --files <paths>` runs them and keeps the result. Only a graph run records a result in that graph.
 
-More than the routine limit (`routine_run_file_threshold`, 10 by default) of test files on one host needs the Maintainer's approval of the host, the file list and the expected time; then pass `--maintainer-approved <count>`. An approval covers that run only.
+Get the Maintainer's direct approval before exceeding the routine limit (`routine_run_file_threshold`, 10 by default) of distinct test files for the same work on one host. The approval covers the agreed work and host, including follow-up launches within that scope. Use the count from `--preview` for `--maintainer-approved N` when the command requires it. If the count changes, check that the files still serve the approved work on that host before updating `N`. The graph counts automatic environment checks separately, unless those files alone exceed the limit. A whole-suite run still requires the Maintainer to call for it.
 
 In graph projects, never run a direct check (such as plain `pytest`) on a permanent test file, before or after committing: it records nothing, so the graph runs the file again. Direct checks are only for temporary test code you write and delete before committing. Commit permanent tests and code, then run them once through `test_graph.py run`. When the graph run is deferred, commit and wait for it. Refresh the graph files affected by the change on applicable hosts. Group refreshes when several related plans finish.
 

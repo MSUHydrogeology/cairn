@@ -8,11 +8,15 @@ How to check a change is in [the testing rules](../dev/rules/testing.md).
 
 Add `--preview` to a `dev/tools/test_graph.py run --files` command to see what it would start without running tests or writing evidence. A named run may start only the requested tracked files. If the environment needs an admission check, include every applicable check file shown in the preview. The runner checks the installed packages Cairn watches and requires the controller and workers to agree before recording results.
 
-When the runner saves unfinished work, use `run --resume`. For a named run, also supply `--files` with the original file list. If a launch or continuation would cover the whole ordinary graph, it follows the same limit as any other run (next section). Release checks use the native release procedure.
+When the runner saves unfinished work, use `run --resume`. For a named run, also supply `--files` with the original file list. Run the whole ordinary graph only when the Maintainer calls for it, including when resuming would cover the whole graph. Release checks use the native release procedure.
 
 ## Approve a larger run
 
-Ordinary work above the routine limit (`routine_run_file_threshold`, 10 by default) of distinct test files on one host, whole-graph runs included, requires Maintainer approval for the exact list. Include follow-ups and earlier launches in the same scope. The canary (environment-check) files the graph adds when the environment changes are counted apart, unless they alone pass the limit; then the approval counts them too. Keep the approval in the existing plan or task record. Preview the named graph run, then add `--maintainer-approved N --files` with the approved paths. N is the number of test files in the Maintainer's message approving the host and list, never a count taken from the preview. `--full` needs the same count. A later batch that would take the run past N stops and prints its new total for a new approval. Supply the same paths and the newly approved N on resume.
+Get the Maintainer's direct approval to exceed the routine limit (`routine_run_file_threshold`, 10 by default) of distinct test files for the agreed work on one host. Include earlier launches and follow-ups for that work when applying the limit. Keep the approval in the existing plan or task record.
+
+On the intended host, use `--preview` and pass its indicated count as `--maintainer-approved N` with the named `--files` selection or the requested `--full` run. The graph counts canary files it adds for an environment change separately. If those files alone exceed the limit, the count includes them too.
+
+If the count changes or the graph stops before a later batch, check the updated file list and host against the existing approval. Preview the next command and use its count for work still within that approval. Get direct approval before going beyond the agreed work or host.
 
 Run permanent tests through the graph so it records their results. `tests/conftest.py` refuses plain pytest execution. You can still use `--collect-only` to list tests. The graph sets `CAIRN_APPROVED_TEST_FILES` for an approved larger run.
 

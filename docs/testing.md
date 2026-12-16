@@ -72,7 +72,7 @@ The test graph installs with Cairn as the `test-graph` module. It reads tests in
 
 A few rules keep this cheap and safe:
 
-* **Large runs need a person's yes.** A run of more than the routine limit (`routine_run_file_threshold`, 10 by default) of test files, whether named or covering every test, needs the Maintainer's approval of its exact file count, passed as `--maintainer-approved N`.
+* **Large runs need direct approval.** Get the Maintainer's approval to exceed the routine limit (`routine_run_file_threshold`, 10 by default) of distinct files for the agreed work on one host, including follow-up launches. Use the count from `--preview` for `--maintainer-approved N`. If the count changes, check that the files and host are still within the approval before updating `N`. Run the whole suite only when the Maintainer calls for it.
 * **A changed environment runs a canary first.** When a test program's version, an installed package outside its allowed range or the graph's settings change, a small set of canary tests runs before anything else is recorded (`--new-environment`).
 * **Each machine keeps its own results.** One store per repository serves every worktree, and Mac, Linux and Windows each keep their own record.
 * **Release readiness comes from the results.** `python dev/tools/test_graph.py status` says, from the recorded results alone, whether every test file is green or accepted.
