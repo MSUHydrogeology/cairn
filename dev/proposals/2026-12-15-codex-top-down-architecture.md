@@ -1,9 +1,8 @@
 # Review architecture from the top down and describe it from the bottom up
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
-**Waiting on Maintainer**: Decide the Architecture guidance and tier
-**Proposed tier**: light
+**Status**: accepted
+**Tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual 089cc7393 (Codex, 2026-12-15)
@@ -83,3 +82,11 @@ Preserved.
 
 1. Taken. The bottom-up description now has a stopping point for ordinary edits. Only scheduled and release reviews update the project assessment.
 2. Taken. The comparison and walkthrough now cover a first workflow without an earlier edit.
+
+## Decision -- Maintainer -- 2026-12-15
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer wrote
+
+> I accept the Architecture proposal as written and revised. Please send this to a subagent.
