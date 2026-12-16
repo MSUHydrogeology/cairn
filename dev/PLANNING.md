@@ -97,7 +97,7 @@ The release grew beyond the original bug fixes. Earlier records use its working 
 | 38 | ~~Remove wording dependencies from tests and narrow Markdown guards.~~ | Done. The Step 37 replay still selected 48 files including automatic checks. | [Plan](plans/archive/2026-12-15-markdown-guards.md) |
 | 39 | ~~Batch the release checker's Git calls and keep all six checkout comparisons.~~ | Done. The full Bandit command took 13 seconds on Mac. | [Plan](plans/archive/2026-12-15-batch-release-checks.md) |
 | 40 | ~~Limit automatic retirement to supported upgrade paths.~~ | Done. | [Plan](plans/archive/2026-12-15-retired-destinations.md) |
-| 41 | Move operations out of package initializers. | Finish the checks and archive the plans. | [Proposal](proposals/archive/2026-12-15-codex-package-initializers.md) |
+| 41 | ~~Move operations out of package initializers.~~ | Done. | [Regular files](plans/archive/2026-12-15-regular-file-module.md) · [Shared packages](plans/archive/2026-12-15-shared-packages.md) · [Security loading](plans/archive/2026-12-15-security-loading.md) · [Sweep](plans/archive/2026-12-15-sweep-package.md) · [Commands](plans/archive/2026-12-15-security-commands.md) |
 | 42 | Clean up the board before the cut. | Check every completed row against the v0.12.0 changelog, add any missing changes, and remove the v0.12 table. | [Changelog](../CHANGELOG.md#0120--2026-12-16) · [Sweep G](release/RELEASE_PROCESS.md#124-sweep-g-lifecycle-closeout) |
 
 ## v0.13

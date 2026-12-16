@@ -1,11 +1,11 @@
 # Plan: Give shared services and language plugins clear owners
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 261448ad6 (Codex, 2026-12-15); plan security 338e9a118 (Codex, 2026-12-15); code usual 46cbcd4f2 (Codex, 2026-12-15)
-**Rules that apply**: [Conventions](../rules/conventions.md), [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Environments](../rules/development-environment.md)
+**Rules that apply**: [Conventions](../../rules/conventions.md), [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Environments](../../rules/development-environment.md)
 
 ## Build summary
 
@@ -110,9 +110,30 @@ The first run found the same stale process reference on all three hosts. The sel
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-16 UTC was 63.9% (1,459 of 2,282 recorded replies assigned to a plan or proposal). Meter collection incomplete (source_too_large). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| Combined graph and installation checks | gpt-6.3-astra | frontier | 16 | 1269912.8 | none | unknown | none |
+| Joint graph refresh after the package moves | gpt-6.3-astra | frontier | 4 | 255583.2 | 957.3 s | unknown | 67 |
+| Independent code review of shared packages and loading | gpt-6.3-astra | frontier | 32 | 3501729.6 | none | 350.892 s (1 run) | none |
+| code-review | gpt-6.3-astra | frontier | 25 | 1254064 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 72 | 4368920.8 | none | unknown | none |
+| Implement shared packages | gpt-6.3-astra | frontier | 21 | 1329305.2 | none | 570.293 s (1 run) | none |
+| Fold shared package reviews | gpt-6.3-astra | frontier | 5 | 333024.8 | none | unknown | none |
+| plan-security-review | gpt-6.3-astra | frontier | 20 | 1119367.2 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 16 | 587843.6 | none | unknown | none |
+| Security reviews from shared services through commands | gpt-6.3-astra | frontier | 10 | 674299.6 | none | 572.696 s (1 run) | none |
+| Plan reviews from shared services through commands | gpt-6.3-astra | frontier | 8 | 421904 | none | 478.358 s (1 run) | none |
+| Design shared package layout | gpt-6.3-astra | frontier | 25 | 1789955.2 | none | unknown | none |
+| Plan shared packages | gpt-6.3-astra | frontier | 1 | 59805.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-package-initializers.md&#58; Record heavy acceptance | gpt-6.3-astra | frontier | 4 | 225758 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-package-initializers.md&#58; revision | gpt-6.3-astra | frontier | 2 | 224509.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-package-initializers.md&#58; proposal | gpt-6.3-astra | frontier | 42 | 3963100 | none | unknown | none |
+
+Commits: 12 before the archive commit (changed the plan or name it).
 
 ## Review outcomes
 

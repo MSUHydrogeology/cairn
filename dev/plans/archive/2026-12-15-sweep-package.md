@@ -2,11 +2,11 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual e43b44a96 (Codex, 2026-12-15); plan security 75b8070a2 (Codex, 2026-12-15); code usual 89e639440 (Codex, 2026-12-15)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Development environments](../rules/development-environment.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Development environments](../../rules/development-environment.md)
 
 ## Build summary
 
@@ -14,7 +14,7 @@ Keep the scan and scanner trial readable in the sweep entry point and load their
 
 ## What exists
 
-At `70def62fd` I traced [the sweep](../tools/_security/sweep/__init__.py) from both commands through the shared arguments, supervision and invocation records. The POSIX shim runs the [Git reader](../tools/_git_read/worker.py) with captured services. The Windows worker also executes a copy of the sweep. The [release checker](../release/security_check.py) binds its policy after loading the runner. Copying that binding at import would miss it.
+At `70def62fd` I traced [the sweep](../../tools/_security/sweep/__init__.py) from both commands through the shared arguments, supervision and invocation records. The POSIX shim runs the [Git reader](../../tools/_git_read/worker.py) with captured services. The Windows worker also executes a copy of the sweep. The [release checker](../../release/security_check.py) binds its policy after loading the runner. Copying that binding at import would miss it.
 
 **Planned symbols.** Reuse the following definitions with their full Promises, nested definitions, limits and related constants. Within each group, keep one owner for the shared checks. Drop the leading underscore on calls across modules and give those operations the promises below. New rows extract existing steps so the two sequences remain visible.
 
@@ -70,7 +70,7 @@ Proposed paths:
 
 1. In both sweep initializers declare literal `PACKAGE_FILES`, expose the same public imports and bind the checked startup and Git services before relative imports. Use the module order above for dependencies, each depending only on earlier operations. Read the package's release policy at call time. Keep a single active invocation per load and clear it in both exit paths. Write, read, and clear one owning module’s invocation attribute. After a refusal, run again on that same package and check that only the second run’s operations appear.
 2. Keep `main`, `build_parser`, `run_sweep`, `_run_sweep_inner` and `cmd_verify_version_support` at the entry. Check policy first, prepare the workspace, screen suppressions and Git settings, probe the version, select mode, run eligible scans and summarize. Only the explicit trial resolves a candidate path after confirmation. It records evidence and never edits admissions.
-3. Extend the fixed sweep lists in both Security core copies and independently in `dev/release/security_check.py`. Check each committed blob and checkout file before execution. Keep `runner_sha256` tied to the initializer. Replace the Windows worker's lone runner buffer and `_worker_bytes` fallback with the package's captured sources and SHA-256 hashes. Reuse [load_source_package](../tools/tool_startup.py) with the sweep folder, initializer attributes and services. Both workers retain checked startup, Git and service bytes and hashes, without disk fallback. Keep both generated programs within their existing 1 MiB caps. Update the generated Windows calls to the invocation, frozen history, and shim operation at their new owners. Exercise the optional trial history branch in a disposable fixture.
+3. Extend the fixed sweep lists in both Security core copies and independently in `dev/release/security_check.py`. Check each committed blob and checkout file before execution. Keep `runner_sha256` tied to the initializer. Replace the Windows worker's lone runner buffer and `_worker_bytes` fallback with the package's captured sources and SHA-256 hashes. Reuse [load_source_package](../../tools/tool_startup.py) with the sweep folder, initializer attributes and services. Both workers retain checked startup, Git and service bytes and hashes, without disk fallback. Keep both generated programs within their existing 1 MiB caps. Update the generated Windows calls to the invocation, frozen history, and shim operation at their new owners. Exercise the optional trial history branch in a disposable fixture.
 4. Add verbatim Security members in `install/_scaffold/config.py` and same-path rows in `install/_scaffold/layout_catalog.py`. Refresh `dev/.cairn/cairn-lock.yml`. Preserve notices. Update `install/DEPENDENCY_BUDGET.md`, `install/SAFETY.md` Rule 10 and `docs/tool-usage.md` to describe the actual worker inputs and distinguish Windows trial history from ordinary history without bound roots.
 5. Update the fixtures and Guards below. Load complete packages through the launcher or its checked loader. Move admission edits, timeout substitutions and test overrides to their owners. Retain the independent inventory, refusal checks and native markers. In the disposable worker probes, target encoded source and digest separately. Assert both are missing for omission, or the source changed under the original hash for mutation. Require refusal without an operation record. Keep the isolated hash controls.
 
@@ -108,9 +108,28 @@ The sweep, POSIX shim, native Windows relay, and disposable adoption check passe
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-16 UTC was 63.9% (1,459 of 2,282 recorded replies assigned to a plan or proposal). Meter collection incomplete (source_too_large). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| Record native Windows relay observations | gpt-6.3-astra | frontier | 3 | 212548.4 | none | unknown | none |
+| native-windows-relay | gpt-6.3-astra | frontier | 10 | 1224120 | none | unknown | none |
+| Exercise native Windows sweep relay with disposable inputs | gpt-6.3-astra | frontier | 3 | 243311.6 | none | 116.614 s (1 run) | none |
+| Restore complete adoption count after the sweep split | gpt-6.3-astra | frontier | 32 | 1840970.8 | none | 125.371 s (1 run) | none |
+| revising-code | gpt-6.3-astra | frontier | 15 | 1400793.2 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 21 | 1217232.4 | none | unknown | none |
+| Code review of sweep and Security commands | gpt-6.3-astra | frontier | 22 | 1031205.6 | none | 354.214 s (1 run) | none |
+| implementation | gpt-6.3-astra | frontier | 85 | 7349458.4 | none | unknown | none |
+| Split sweep commands into named modules | gpt-6.3-astra | frontier | 46 | 3828718 | none | 904.696 s (1 run) | none |
+| Fold sweep and command reviews | gpt-6.3-astra | frontier | 2 | 163674.4 | none | unknown | none |
+| plan-security-review | gpt-6.3-astra | frontier | 18 | 1566359.6 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 24 | 1378031.6 | none | unknown | none |
+| draft | gpt-6.3-astra | frontier | 18 | 1342987.6 | none | unknown | none |
+| Plan sweep operations | gpt-6.3-astra | frontier | 7 | 433447.6 | none | 202.786 s (1 run) | none |
+
+Commits: 13 before the archive commit (changed the plan or name it).
 
 ## Review outcomes
 

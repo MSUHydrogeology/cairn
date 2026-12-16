@@ -1,11 +1,11 @@
 # Plan: Give ordinary file operations their own module
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-regular-file-module.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual ee939f5b8 (Codex, 2026-12-15); plan security 67efc3c9e (Codex, 2026-12-15); code usual 5ed98c181 (Codex, 2026-12-15)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Development environments](../rules/development-environment.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Development environments](../../rules/development-environment.md)
 
 ## Build summary
 
@@ -13,7 +13,7 @@ Move ordinary file operations into `regular.py` while keeping the same public na
 
 ## What exists
 
-At `2852df7f7`, [the initializer](../tools/_bounded/files/__init__.py) declares the package and implements the ordinary checks. The [startup loader](../tools/tool_startup.py) reads the literal member list before running any member. It loads relative imports from the supplied bytes. The installer uses the downloaded package before the project has tools. Security commands and the release sweep supply their own fixed sets of sources. The [Git worker](../tools/_git_read/worker.py) and both generated sweep programs already carry every captured member and its digest.
+At `2852df7f7`, [the initializer](../../tools/_bounded/files/__init__.py) declares the package and implements the ordinary checks. The [startup loader](../../tools/tool_startup.py) reads the literal member list before running any member. It loads relative imports from the supplied bytes. The installer uses the downloaded package before the project has tools. Security commands and the release sweep supply their own fixed sets of sources. The [Git worker](../../tools/_git_read/worker.py) and both generated sweep programs already carry every captured member and its digest.
 
 **Planned symbols.** Reuse every definition below unchanged from the initializer, including each entire `Promises:` block. The jobs summarize those promises. Keeping these together preserves the shared identity and link checks. No new helper or public operation.
 
@@ -77,9 +77,23 @@ I checked the three saved graph run logs for `9f2202c6f`. All selected files pas
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-16 UTC was 63.9% (1,459 of 2,282 recorded replies assigned to a plan or proposal). Meter collection incomplete (source_too_large). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| Complete approved three-host graph refresh | gpt-6.3-astra | frontier | 23 | 1602561.2 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 61 | 3929222.8 | none | unknown | none |
+| verification | gpt-6.3-astra | frontier | 36 | 2370694.4 | 412.8 s | unknown | 16 |
+| install-probes | gpt-6.3-astra | frontier | 20 | 621782 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 9 | 390402.8 | none | unknown | none |
+| implementing | gpt-6.3-astra | frontier | 11 | 600831.6 | none | unknown | none |
+| revising-plan | gpt-6.3-astra | frontier | 3 | 185220.8 | none | unknown | none |
+| plan-security-review | gpt-6.3-astra | frontier | 14 | 781597.6 | none | unknown | none |
+| plan | gpt-6.3-astra | frontier | 53 | 2933297.2 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 11 | 553408.8 | none | unknown | none |
+| draft | gpt-6.3-astra | frontier | 7 | 540818.4 | none | unknown | none |
+
+Commits: 10 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Codex -- 2026-12-15
 

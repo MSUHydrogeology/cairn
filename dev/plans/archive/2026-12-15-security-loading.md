@@ -2,11 +2,11 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual e6c0c87d9 (Codex, 2026-12-15); plan security 9cda0f97e (Codex, 2026-12-15); code usual 9c541e0a9 (Codex, 2026-12-15)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Development environments](../rules/development-environment.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Development environments](../../rules/development-environment.md)
 
 ## Build summary
 
@@ -14,7 +14,7 @@ Load each Security command by name from its own captured sources and keep the sa
 
 ## What exists
 
-At `70def62fd`, [core](../tools/_security/core/__init__.py) captures the chosen files, returns the last module it loads, and clears package search paths after each initializer runs. Adding a sibling could select the wrong entry or let an initializer import an unchecked disk copy. [Startup](../tools/tool_startup.py) already checks a literal member tuple before execution, closes imports from the start, and supports one child package. [Release](../release/security_check.py) checks committed sweep bytes independently. Archive, the commit hook, and the documentation check each load just the [content initializer](../tools/_security/content/__init__.py).
+At `70def62fd`, [core](../../tools/_security/core/__init__.py) captures the chosen files, returns the last module it loads, and clears package search paths after each initializer runs. Adding a sibling could select the wrong entry or let an initializer import an unchecked disk copy. [Startup](../../tools/tool_startup.py) already checks a literal member tuple before execution, closes imports from the start, and supports one child package. [Release](../../release/security_check.py) checks committed sweep bytes independently. Archive, the commit hook, and the documentation check each load just the [content initializer](../../tools/_security/content/__init__.py).
 
 **Planned symbols.** Reuse each group with its existing Promises and related constants. The table names the new homes and the few helpers that become public for calls between modules.
 
@@ -86,9 +86,25 @@ The named loaders and shared scanner passed the direct checks and the [combined 
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-16 UTC was 63.9% (1,459 of 2,282 recorded replies assigned to a plan or proposal). Meter collection incomplete (source_too_large). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| revising-code | gpt-6.3-astra | frontier | 19 | 654051.6 | none | unknown | none |
+| Restore the import-time control identified by the Security loading code review | gpt-6.3-astra | frontier | 19 | 862403.6 | none | 169.855 s (1 run) | none |
+| code-review | gpt-6.3-astra | frontier | 24 | 1931576 | none | unknown | none |
+| split-content | gpt-6.3-astra | frontier | 39 | 3728291.2 | none | unknown | none |
+| load-commands | gpt-6.3-astra | frontier | 28 | 2157979.2 | none | unknown | none |
+| Implement verified loading and content | gpt-6.3-astra | frontier | 27 | 1881129.6 | none | 749.646 s (1 run) | none |
+| Fold verified loading reviews | gpt-6.3-astra | frontier | 14 | 1001009.2 | none | unknown | none |
+| plan-security-review | gpt-6.3-astra | frontier | 13 | 890791.6 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 19 | 896046 | none | unknown | none |
+| plan | gpt-6.3-astra | frontier | 15 | 1161706.8 | none | unknown | none |
+| Plan verified security loading | gpt-6.3-astra | frontier | 12 | 545133.6 | none | 228.545 s (1 run) | none |
+
+Commits: 14 before the archive commit (changed the plan or name it).
 
 ## Review outcomes
 

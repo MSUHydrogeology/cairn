@@ -2,11 +2,11 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 7b3c88156 (Codex, 2026-12-15); plan security 926a9d550 (Codex, 2026-12-15); code usual 4389d3fc7 (Codex, 2026-12-15)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Development environments](../rules/development-environment.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Development environments](../../rules/development-environment.md)
 
 ## Build summary
 
@@ -14,7 +14,7 @@ Keep the order of checks visible at each command’s entry point and give each o
 
 ## What exists
 
-At `70def62fd` I traced [audit](../tools/_security/audit/__init__.py) and [verify](../tools/_security/verify/__init__.py) to the same process service. Audit classifies tool output. Verify accepts only a matching child report and exit code. Reuse the service and keep those rules separate. [Language selection](../tools/_security/languages/__init__.py) already supplies one exception and chooses Python by name. The [network package](../tools/_security/network/__init__.py) checks its members before either command reads a policy.
+At `70def62fd` I traced [audit](../../tools/_security/audit/__init__.py) and [verify](../../tools/_security/verify/__init__.py) to the same process service. Audit classifies tool output. Verify accepts only a matching child report and exit code. Reuse the service and keep those rules separate. [Language selection](../../tools/_security/languages/__init__.py) already supplies one exception and chooses Python by name. The [network package](../../tools/_security/network/__init__.py) checks its members before either command reads a policy.
 
 **Planned symbols.** Reuse the definitions below with their constants and complete `Promises:` blocks. Group names by job. Drop the leading underscore on calls across files and give those entries the promises below. Only `validate_reply` needs a new function, extracted from the evaluation step so readers can see where a child’s claims become evidence.
 
@@ -50,7 +50,7 @@ After [Security loading](2026-12-15-security-loading.md) and [the sweep](2026-12
 
 ## Scope check
 
-Preserved. The doctrine surface is [installer safety](../../install/SAFETY.md). Keep the high-risk designation in the verifier initializer and `dev/modules/security.md`. Carry the full comment with the registry too. Update Rule 7, its verification command and package descriptions. Keep the independent security and release checks at their existing triggers. No additional permissions or dependencies. Correct the locations of registry, policy binding, and reply validation in the source comments, `templates/modules/team-gated/security.md`, and `dev/modules/security.md`.
+Preserved. The doctrine surface is [installer safety](../../../install/SAFETY.md). Keep the high-risk designation in the verifier initializer and `dev/modules/security.md`. Carry the full comment with the registry too. Update Rule 7, its verification command and package descriptions. Keep the independent security and release checks at their existing triggers. No additional permissions or dependencies. Correct the locations of registry, policy binding, and reply validation in the source comments, `templates/modules/team-gated/security.md`, and `dev/modules/security.md`.
 
 ## Shown working
 
@@ -80,9 +80,29 @@ The direct checks and [combined graph run](2026-12-15-shared-packages.md) passed
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-16 UTC was 63.9% (1,459 of 2,282 recorded replies assigned to a plan or proposal). Meter collection incomplete (source_too_large). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| Implementation closeout | gpt-6.3-astra | frontier | 3 | 264206.4 | none | unknown | none |
+| Verify the corrected output cap test with the graph | gpt-6.3-astra | frontier | 26 | 2119328.8 | 123.7 s | unknown | 2 |
+| Diagnose the bounded output check from the Mac graph | gpt-6.3-astra | frontier | 8 | 619077.6 | none | 93.786 s (1 run) | none |
+| Correct output-cap fixture | gpt-6.3-astra | frontier | 5 | 490608.4 | none | unknown | none |
+| Fold code review and record the direct checks | gpt-6.3-astra | frontier | 6 | 426730 | none | unknown | none |
+| Check final review corrections and installation | gpt-6.3-astra | frontier | 8 | 626624.8 | none | unknown | none |
+| Respond to Security commands review&#44; preserve existing degraded report | gpt-6.3-astra | frontier | 26 | 1705038.8 | none | 142.43 s (1 run) | none |
+| revising-code | gpt-6.3-astra | frontier | 12 | 1153254.8 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 26 | 2082109.6 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 93 | 7395164 | none | unknown | none |
+| Implement remaining Security commands | gpt-6.3-astra | frontier | 61 | 5860890.8 | none | 817.85 s (1 run) | none |
+| plan-security-review | gpt-6.3-astra | frontier | 12 | 1209894.8 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 16 | 1229774.4 | none | unknown | none |
+| plan | gpt-6.3-astra | frontier | 20 | 1570714.8 | none | unknown | none |
+| Plan security commands | gpt-6.3-astra | frontier | 7 | 448693.6 | none | 220.969 s (1 run) | none |
+
+Commits: 16 before the archive commit (changed the plan or name it).
 
 ## Review outcomes
 
