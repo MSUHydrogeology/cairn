@@ -90,3 +90,19 @@ Keep the captured Git reader available inside content selection and preserve the
 
 1. `tool_startup.py` assigns supplied attributes only to the package root in `load_source_package`. Content reads the Git reader and verified-source marker from its own globals at lines 1154–1165. Moving those statements unchanged into selection would miss both and try disk again. Read both bindings from the package root. In the conflicting-disk case, exercise file selection with the captured reader and require the verified path to refuse a missing reader.
 2. `tests/test_session_encoder.py` lines 105–125 build the display safety check from the scanner’s private Unicode tables. Public re-exports alone will lose that check. Follow the tables to their new owner and move the computed-load Guard with them. Also retarget the scanner symbol Guards in `tests/test_generated_output_scan.py` and `tests/test_skills_security.py`. Preserve the live comparison without copying ranges.
+
+## Plan review -- Codex (Security Review) -- 2026-12-15
+
+Keep the mixed-installation control sensitive to a missing audit entry after package loading changes.
+
+**Foundations**
+
+1. **What already exists?** I checked Code Map and traced `dispatch`, `load_network_policy`, and the three separate content callers at `d5be34fe9`. Startup checks literal membership before running the initializer. The release checker independently checks the candidate against Git.
+2. **Is the arc complete?** The plan covers both bootstrap sources and the command inventories. I confirmed the usual review’s binding concern with a temporary two-file package through `load_source_package`. The sibling saw neither supplied value in its globals. Importing the reader from the package returned the original object.
+3. **Is there a simpler set of changes, including fewer tests?** Retain the current mixed-tree cases and adjust the successful-load fixture in place. The existing digest mismatch case still needs its marker to stay absent.
+
+**Finding**
+
+1. In `tests/test_security_stack.py`, `test_a_mixed_tree_makes_the_audit_degraded` writes a scanner containing only `main` for the `no-audit-mode` case and updates its lock digest. After step 2, `tool_startup.py` will reject that source for missing `PACKAGE_FILES`. Exit 20 would still satisfy the check even if `run_injection_pass` stopped refusing a bound scanner without an audit entry. Start with the complete installed scanner, disable only its exported `audit` callable, and refresh the fixture digest. Confirm the initializer ran and the installed audit degraded. Keep the good installation as a control.
+
+I checked the plan and committed sources. I ran no permanent tests. The new dispatch and installed behavior remain unverified.
