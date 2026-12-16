@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Make count verification part of `prose.py` for Cairn and adopters. Fold `check_cairn.py` into Cairn’s quality gate and retire `token_budget.py` everywhere.
+Use `prose.py` for counts and Cairn’s quality gate for its own checks. Retire `token_budget.py`, the duplicate development dependency list, and the graph’s file-wide exceptions. Each platform-specific test file names its supported hosts.
 
 Proposed paths:
 - `dev/tools/quality_gate.py`
@@ -20,7 +20,6 @@ Proposed paths:
 - `templates/modules/team-gated/_prose/counts.py`
 - `templates/modules/team-gated/_prose/measurements.py`
 - `dev/.cairn/measurements.json`
-- `dev/requirements-dev.txt`
 
 ## Context
 
@@ -72,7 +71,7 @@ I checked all 23 top-level files whose names do not start with `test_`, includin
 | Check numbers in prose | Retire `tests/verify_counts.py`, `tests/measurements.py`, and the line-count example. Use a distinct marker for the [Quickstart count](../../docs/quickstart.md) so generic checks need no installer. The gate uses the shared reader and the installer’s preset expansion. Preserve the test against an actual install. |
 | Estimate instruction size | Retire `tests/token_budget.py` and `templates/modules/default-on/token_budget.py` without a replacement. Remove the installer entry from `documentation-plan`. Keep that module, the existing word limits, and the Meter unchanged. |
 | Verify graph behavior in ten languages | Fold `verify_reference_graph.py` into [the reference command](../../reference-model/reference_cli.py) as a verify action. Pass its existing source root into the verifier. Reuse its export and run functions. Keep edits inside disposable exports, away from persistent run repositories. Keep selection, reuse, skip, table, and planted-fault checks separate from routine model runs. |
-| Set up development | Keep the pip option alongside Conda. Put `requirements-dev.txt` at `dev/requirements-dev.txt` because it supplies release scanners as well as the Python floor test. Correct the obsolete setup instructions. |
+| Set up development | Retire `tests/requirements-dev.txt`. The [development environment](../../environment.yml) already lists Vermin, Bandit, and pip-audit. Preserve the Vermin minimum of 1.8.0 there. I found only manual pip instructions and a historical move in the installer. The checks use installed tools. |
 | Audit past work | Retire `audit_report.py` and its dedicated tests. On Mac with Python 3.13.13 it warned on 146 of 157 archive entries. It counted zero reviews on [a plan with three](../plans/archive/2026-12-15-sweep-package.md). Keep the board’s review reader and Sweep G’s lifecycle review. |
 | Verify Windows interpreter binding | Retire `run_windows_interpreter_binding.py`. It imitates graph startup and invokes pytest at an obsolete path. Keep the [protected graph file](../../tests/security/test_git_interpreter_binding_portable.py). When verifying a Windows binding change, the implementer checks the recorded Windows results for all eight junction and link cases across the source and shipped copies. Missing, failed, or skipped Windows cases leave verification open. POSIX exclusions stand. |
 
@@ -80,11 +79,21 @@ I checked all 23 top-level files whose names do not start with `test_`, includin
 
 I found the self-check but no workflow naming the audit or Windows launcher in v0.10.0, v0.10.1, v0.11.0, or this checkout. I excluded tests, deliberation records, and exceptions. Manual use is unknown.
 
-Keep the other fifteen files with their users.
+Keep the other fourteen files with their users.
 
 - `_git_stand_in.py` forwards Git calls. `_windows_programs.py` builds substitute programs. Share the compiler invocation in the latter. Preserve each fixture’s compiler selection, timeout, and cleanup.
 - `_graph_fixture.py`, `_graph_started.py`, `_release_tags.py`, `_upgrade_fixture.py`, `_repo_root.py`, `_session_tree.py`, `session_support.py`, and `meter_support.py` supply test projects, fixtures, or data. Confine simulated graph startup to scratch suites.
-- `security_manifest.py` owns protected membership. `graph_accepted.txt` records platform exceptions. Keep `conftest.py`, `__init__.py`, and `README.md` for pytest controls, package identity, and test instructions.
+- `security_manifest.py` owns protected membership. Keep `conftest.py`, `__init__.py`, and `README.md` for pytest controls, package identity, and test instructions.
+
+### Decide where a file runs before judging its result
+
+At `644eb70b9`, the Windows release check used [Cairn’s list](../../tests/graph_accepted.txt) for six skipped Meter files. Session’s individual `native` marks covered its skips. When I simulated failures, the [release checker](../tools/_test_graph/core/release.py) excused all six Meter failures and rejected the protected Session failure.
+
+Retire `tests/graph_accepted.txt`. Remove the reader for both `graph_accepted.txt` and `board_accepted.txt` from Cairn and the shipped graph. Extend the graph’s `# Test host: posix` and `# Test host: nt` opening comments to Python. Apply them within the roster’s limits, or on their own, in `run`, `status`, and release checks. A plain pytest skip still cannot remove a release requirement.
+
+Mark the seven listed files for Mac and Linux. Keep Session’s 37 marked functions and their exact variants, both approved case skips in [the roster](../../pyproject.toml), and the must-pass rules. Include the protected host change in the plan’s Security Review. A failure on a required host always counts. Keep selection by change, saved results, and environment checks intact.
+
+During upgrades, inspect both filenames under the project’s test root. Convert host restrictions to declarations. Flag any remaining gaps. Leave local files for the project to remove.
 
 ## Rationale
 
@@ -92,13 +101,17 @@ One shared count reader prevents disagreement between author and release checks.
 
 ## Alternatives considered
 
-Moving the checker intact preserves two competing instructions for document review. Folding Cairn policy into shipped prose tools burdens every project. Keeping the current layout leaves obsolete launchers beside live fixtures.
+Moving the checker intact preserves two competing instructions for document review. Folding Cairn policy into shipped prose tools burdens every project. Keeping the current layout leaves obsolete launchers beside live fixtures. Deleting the exception list alone would leave the Windows Meter skips unresolved. Moving it into the roster would retain the failure waiver.
 
 ## Documentation / doctrine surface
 
-Align the local templates, rules, help, release procedure, methodology, and reference guide. Explain project tools in both developer tree guides. Update the module copies, tool and template guides, and installer inventory for counts. Remove estimator instructions and the obsolete path exception. Give the changed commands in the changelog and upgrade guide. Preserve historical records.
+Align the local templates, rules, help, release procedure, methodology, and reference guide. Explain project tools in both developer tree guides. Update the module copies, tool and template guides, and installer inventory for counts. Remove estimator instructions and the obsolete path exception. Update the test README, both graph guides, the changelog, and the upgrade guide. Point the [dependency budget](../../install/DEPENDENCY_BUDGET.md) and floor test at the development environment. Keep manual pip guidance in the [runtime contract](../../docs/methodology/runtime-contract.md). Preserve historical records.
 
 ## Evidence / verification plan
+
+On Mac with Python 3.13.13, I simulated file marks with the graph’s host filter at `56674086b`. Mac kept 166 files and Linux kept 117. Windows went from 118 to 111, omitting exactly the seven listed files. The same filter reproduced both LHM entries and all five modflow_tools entries. I found no tracked list in assai. I did not run those projects.
+
+Verify the Python declarations through the graph with and without a roster. Check both host directions, conflicting declarations, a missing result, and a failed required file with a legacy entry. Remove the reader’s test, Guard, and stub in the project trust test. Keep the negative control for a plain pytest skip.
 
 Check the resolved mappings, ZIP, and fresh installs with and without `claim-check`. Confirm the gate and estimator stay out. Verify all five retirements, edited copies, and a populated registry through upgrade. Remove estimator checks from shared tests. Exercise both prose commands on a changed count, a dated snapshot, and a malformed marker. Check that the real Quickstart passes the generic command and a wrong preset count fails the gate.
 
@@ -106,11 +119,12 @@ Plant a stray tool and a broken template reference. Confirm refusal of a wrong c
 
 ## Signals the change is wrong
 
-A one-page edit requires a full layout check, a moved file escapes its check, an upgrade deletes a local edit, an adopter receives a retired tool, or verification changes a working model.
+A required test disappears on its own host, a one-page edit requires a full layout check, a moved file escapes its check, an upgrade deletes a local edit, an adopter receives a retired tool, or verification changes a working model.
 
 ## Scope delta
 
 - **Scope delta**: preserved. All 23 files have a disposition. **disposition**: guard. Keep the cut checks, Windows cases, and count behavior. Move the count command and helper without changing project data.
+- **Scope delta**: lost. Retire platform waivers for failed or skipped files and the pip shortcut that installs three development tools from a second list. **disposition**: accept if the Maintainer agrees.
 - **Scope delta**: lost. Retire instruction-size estimates, byte reports, cap warnings, and strict enforcement in Cairn and adopter projects. **disposition**: accept by Maintainer direction below.
 - **Scope delta**: lost. Retire the old trial’s blanket skip refusal, historical sampling and review-file attribution, and the line-count example. Replace the whole-tree smoke check on ordinary Markdown edits with the scoped checks above. **disposition**: accept if the Maintainer agrees.
 
@@ -129,3 +143,5 @@ A one-page edit requires a full layout check, a moved file escapes its check, an
 > Yeah, let's retire token_budget.py entirely, both here and in adopters. Please revise the proposal accordingly.
 
 > Yeah, let's do that. Please revise the proposal to fold both into prose.py and _prose/ as you suggest.
+
+> Yeah, go ahead and investigate retiring graph_accepted.txt entirely. If we can, fold that into the proposal as well.
