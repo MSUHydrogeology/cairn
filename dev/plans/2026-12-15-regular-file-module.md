@@ -80,3 +80,19 @@ I found no gap between the accepted proposal and the plan at `27e52b4e7`. I chec
 3. **Is there a simpler set of changes, including fewer tests?** Extending the existing altered-source loop keeps the initializer check and uses the same execution marker for the new member. The disposable upgrade check separately shows whether a collision could leave a new initializer beside an unrelated file.
 
 I used Python 3.13 on macOS to split the committed initializer in memory and pass the bytes to `tool_startup.load_service` with no package on disk at the supplied location. The moved functions kept their signatures. I replaced and read a temporary file, caught an oversized read through the package's `RegularFileTooLarge`, and confirmed that the package and module shared `FileError`. Removing `regular.py` made the loader reject the source set. I did not run permanent tests, installed upgrades, or worker processes. Those checks still need the implemented change.
+
+## Plan review -- Internal Security Review -- Codex -- 2026-12-15
+
+**Narrow the claim about parent steps.** The `path_has_link` row says “Refuse escapes”. At `27e52b4e7`, `dev/tools/_bounded/files/__init__.py` lines 79–89 check that the path starts with the root’s components, then look for links while keeping each `..`. A caller cannot infer containment from a false result.
+
+I loaded the committed service bytes through `tool_startup.load_service` with Python 3.13 on macOS. With the checkout’s `dev` directory as root, passing its parent’s `AGENTS.md` directly raised `FileError`. Spelling the same path as `root / ".." / "AGENTS.md"` returned `False`. I checked the link query only. This result does not show that a caller writes outside the project.
+
+Replace that row’s job with “Check components for links, keeping parent steps. Refuse a missing root prefix or an unverifiable path. A false result alone does not prove containment.” Keep the implementation unchanged in this move.
+
+**Foundations**
+
+1. **What already exists?** I traced both sweep programs to the Git worker’s `service_payload` and `SERVICE_LOADER`. They carry every captured member and verify its digest.
+2. **Is the arc complete?** The plan covers the fixed lists for command and release checks. The existing collision block in `install/_scaffold/upgrade.py` lines 5024–5043 prevents apply from installing an initializer beside an unrelated file.
+3. **Is there a simpler check?** For the planned missing-member probe, omit both the member and its digest. Dropping only the bytes, as in `tests/security/test_git_read.py` line 1856, stops at the digest check before the loader checks package membership.
+
+I did not run permanent tests, an upgrade, or the proposed worker checks.
