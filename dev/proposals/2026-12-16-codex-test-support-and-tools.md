@@ -10,12 +10,11 @@
 
 ## Decision summary
 
-Give Cairn’s existing quality gate the checks that only Cairn needs, and run each when someone can act on it. Retire `check_cairn.py` as a separate command. Keep ordinary prose checks, security scanning, and model verification with their existing tools. No new standalone tool or adopter module.
+Give Cairn’s own checks to the existing quality gate and retire `token_budget.py` in Cairn and adopter projects. Fold `check_cairn.py` into the gate. Keep ordinary prose checks, security scanning, and model verification with their existing tools.
 
 Proposed paths:
 - `dev/tools/quality_gate.py`
 - `dev/tools/_quality_gate/`
-- `dev/tools/token_budget.py`
 - `dev/requirements-dev.txt`
 
 ## Context
@@ -55,11 +54,13 @@ I checked all 23 top-level files whose names do not start with `test_`, includin
 | Job | Decision |
 |---|---|
 | Check numbers in prose | Retire the parallel `measurements.py` and `verify_counts.py`. Reuse the [shipped annotation reader](../../templates/modules/default-on/verify_counts.py). I found two annotations in tracked Markdown outside archives. Compare the [Quickstart module count](../../docs/quickstart.md) with the installer’s preset expansion. Reject malformed or unknown keys. Drop the example that measures a source file’s length. Leave general registry validation and counters with the shipped tools. |
-| Estimate instruction size | Retire `tests/token_budget.py`. Use the [existing implementation](../../templates/modules/default-on/token_budget.py) verbatim at `dev/tools/token_budget.py` when reviewing always-loaded instructions. Our [own module](../modules/documentation-plan.md) already names that command. Keep byte counts, named files, cap warnings, and strict mode. Use its labeled character estimate consistently. |
+| Estimate instruction size | Retire `tests/token_budget.py` and `templates/modules/default-on/token_budget.py` without a replacement. Remove the installer entry from `documentation-plan`. Keep that module, the existing word limits, and the Meter unchanged. |
 | Verify graph behavior in ten languages | Fold `verify_reference_graph.py` into [the reference command](../../reference-model/reference_cli.py) as a verify action. Pass its existing source root into the verifier. Reuse its export and run functions. Keep edits inside disposable exports, away from persistent run repositories. Keep selection, reuse, skip, table, and planted-fault checks separate from routine model runs. |
 | Set up development | Keep the pip option alongside Conda. Put `requirements-dev.txt` at `dev/requirements-dev.txt` because it supplies release scanners as well as the Python floor test. Correct the obsolete setup instructions. |
 | Audit past work | Retire `audit_report.py` and its dedicated tests. On Mac with Python 3.13.13 it warned on 146 of 157 archive entries. It counted zero reviews on [a plan with three](../plans/archive/2026-12-15-sweep-package.md). Keep the board’s review reader and Sweep G’s lifecycle review. |
 | Verify Windows interpreter binding | Retire `run_windows_interpreter_binding.py`. It imitates graph startup and invokes pytest at an obsolete path. Keep the [protected graph file](../../tests/security/test_git_interpreter_binding_portable.py). When verifying a Windows binding change, the implementer checks the recorded Windows results for all eight junction and link cases across the source and shipped copies. Missing, failed, or skipped Windows cases leave verification open. POSIX exclusions stand. |
+
+**Upgrading adopters.** I checked the installer mappings and template contents in the three supported releases. v0.10.0 and v0.10.1 shipped identical copies of `token_budget.py`. v0.11.0 shipped a second version. Register both versions for [normal retirement](../../install/UPGRADE.md#retire-unchanged-copies). Tell adopters to remove calls from their workflows before using `--remove-retired`. Keep edited or unrecognized copies for local review.
 
 I found the self-check but no workflow naming the audit or Windows launcher in v0.10.0, v0.10.1, v0.11.0, or this checkout. I excluded tests, deliberation records, and exceptions. Manual use is unknown.
 
@@ -79,20 +80,23 @@ Moving the checker intact preserves two competing instructions for document revi
 
 ## Documentation / doctrine surface
 
-Align the local templates, developer rules, tool help, and release procedure on the triggers above. Update the installation and security references, methodology, reference guide, and matching module copies. Explain project-owned tools in both developer tree guides. Preserve historical migration records.
+Align the local templates, developer rules, tool help, and release procedure on the triggers above. Update the installation and security references, methodology, reference guide, and matching module copies. Explain project-owned tools in both developer tree guides. Remove token-budget instructions from both copies of the documentation module, the tool and template guides, and the upgrade procedure. Drop the obsolete path exception. Announce the retirement in the changelog and upgrade guide. Preserve historical migration records.
 
 ## Evidence / verification plan
 
-Confirm the gate is absent from resolved installer mappings and the ZIP keep list. Plant a stray tool and a broken template reference. Confirm refusal of a wrong count, missing reader, and escaping measurement root. Exercise reference verification from the command and its graph caller on disposable copies. Update public Promises and narrow Guards. Use selected existing tests through the graph, retaining distinct refusals and the protected roster.
+Check the resolved installer mappings, ZIP keep list, and archive contents. Confirm that neither the Cairn-only gate nor `token_budget.py` ships. Verify a fresh install omits the estimator and upgrades can retire both released versions while preserving local edits. Remove the estimator’s cases, assertions, and Guards from the shared tests. Keep their count and installer checks.
+
+Plant a stray tool and a broken template reference. Confirm refusal of a wrong count, missing reader, and escaping measurement root. Exercise reference verification from the command and its graph caller on disposable copies. Update public Promises and narrow Guards. Use selected existing tests through the graph, retaining distinct refusals and the protected roster.
 
 ## Signals the change is wrong
 
-A one-page edit requires a full layout check, a moved file escapes its check, an adopter receives the Cairn-only gate, or verification changes a working model.
+A one-page edit requires a full layout check, a moved file escapes its check, an upgrade deletes a local edit, an adopter receives a retired tool, or verification changes a working model.
 
 ## Scope delta
 
 - **Scope delta**: preserved. All 23 files have a disposition. **disposition**: guard. Keep the full cut checks, targeted document checks, and all Windows-specific cases.
-- **Scope delta**: lost. Retire the old trial’s blanket skip refusal, historical sampling and review-file attribution, the line-count example, and the optional local tokenizer. Replace the whole-tree smoke check on ordinary Markdown edits with the scoped checks above. **disposition**: accept if the Maintainer agrees.
+- **Scope delta**: lost. Retire instruction-size estimates, byte reports, cap warnings, and strict enforcement in Cairn and adopter projects. **disposition**: accept by Maintainer direction below.
+- **Scope delta**: lost. Retire the old trial’s blanket skip refusal, historical sampling and review-file attribution, and the line-count example. Replace the whole-tree smoke check on ordinary Markdown edits with the scoped checks above. **disposition**: accept if the Maintainer agrees.
 
 ## Review outcomes
 
@@ -105,3 +109,5 @@ A one-page edit requires a full layout check, a moved file escapes its check, an
 > We aren't just willy-nilly moving these things either. We are assessing what is desired, pulling them apart, and sticking them into our current toolset. Any new tools need justification.
 
 > That was always true. The consumer didn't ship for a long time. Projects will very often have their own tools. We should totally have tools that don't ship.
+
+> Yeah, let's retire token_budget.py entirely, both here and in adopters. Please revise the proposal accordingly.
