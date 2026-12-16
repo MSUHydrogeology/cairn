@@ -1,7 +1,7 @@
 # Plan: Remove the old pytest shuffle exception
 
 **Source proposal**: [Retire the quality gate’s exception to the pytest rule](../proposals/2026-12-16-codex-retire-pytest-shuffle-bypass.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual c71c53c8a (Terra, 2026-12-16), plan security a9bbfb419 (Sol, 2026-12-16)
