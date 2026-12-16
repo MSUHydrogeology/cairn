@@ -110,3 +110,19 @@ Keep the process imports acyclic and preserve the starter profile’s exclusion 
 
 1. `_bounded/process/jobs.py` imports `CLEANUP_SECONDS` and `ProcessError` from the package. The platform modules also import `ProcessResult`, and Windows imports `WindowsJob`. If `supervision.py` loads those modules before returning the types to the initializer, even a definition above its imports is unavailable at the package root. Have the helpers import the types directly from their owner after it defines them, or defer helper imports until the root binds the types. Check a fresh captured load including both platform modules.
 2. Add the new Meter provider registry to `USAGE_TOOLS` in `tests/release/test_scientific_starter.py`. Line 110 subtracts that set from the manifest. An unchanged list would expect the new member in a profile that omits Meter and leave its absence unchecked after upgrade. Retain the release trigger.
+
+## Plan review -- Codex (Security Review) -- 2026-12-15
+
+Check the combined output limit through the process service. A child can stay below the limit on each stream and exceed it in total.
+
+**Foundations**
+
+1. **What already exists?** I traced the planned symbols with Code Map and searched for their definitions at `d5be34fe9`. The Git worker already passes each service’s captured bytes and hashes to `load_service`. The literal member list in each package lets startup detect a missing file even when its hash is also missing.
+2. **Is the arc complete?** The fixed lists in Security core and `dev/release/security_check.py` cover different entry points. Keep both independent. I traced cancellation from the sweep through the reader to the platform capture functions. The planned two-load comparison should exercise the callback in one reader while the other remains active.
+3. **Is there a simpler set of changes, including fewer tests?** Reuse the planned disposable service load for the output check. Keep the existing live descendant control in `tests/security/test_git_read.py`.
+
+**Finding**
+
+1. `test_a_t4_output_is_bounded` in `tests/test_security_stack.py` floods stdout alone. The graph’s native runner merges stderr into stdout. Neither distinguishes a shared limit from two separate limits. In contrast, `_security/verify/__init__.py` passes two files to `run` and reads only stdout afterwards. Losing the sum in `_combined_size` could admit an over-budget reply. In the captured load, send 6 bytes to each file with a 10-byte cap and require `overflow`. At 5 bytes each require completion. Check that the child was collected in both cases.
+
+I reviewed the plan and committed sources. I ran no permanent tests or native workers. The moved code remains unverified.
