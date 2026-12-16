@@ -1,7 +1,7 @@
 # Plan: Give shared services and language plugins clear owners
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 261448ad6 (Codex, 2026-12-15); plan security 338e9a118 (Codex, 2026-12-15)
@@ -87,6 +87,16 @@ First of four plans. This plan carries proposal costs. Security loading and cont
 - Compare exports, signatures, shared types, nested reuse, and cancellation across two independent loads. Compare saved fact bytes, result keys, decisions, and selection on identical disposable inputs with the old and new tools. Check a cold and warm lookup and a rejected damaged entry. Load both platform modules from a fresh capture. Run the process service with two output files and a combined cap of ten bytes. Require completion for five bytes each, overflow for six each, and a collected child for both.
 - Use disposable fresh installs and upgrades from the baseline, with content alone and full Security. Verify integrity and exercise installed tools. Compare the whole destination before and after a refused occupied member. Load captured services without disk sources. Omit a member and its digest with a good disk copy present, then alter one member under its old digest. Require refusal before execution. Exercise Git worker capture and keep the independent release checks.
 - Run Code Map on the symbol table, compare shipped pairs, check coverage, and run the prose gates. Use the graph selector and batch applicable checks with the other plans, including Git reads, process supervision, Meter, the readers, and graph selection. Keep release-only checks at the cut.
+
+## Implementation evidence
+
+I checked `7ad62aa79` against `8e2c025d8` on macOS with Cairn Python 3.13.13. Code Map read all 51 planned symbols. I compared 51 existing public callables across the five packages, including their signatures where available. The disposable graph selected only the test guarding the changed function. Both result keys and all 4,894 saved bytes matched. The warm cache reused 18 entries without a write. I checked rejection after altering a saved value, nested reuse and expiry, and lookup for all ten registered runners.
+
+I loaded two independent readers and both process backends from captured bytes without disk sources. Each reader shared its types and cancellation callback internally. Setting one callback left the other reader unaffected. The Windows worker bootstrap completed a Git read on macOS. I did not test Windows job enrollment. With good disk copies present, removing either new service file and its digest or changing its bytes under the old digest stopped loading before package code ran. With a ten-byte combined limit, the child completed at five bytes per stream and reported overflow at six. Both returned an exit code and successful cleanup.
+
+`python -B dev/tools/test_graph.py coverage 9010bc24d 7ad62aa79` returned 1 with 87 candidate tests and no incomplete comparison. It flagged a missing constructor Promise in both copies. I added it in `cd38244c2` and checked that the graph reader returned it for both. I removed trailing blank lines in `ad405a3ee`. I compared all 15 shipped pairs with the lock. The layout check passed and integrity verified 245 files. The coordinator owns the joint install, upgrade, collision, and graph checks after all four moves. I ran no permanent tests or release checks.
+
+At `ad405a3ee` the coordinator checked fresh installs and upgrades from `d5be34fe9` with Cairn Python 3.13.13 on macOS. Integrity matched 80 files for scientific-starter and 235 for solo-greenfield in both trials. The coordinator occupied both new paths in the first profile and all five in the second. Staging named every conflict and added only its usual ignore entry outside scratch. Apply refused and left the installed tree and lock unchanged. The graph launcher worked with `-B` after a failed invocation with `-I`.
 
 ## Plan costs
 
