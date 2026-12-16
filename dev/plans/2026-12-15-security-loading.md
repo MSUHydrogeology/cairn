@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual e6c0c87d9 (Codex, 2026-12-15); plan security 9cda0f97e (Codex, 2026-12-15); code usual 9c541e0a9 (Codex, 2026-12-15)
@@ -77,6 +77,10 @@ I compared the 15 public scanner declarations with the previous initializer. A v
 The coordinator checked fresh installs and upgrades from `d5be34fe9` at `5b3968f59` with Cairn Python 3.13.13. Integrity matched 84 scientific-starter and 239 solo-greenfield records. All six and nine occupied destinations respectively were detected without changing installed files. The installed scanner distinguished clean and flagged text.
 
 `python -B dev/tools/test_graph.py coverage ceca22bac 5b3968f59` listed 76 candidate files, no incomplete comparison, and no missing Promises. Its nine new uncovered rows are self-hosted declarations. Tests guard their shipped definitions and compare the copies. The coordinator owns grouped graph runs. I ran no permanent tests, Windows checks, or release checks.
+
+## Implementation closeout -- Codex -- 2026-12-15
+
+The named loaders and shared scanner passed the direct checks and the [combined graph run](2026-12-15-shared-packages.md). In particular, the verifier test now detects execution during import. The independent release check runs at the cut.
 
 ## Plan costs
 

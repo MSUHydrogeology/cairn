@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual e43b44a96 (Codex, 2026-12-15); plan security 75b8070a2 (Codex, 2026-12-15); code usual 89e639440 (Codex, 2026-12-15)
@@ -99,6 +99,10 @@ The coordinator checked fresh installs and upgrades from `d5be34fe9` at `4c53bcc
 `python -B dev/tools/test_graph.py coverage 5828fd189 4c53bccdb` listed 64 candidate files with no incomplete comparison or missing Promises. Integrity matched 254 recorded files in Cairn. Layout, claims, links, snippets, neutrality and whitespace checks passed. I ran no permanent tests or release cut. The coordinator owns the grouped graph and native checks.
 
 On Windows ARM64 at `7145250b5`, the native relay ran with Cairn Python 3.13.17 and Git 2.56.0.windows.4. In a disposable repository, version and trial history returned the expected results with missing and conflicting disk copies. With no bound root the version still worked and history refused. Each of three changes to the worker, removing a member and its pin, changing its source, or changing only its digest, gave exit 3 with no output or operation records. The largest intact worker measured 513,927 bytes.
+
+## Implementation closeout -- Codex -- 2026-12-15
+
+The sweep, POSIX shim, native Windows relay, and disposable adoption check passed. The [combined graph run](2026-12-15-shared-packages.md) covered the development files. The portable sweep and release checker tests stay in the release-only run at the cut.
 
 ## Plan costs
 

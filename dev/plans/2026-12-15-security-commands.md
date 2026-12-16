@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 7b3c88156 (Codex, 2026-12-15); plan security 926a9d550 (Codex, 2026-12-15); code usual 4389d3fc7 (Codex, 2026-12-15)
@@ -71,6 +71,10 @@ I used `core.load_command` with conflicting and absent disk sources. The capture
 All 32 Security Python files matched their shipped copies, manifest entries, locks, and release scan inventory. `python install/verify_integrity.py --target .` matched 264 records. It excluded six editable files from the tamper check and lacked base copies for 46 files in the slot check. The coordinator’s fresh install and upgrade probes at `5d64a8c22` on macOS with Cairn Python 3.13.13 matched 84 records for scientific-starter and 254 for solo-greenfield. Occupying the six and 24 new destinations respectively produced refusals with the existing installs unchanged. The installed content and full Security command probes passed.
 
 `python -B dev/tools/test_graph.py coverage 4c53bccdb 5d64a8c22` listed 71 candidate files and reported no incomplete comparison or missing Promises. It exited 1 for 49 new uncovered rows, all in the self-hosted copies. The tests guard shipped sources and compare the two copies. Layout, prose claims, links, snippets, neutrality, and whitespace checks passed. The coordinator owns grouped graph runs. I ran no permanent tests, native Windows checks, or release check.
+
+## Implementation closeout -- Codex -- 2026-12-15
+
+The direct checks and [combined graph run](2026-12-15-shared-packages.md) passed after one further fixture correction. On all three hosts the output-limit test tried to read the old module’s process launcher before reaching its assertions. In `f583cb71e` it requests the limit through `run_tool` and observes the actual child through `subprocess.Popen`. The Mac probe kept 65,536 bytes and collected the child. The test still checks truncation, byte count, launch, and cleanup. No new permanent test was needed.
 
 ## Plan costs
 

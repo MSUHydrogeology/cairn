@@ -1,10 +1,10 @@
 # Plan: Give shared services and language plugins clear owners
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: plan usual 261448ad6 (Codex, 2026-12-15); plan security 338e9a118 (Codex, 2026-12-15)
+**Reviews**: plan usual 261448ad6 (Codex, 2026-12-15); plan security 338e9a118 (Codex, 2026-12-15); code usual 46cbcd4f2 (Codex, 2026-12-15)
 **Rules that apply**: [Conventions](../rules/conventions.md), [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Environments](../rules/development-environment.md)
 
 ## Build summary
@@ -97,6 +97,14 @@ I loaded two independent readers and both process backends from captured bytes w
 `python -B dev/tools/test_graph.py coverage 9010bc24d 7ad62aa79` returned 1 with 87 candidate tests and no incomplete comparison. It flagged a missing constructor Promise in both copies. I added it in `cd38244c2` and checked that the graph reader returned it for both. I removed trailing blank lines in `ad405a3ee`. I compared all 15 shipped pairs with the lock. The layout check passed and integrity verified 245 files. The coordinator owns the joint install, upgrade, collision, and graph checks after all four moves. I ran no permanent tests or release checks.
 
 At `ad405a3ee` the coordinator checked fresh installs and upgrades from `d5be34fe9` with Cairn Python 3.13.13 on macOS. Integrity matched 80 files for scientific-starter and 235 for solo-greenfield in both trials. The coordinator occupied both new paths in the first profile and all five in the second. Staging named every conflict and added only its usual ignore entry outside scratch. Apply refused and left the installed tree and lock unchanged. The graph launcher worked with `-B` after a failed invocation with `-I`.
+
+## Implementation closeout -- Codex -- 2026-12-15
+
+The package split preserves the common services and the graph’s selection and saved results on the inputs checked above. The 13 changed tool initializers went from 9,968 lines to 1,768. I checked the final installed inventory at `7145250b5`. All 208 installed Python tool files with a Cairn copy matched it. The three installer-only tools have no such copy. Fresh installs and upgrades from `d5be34fe9` matched 84 records for the scientific starter and 254 for the full installation. The installer refused all six and 24 occupied destinations respectively, with the installed files and lock unchanged.
+
+I grouped the four package plans under the Maintainer’s approval to run the required tests above ten. I ran `test_graph.py select d5be34fe9 7145250b5`, checked the host graphs, and previewed the ordinary files. The selection contributed 66 files on Mac and 55 on each VM. Each host also needed three stale results for the claim configuration, Meter ledger, and package loader. I ran `test_graph.py run --cross-platform --files` with those lists at `6d6a26b6d` using Cairn Python 3.13.13 on Mac and Linux and 3.13.17 on Windows.
+
+The first run found the same stale process reference on all three hosts. The selector for `6d6a26b6d..f583cb71e` named the corrected Security stack test and the guard on the test inventory. Both passed on all three hosts, 211 cases each on Mac and Linux and 210 on Windows. The final lists covered 69 files on Mac, 58 on Linux, and 58 on Windows. Windows skipped the six Meter files listed in `tests/graph_accepted.txt`. The existing interpreter skip stayed in place. Release-only files belong to the cut.
 
 ## Plan costs
 
