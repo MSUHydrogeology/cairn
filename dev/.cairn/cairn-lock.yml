@@ -414,8 +414,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:1288709c7aab34e1b3ebe62d198a2c6cccbbf39f4ed0296468173f0cd5f835c3",
       "dst": "dev/tools/_bounded/files/__init__.py",
-      "hash": "sha256:1288709c7aab34e1b3ebe62d198a2c6cccbbf39f4ed0296468173f0cd5f835c3",
+      "hash": "sha256:8ff6aa3145347fdabb33e63031e931854ed7940933e0236352fde79d6181dc9a",
       "src": "skills/_lib/_bounded/files/__init__.py",
       "verbatim": true
     },

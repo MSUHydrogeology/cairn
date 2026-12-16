@@ -477,8 +477,11 @@ def read_regular_bytes(
         size = os.fstat(handle.fileno()).st_size
         if limit is not None and size > limit:
             raise RegularFileTooLarge("regular file exceeds read limit")
-        data = handle.read(None if limit is None else limit + 1)
-        if limit is not None and len(data) > limit:
+        # A read can allocate the entire requested buffer, even for a tiny file.
+        data = handle.read(None if limit is None else size + 1)
+        if limit is not None and len(data) > size and (
+            len(data) > limit or os.fstat(handle.fileno()).st_size > limit
+        ):
             raise RegularFileTooLarge("regular file exceeds read limit")
         if len(data) != size:
             raise OSError("regular file changed during the read")
