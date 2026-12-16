@@ -5,7 +5,7 @@
 **Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: plan usual 7b3c88156 (Codex, 2026-12-15); plan security 926a9d550 (Codex, 2026-12-15)
+**Reviews**: plan usual 7b3c88156 (Codex, 2026-12-15); plan security 926a9d550 (Codex, 2026-12-15); code usual 4389d3fc7 (Codex, 2026-12-15)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -86,21 +86,5 @@ All 32 Security Python files matched their shipped copies, manifest entries, loc
 2. Taken. Name the new owners in both guides and source comments.
 3. Taken. The loading plan’s fixture migration preserves the hostile-runner positive control. Verify that control here too.
 4. Taken. Extend the independent network file inventory and move the Guard.
-
-## Code review -- Codex -- 2026-12-15
-
-**Finding 1. Preserve the child’s identity when JSON decoding fails.** I ran `security.py verify local` on a disposable copy of `5d64a8c22` with a recorded web child and a standard editable policy record. On macOS with Cairn Python 3.13.13, a lone opening brace gave exit 20 with the web identity, digest and `child_launched: true`. A 5,000-digit integer also gave 20, but the launcher blamed missing or changed sources, reported no launch and lost the identity and digest.
-
-The new `validate_reply` inherits this gap. In `verify/results.py:76`, `_parse_child_object` catches only `JSONDecodeError`. Catch `(ValueError, RecursionError)` there as in `languages/python/bandit.py:108` so decoder limits take the existing malformed-reply path. Add the numeric case to `_misbehaving_child_cases` in `tests/test_security_verification.py` using a finite interpreter digit limit.
-
-**Finding 2. Explain the Bandit refusal.** I supplied a readable policy containing `min_colour` to `load_bandit_policy`. The explicit refusal in `bandit.py:117` says “it cannot be read”. Apply Plain Language rule 12, “why if known”. Say “it contains an unknown key” without echoing input. The existing test covers refusal.
-
-**Foundations**
-
-1. **What already exists?** I traced both commands to the same process service. They interpret different result formats.
-2. **Is the arc complete?** I compared the changed packages and twins from `4c53bccdb` through `5d64a8c22`, the selection and credential paths, and the handoff coverage. I found public Promises and no newly shared private calls.
-3. **Is there a simpler set of changes, including fewer tests?** Reuse the existing child fixture. I found no relaxed limit, skip or scanner exception.
-
-planned symbols checked: all 17 groups including `validate_reply`. Name searches and Code Map showed no equivalent operation. The extra `AuditFixture._owner` routes test substitutions.
-
-I ran no permanent tests, native Windows checks or release check.
+5. Taken. In `7145250b5` a reply beyond the decoder’s number or nesting limit follows the existing malformed-reply path. On Mac with Cairn Python 3.13.13, a 5,000-digit number and 12,000 nested arrays both gave exit 20 with the child’s identity, launch flag, policy, and digest intact. The normal verdicts stayed unchanged. I used disposable probes for the two limits because the existing invalid JSON case already guards that refusal class.
+6. Taken. In `7145250b5` Bandit reports an unknown policy key without printing it. A readable policy with an extra key produced that refusal.

@@ -5,7 +5,7 @@
 **Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: plan usual e43b44a96 (Codex, 2026-12-15); plan security 75b8070a2 (Codex, 2026-12-15)
+**Reviews**: plan usual e43b44a96 (Codex, 2026-12-15); plan security 75b8070a2 (Codex, 2026-12-15); code usual 89e639440 (Codex, 2026-12-15)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -98,6 +98,8 @@ The coordinator checked fresh installs and upgrades from `d5be34fe9` at `4c53bcc
 
 `python -B dev/tools/test_graph.py coverage 5828fd189 4c53bccdb` listed 64 candidate files with no incomplete comparison or missing Promises. Integrity matched 254 recorded files in Cairn. Layout, claims, links, snippets, neutrality and whitespace checks passed. I ran no permanent tests or release cut. The coordinator owns the grouped graph and native checks.
 
+On Windows ARM64 at `7145250b5`, the native relay ran with Cairn Python 3.13.17 and Git 2.56.0.windows.4. In a disposable repository, version and trial history returned the expected results with missing and conflicting disk copies. With no bound root the version still worked and history refused. Each of three changes to the worker, removing a member and its pin, changing its source, or changing only its digest, gave exit 3 with no output or operation records. The largest intact worker measured 513,927 bytes.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
@@ -111,17 +113,4 @@ The coordinator checked fresh installs and upgrades from `d5be34fe9` at `4c53bcc
 1. Taken. Update generated calls and exercise the trial-only history input.
 2. Taken. Use one active log binding and check cleanup between calls.
 3. Taken. Verify exactly which fields the worker probes changed and check the absence of operation records.
-
-## Code review -- Codex -- 2026-12-15
-
-**Finding 1. Correct the adoption test’s expected file count.** At `4c53bccdb`, `tests/release/test_portable_security_sweeps.py` lines 71–83 list six sweep sources, the guide and the policy. In `test_adopt_module_and_upgrade_carry_the_whole_group`, the loop appends every destination after checking it on disk and in the lock. A complete upgrade therefore gives eight entries and fails `assert len(written) == 3` at line 574. Keep the independent list and both checks per destination. Use `len(SWEEP_FILES) + 2` for the count and update the three-file description at line 554. I established this by reading the loop.
-
-**Foundations**
-
-1. **What already exists?** Both workflows share `start_invocation` and clear `git.active_invocation` in their exit paths. I traced the Windows worker to startup’s existing package loader and the captured Git services.
-2. **Is the arc complete?** I compared `5828fd189` with `4c53bccdb`. The six template pairs match. The installer, core and independent release lists include all five additions. I traced the policy binding, version-only refusal, reduced mode, history limits and partial trial records. I found Promises on the moved public definitions and no new calls across modules to private functions.
-3. **Is there a simpler set of changes, including fewer tests?** Correct the existing test. I found no loosened skip, refusal or limit. The shim checks now distinguish damaged source from a damaged hash.
-
-planned symbols checked: all five module groups and both scan helpers. I compared the extra `_ScanInputs`, `_Trial`, `identify_candidate`, `probe_trial` and `start_invocation` against shared names and Code Map recommendations. They group workflow state and existing steps. I found no equivalent helper.
-
-I read the handoff coverage summary and worker probe results. I ran no permanent tests, native Windows relay or release check.
+4. Taken. In `c76abf531` the adoption test counts the six sweep sources plus the guide and policy. It still checks each file on disk and in the lock. On Mac with Cairn Python 3.13.13 I confirmed that adopting Security installed and recorded all eight.

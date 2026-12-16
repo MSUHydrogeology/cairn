@@ -5,7 +5,7 @@
 **Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: plan usual e6c0c87d9 (Codex, 2026-12-15); plan security 9cda0f97e (Codex, 2026-12-15)
+**Reviews**: plan usual e6c0c87d9 (Codex, 2026-12-15); plan security 9cda0f97e (Codex, 2026-12-15); code usual 9c541e0a9 (Codex, 2026-12-15)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -91,19 +91,4 @@ The coordinator checked fresh installs and upgrades from `d5be34fe9` at `5b3968f
 1. Taken. Bind both values on the content package and exercise selection against conflicting files.
 2. Taken. Preserve the encoder comparison and move the scanner Guards to their owners.
 3. Taken. Keep the mixed installation loadable so the no-audit case still tests the missing entry.
-
-## Code review -- Codex -- 2026-12-15
-
-**Finding 1. Restore the check for runner code executing during import.** In `tests/test_security_verification.py` lines 1988–1992 at `5828fd189`, `_install_hostile_runner` moves the script inside `main`. A verifier that imports a runner before rejecting its binding could now pass the marker check at line 2205. I found no such execution in the current verifier.
-
-I reproduced the difference on Mac Python 3.13.13 with a disposable marker and the committed startup loader. After import, before calling `main`, the marker existed with the original fixture and was absent with the revised one. Both wrote it by the end of `main`. Keep the original package source, append the script at module scope, then define the former zero-returning `main`. That version restored the import marker in my probe. Keep the existing positive controls and refusal assertions.
-
-**Foundations**
-
-1. **What already exists?** I traced `load_command` to startup’s `load_source_package`. The new helper selects the captured subset and binds dependencies. The existing loader restricts imports from initialization onward.
-2. **Is the arc complete?** I compared `ceca22bac` with `5828fd189`, verified 14 tool pairs and lock hashes, and traced both network entries, verified reader refusal, release sweep inputs and the three scanner callers. I found Promises on the changed public definitions and no outside calls to moved private functions.
-3. **Is there a simpler set of changes, including fewer tests?** The existing fixture can cover early execution. I found no other weakened check, limit or skip.
-
-planned symbols checked: all 15 groups from `loading._load_command_sources` through `report.degraded_details`. The constructors moved with `_AuditPaths` and `AuditError`. Name searches and Code Map showed no duplicate to reuse.
-
-I read the handoff coverage summary. I ran no permanent, Windows or release tests.
+4. Taken. In `602220089` the verifier test appends the marker to the original runner at module scope. On Mac with Cairn Python 3.13.13, both the web and content probes wrote it on import. Calling `main` returned zero without writing it again.
