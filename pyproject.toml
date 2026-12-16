@@ -88,7 +88,6 @@ system_independent = [
     "test_reference_graph_components",
     "test_reference_scripts",
     "test_release_members_components",
-    "test_release_tool_components",
     "test_review_stance_in_shipped_files",
     "test_review_sweep_ships",
     "test_scientific_check_guidance_ships",
