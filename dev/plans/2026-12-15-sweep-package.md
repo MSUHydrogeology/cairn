@@ -111,3 +111,17 @@ The coordinator checked fresh installs and upgrades from `d5be34fe9` at `4c53bcc
 1. Taken. Update generated calls and exercise the trial-only history input.
 2. Taken. Use one active log binding and check cleanup between calls.
 3. Taken. Verify exactly which fields the worker probes changed and check the absence of operation records.
+
+## Code review -- Codex -- 2026-12-15
+
+**Finding 1. Correct the adoption test’s expected file count.** At `4c53bccdb`, `tests/release/test_portable_security_sweeps.py` lines 71–83 list six sweep sources, the guide and the policy. In `test_adopt_module_and_upgrade_carry_the_whole_group`, the loop appends every destination after checking it on disk and in the lock. A complete upgrade therefore gives eight entries and fails `assert len(written) == 3` at line 574. Keep the independent list and both checks per destination. Use `len(SWEEP_FILES) + 2` for the count and update the three-file description at line 554. I established this by reading the loop.
+
+**Foundations**
+
+1. **What already exists?** Both workflows share `start_invocation` and clear `git.active_invocation` in their exit paths. I traced the Windows worker to startup’s existing package loader and the captured Git services.
+2. **Is the arc complete?** I compared `5828fd189` with `4c53bccdb`. The six template pairs match. The installer, core and independent release lists include all five additions. I traced the policy binding, version-only refusal, reduced mode, history limits and partial trial records. I found Promises on the moved public definitions and no new calls across modules to private functions.
+3. **Is there a simpler set of changes, including fewer tests?** Correct the existing test. I found no loosened skip, refusal or limit. The shim checks now distinguish damaged source from a damaged hash.
+
+planned symbols checked: all five module groups and both scan helpers. I compared the extra `_ScanInputs`, `_Trial`, `identify_candidate`, `probe_trial` and `start_invocation` against shared names and Code Map recommendations. They group workflow state and existing steps. I found no equivalent helper.
+
+I read the handoff coverage summary and worker probe results. I ran no permanent tests, native Windows relay or release check.
