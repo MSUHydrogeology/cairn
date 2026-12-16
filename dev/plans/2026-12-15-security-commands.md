@@ -67,3 +67,18 @@ Preserved. The doctrine surface is [installer safety](../../install/SAFETY.md). 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (usual) -- 2026-12-15
+
+Reconcile the verifier’s credential promise and the registry’s documented location with the planned split. I checked the proposal at `70def62fd` against `d5be34fe9`. I ran Code Map, traced command and test callers, and read earlier Mac graph results. I ran no permanent tests or network checks.
+
+**Foundations**
+
+1. **What already exists?** The verifier’s `_evaluate_capability` already checks cleanup, decoding, identity, and exit agreement in order. Extract that sequence. I compared both `_read_capped` helpers. Audit returns a separate overflow flag for each stream, while verification reads only standard output after shared supervision.
+2. **Is the arc complete?** The plan keeps the shared network engine in the parent and child and the registry under the installed integrity check. Some statements would still direct readers to the wrong file.
+3. **Is there a simpler set of changes, including fewer tests?** Keep the existing configured API and no-proxy cases in `tests/test_security_verification.py`. They already distinguish the exception from unrelated child launches.
+
+**Findings**
+
+1. Verifier line 65 promises no child receives a credential. Rule 7(c) in `install/SAFETY.md` makes the same claim. Lines 217–225 and 814–825 pass values for names derived from the validated local API policy. Match both descriptions to the existing exception. Keep deployed credentials, unrelated variables, and proxies excluded. Preserve the positive and negative assertions at test lines 1611–1695 and 2072 onward.
+2. `templates/modules/team-gated/security.md` line 230 and its installed copy locate the registry inside the dispatcher file. Verifier lines 321–323 say that file also validates the reply. Update the guide and source references to identify the registry, binding, and reply validation owners. Retain the full designation and admission duties where the plan specifies them.
