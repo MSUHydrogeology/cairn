@@ -1,7 +1,7 @@
 # Read C and C++ includes without retrying comment boundaries
 
 **Author**: Codex
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-16
@@ -47,3 +47,13 @@ Preserved.
 ## Review outcomes
 
 1. Taken. The Decision summary distinguishes retrying comment groups from looking for a closing marker followed by a header. The reader still checks candidate closing markers.
+
+## Decision -- Maintainer -- 2026-12-16
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> Yes, let's fix it in `master`
+
+The Maintainer directed this fix on the C and C++ reader after seeing the three findings. The default light tier applies because matching preserves what the reader accepts. This does not authorize publishing a change or dismissing alerts.
