@@ -48,7 +48,7 @@
     },
     {
       "dst": "CHANGELOG.md",
-      "hash": "sha256:b55015497c58e70ba26107ade8cd201c131ca3954d13b390fdab280d9fa58871",
+      "hash": "sha256:64a59be19749443b316659da6adcc167cff51986abdeae4b823a6a6847fde551",
       "living_state": true,
       "src": "core/CHANGELOG.md",
       "unrecoverable_base": true,
@@ -138,7 +138,7 @@
     },
     {
       "dst": "dev/PLANNING.md",
-      "hash": "sha256:f6028391ecd4395613545dc0df3903e04156ad7fbbd919cf3d7d4ca9bf6c93e1",
+      "hash": "sha256:fb1db67272ce128442ba6b2c398e170adf4d9359dcd1e2c19f6d78c3147bf247",
       "living_state": true,
       "src": "core/dev/PLANNING.md",
       "unrecoverable_base": true,
