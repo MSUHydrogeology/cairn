@@ -116,7 +116,7 @@
     },
     {
       "dst": "dev/.cairn/scanner-check-allow.json",
-      "hash": "sha256:7b48e2722996f852a121569fb4a2d6fef7ac38ba7f1d78d310312a4ea574cebd",
+      "hash": "sha256:2c7556767785ddce8505e30672578d018467e27b56d1e65274dc017af44ddc59",
       "src": "modules/default-on/scanner-check-allow.json",
       "unrecoverable_base": true,
       "verbatim": false
