@@ -453,7 +453,12 @@ def release_files(files: list[Path], *, host: str = "linux",
 
 
 def files_for_host(root: Path, host: str) -> set[str]:
-    """The test paths one host runs at the release check, as ``release-files`` prints them."""
+    """The test paths one host runs at the release check, as ``release-files`` prints them.
+
+    Promises:
+    - Intersect the configured roster with source declarations for the requested host.
+    - Refuse an invalid declaration or unreadable test source.
+    """
     root = Path(root)
     files = find_test_files(root / "tests")
     return set(_declared_hosts(root, files, host, release_files(
@@ -463,14 +468,19 @@ def files_for_host(root: Path, host: str) -> set[str]:
 
 def _declared_hosts(root, files, host, chosen):
     """Apply source declarations to a roster, validating all discovered test files."""
-    from . import release
+    from . import facts, release
+    files_api = paths.file_service()
     graph_config = {'root': None, 'plugins': _graph_plugins(root)}
     marks = {}
     for path in files:
         relative = _repo_path(path, root / 'tests')
         hook = getattr(languages.reader_for(relative), 'file_marks', None)
         if hook is not None:
-            marks.update(hook(relative, path.read_bytes(), config=graph_config)['marks'])
+            try:
+                raw = files_api.read_regular_bytes(path, facts.SIZE_LIMIT_BYTES, root=root)
+            except (OSError, files_api.FileError) as exc:
+                raise ValueError(f'cannot read test host declarations in {relative}') from exc
+            marks.update(hook(relative, raw, config=graph_config)['marks'])
     return sorted(release.platform_files(chosen, marks, host))
 
 
@@ -501,7 +511,7 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
     cert = sub.add_parser("release-files", help="print the test files Linux and "
                           "Windows run at the release check")
     cert.add_argument("--host", choices=RELEASE_HOSTS,
-                      help="select a host (default: linux); mac selects every test file")
+                      help="select a host (default: linux), respecting file declarations")
     rel = sub.add_parser("release-only", help="print the test files that exist "
                          "only to protect Cairn's own release cut")
     rel.add_argument("--host", choices=RELEASE_HOSTS,

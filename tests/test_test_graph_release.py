@@ -12,6 +12,9 @@ Guards:
 - dev.tools._test_graph.core.release.run_release_spot_check
 - dev.tools._test_graph.core.release.skip_gap
 - dev.tools._test_graph.core.release.Candidate.accepts_skip
+- dev.tools._test_graph.core.release.native_host
+- dev.tools._test_graph.core.scan.test_host
+- dev.tools._test_graph.languages.python.marks.file_marks
 - dev.tools._test_graph.languages.python.marks.excluded_on_platform
 """
 
@@ -128,7 +131,7 @@ patterns = ["test_neighbor"]
     assert f"  {TARGET} — stale" in out.getvalue().replace("\\", "/") and not launches
 
 
-def test_protected_skips_need_named_approved_cases_and_must_pass_files_need_a_pass():
+def test_protected_skips_need_named_approved_cases_and_must_pass_files_need_a_pass(project):
     node = NEIGHBOR + "::test_other"
     candidate = release.Candidate(None, "", "", "mac", "", frozenset({TARGET, NEIGHBOR}), frozenset({TARGET}),
                                   {node: release.NativeMark("nt", None)}, frozenset({NEIGHBOR}), 4, None,
@@ -143,6 +146,25 @@ def test_protected_skips_need_named_approved_cases_and_must_pass_files_need_a_pa
     record = {"skipped": 2, "skips": {node: detail, unmarked: dict(detail, reason="not here")}}
     problem = release.skip_gap(candidate, NEIGHBOR, {"state": "green", "record": record})
     assert unmarked in problem
+
+    # File membership must leave individual case approvals intact on the declared host.
+    host = {"darwin": "mac", "linux": "linux", "win32": "windows"}[sys.platform]
+    predicate = f"os.name == {os.name!r}"
+    reason = "unavailable fixture"
+    approved = TARGET + "::test_approved"
+    (project / TARGET).write_text(
+        f"# Test host: {os.name}\n\nimport os, pytest\n"
+        f"pytestmark = pytest.mark.skipif({predicate}, reason={reason!r})\n"
+        "def test_approved(): pass\ndef test_unapproved(): pass\n", encoding="utf-8")
+    with (project / "pyproject.toml").open("a", encoding="utf-8") as config:
+        config.write(
+            '\n[tool.test_graph_roster]\nsystem_independent = []\nrelease_only = []\n'
+            'tiers = [{name = "security", patterns = ["test_*"]}]\nno_skip_tiers = ["security"]\n'
+            f'approved_skips = [{{host="{host}", node="{approved}", reason="{reason}", predicates=["{predicate}"]}}]\n')
+    _commit_fixture(project, "pyproject.toml", TARGET)
+    declared = release.open_candidate(project)
+    assert declared.accepts_skip(approved, reason, "setup", {"kind": "mark"})
+    assert not declared.accepts_skip(TARGET + "::test_unapproved", reason, "setup", {"kind": "mark"})
 
 
 @pytest.mark.parametrize('source,line', [

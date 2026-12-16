@@ -522,7 +522,8 @@ def file_marks(path, raw, *, config):
     if whole is not None:
         if any(mark.host != whole for mark in marks.values()):
             raise NativeMarkError(f'native marks: {path} has a case assigned to the opposite host', 'native-shadowed')
-        marks[path] = NativeMark(whole, None)
+        # A Python file declaration governs membership. Only a case decorator covers skips.
+        marks[path] = NativeMark(whole, frozenset())
     return {'left_out': whole != os.name if whole is not None else companions is not None and excluded_on_platform(raw, companions),
             'guarded': is_guarded(raw, entry.get('guard_marker', '')),
             'marks': marks}

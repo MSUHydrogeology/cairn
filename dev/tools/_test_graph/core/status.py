@@ -113,6 +113,7 @@ def status_command(root, board, pathStore, out, err, *, config):
     status 2 refuses invalid input; status 3 reports an empty graph.
 
     Promises:
+    - Require a green result for every applicable file and an accepted environment. Refuse conflicting host declarations.
     - Report the number of partial tests included on this host without changing the verdict.
     """
     tree, ids = trees.read_worktree(root, config)
@@ -183,6 +184,8 @@ def status_command(root, board, pathStore, out, err, *, config):
         verdict += f"; {len(markOut)} test file(s) left out by this platform's skip mark"
     print(verdict, file=out)
     return 1 if problems else 0
+
+
 def _board_file_reason(pathStore, *, config):
     """Explain a graph read without quoting arbitrary stored text."""
     board, reason = test_graph_store.read_store_file(Path(pathStore) / test_graph_store.GRAPH_NAME)

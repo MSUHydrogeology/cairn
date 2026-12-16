@@ -496,7 +496,8 @@ def platform_files(files, marks, host):
 
 class NativeMark(NamedTuple):
     """A source ``native`` mark: its host, and the named variants (bracket
-    contents, without the brackets) or ``None`` when it covers every variant."""
+    contents, without the brackets) or ``None`` when it covers every variant.
+    An empty set on a file mark limits file membership without approving any case skip."""
 
     host: str
     variants: frozenset[str] | None
@@ -552,19 +553,19 @@ def native_host(marks: Mapping[str, NativeMark], node_id: str) -> str | None:
 
     The bracket ID starts at the first ``[`` of the whole node ID, before any
     ``::`` split, so a parameter ID that contains ``::`` stays whole. A variant
-    mark covers only the bracket IDs it names, as whole strings. A mark keyed
-    by a non-Python path covers every case of that file. Python file marks set membership only.
+    mark covers only the bracket IDs it names, as whole strings. A file mark with no variant limit
+    covers every case. A file mark with an empty set only decides membership.
 
     Promises:
-    - Return the platform for an exact marked function, method or variant, or for any case of a marked non-Python
-      file, otherwise None.
+    - Return the platform for an exact marked function, method or variant, or for a file mark covering all cases.
+      Return None when the mark only controls membership or no mark applies.
     """
     head, bracket, rest = node_id.partition("[")
     mark = marks.get(head)
     if mark is None:
-        path = node_id.partition("::")[0]
-        whole = None if path.endswith('.py') else marks.get(path)
-        return None if whole is None else whole.host
+        mark = marks.get(node_id.partition("::")[0])
+        if mark is None:
+            return None
     if mark.variants is None:
         return mark.host
     if bracket and rest.endswith("]") and rest[:-1] in mark.variants:

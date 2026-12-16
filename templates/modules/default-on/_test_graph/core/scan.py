@@ -410,7 +410,6 @@ class Reader:
             raise NativeMarkError(f'native marks: {path} cannot be read', 'marks-malformed') from error
         opening = {number for number, _text in source.header()}
         for number, host in source.declarations():
-            host = test_host('Test host:' + host, path, number)
             case = source.declared_case(number)
             if case is not None:
                 key = f'{path}::{case}'
@@ -572,9 +571,9 @@ class _CaseSource:
         """Yield ``(line number, host)`` for each ``Test host:`` comment line."""
         for number in range(1, len(self.lines) + 1):
             text = self.comment_text(number)
-            found = _HOST.fullmatch(text) if text else None
-            if found:
-                yield number, found[1].strip()
+            host = test_host(text, self.path, number) if text else None
+            if host is not None:
+                yield number, host
 
     def cases(self):
         """Return ``[(lead line, statement line, last line, name)]`` for each case the language names.
