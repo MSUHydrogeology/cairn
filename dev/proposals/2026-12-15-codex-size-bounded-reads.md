@@ -1,11 +1,11 @@
 # Size reads to the file while keeping the byte limit
 
 **Author**: Codex (Implementation)
-**Status**: awaiting-review
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-15
-**Reviews**: none yet
+**Reviews**: proposal usual 624db86a4 (Codex, 2026-12-15)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
@@ -18,7 +18,7 @@ At `4e6538ce6` the graph checks every file against the release commit. Its 256 M
 
 ## Proposal
 
-In `read_regular_bytes`, after the existing size check, request the observed size plus one byte for a bounded read. The extra byte detects growth. If a file grows, distinguish a limit violation from a changed file as before. Keep unbounded reads, identity checks, and callers unchanged.
+In `read_regular_bytes`, after the existing size check, request the observed size plus one byte for a bounded read. If the extra byte appears, check the size of the open file again. Reject growth past the limit as oversized and growth within it as a changed file. Keep unbounded reads, identity checks, and callers unchanged.
 
 ## Rationale
 
@@ -44,17 +44,14 @@ A changed file returns bytes, an oversized read loses its distinct exception, or
 
 Preserved.
 
-## Review -- Codex (GPT-6.3 Astra) -- 2026-12-15
+## Review outcomes
 
-**Tier**: usual
+1. Taken. The proposal distinguishes both kinds of growth. Probe a two-byte file that grows to three bytes or eleven bytes under a ten-byte limit. Only the latter should raise `RegularFileTooLarge`.
 
-Small files can avoid the large allocation while keeping the release check intact. At `29a776070` I traced the 256 MiB limit from `dev/tools/_git_read/__init__.py` through `dev/tools/_test_graph/core/release.py` line 378. Both reader copies have identical bytes. I did not run tests or reproduce the Windows timings.
+## Decision -- Maintainer -- 2026-12-15
 
-**Finding 1.** Distinguish both kinds of growth in the planned probe. In `read_regular_bytes`, suppose the open file measures 2 bytes and the limit is 10 bytes. If it grows to 11 bytes before the read, the proposed request returns only 3 bytes. A length check alone would report a changed file and lose `RegularFileTooLarge`. The existing test in `tests/test_session_contained.py` starts with an oversized file. On seeing the extra byte, check the open descriptor's size again before reporting a generic change. Probe growth from 2 to 11 bytes and from 2 to 3 bytes under that same limit. Require the named exception only in the first case and no returned bytes in either.
+**Tier**: light
 
-**Foundations**
+**ACCEPTED.** The Maintainer directed the shared reader change after the Windows comparison.
 
-1. **Should this happen as framed?** The observed size already bounds the bytes a stable file can supply.
-2. **How does it fit the project?** The shared reader owns the limit and file checks. Preserving those checks and refusal types supports light treatment.
-3. **Best alternative.** Reading in fixed chunks also bounds each allocation but adds a loop and assembly cost.
-4. **What would show it wrong.** A changed digest, a misclassified refusal, or a peak allocation still tied to the limit on small files.
+> Please do so that Windows can take a short period of time to test
