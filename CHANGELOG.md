@@ -11,6 +11,8 @@ Notable changes to Cairn, newest first. The format follows [Keep a Changelog](ht
 
 ## Unreleased
 
+- The C and C++ reader avoids a slowdown when several comments precede a macro or a missing header name in an `#include` directive.
+
 ## 0.12.0 — 2026-12-16
 
 Cairn 0.12 is about doing more with less. More selective testing, faster code analysis, and better accounting of agent work help teams use their time and computing resources more effectively. Improved architecture tools help increasingly capable AI agents recognize when software could be simplified, consolidated, or retired. Cairn itself has undergone extensive reorganization using these same principles.
