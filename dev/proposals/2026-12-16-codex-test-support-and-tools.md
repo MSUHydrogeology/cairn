@@ -1,102 +1,107 @@
-# Give Cairn’s tools and test fixtures separate homes
+# Check Cairn’s own work where it happens
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
-**Reviews**: none yet
+**Reviews**: proposal usual 3b474503a (Sol, 2026-12-16)
 **Rules that apply**: [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
 
-Retire two obsolete commands, move or consolidate six files, and keep fifteen files with the tests they support. Use the same measurement tools Cairn installs for adopters. Keep Cairn’s own checks out of adopter installations.
+Give Cairn’s existing quality gate the checks that only Cairn needs, and run each when someone can act on it. Retire `check_cairn.py` as a separate command. Keep ordinary prose checks, security scanning, and model verification with their existing tools. No new standalone tool or adopter module.
 
 Proposed paths:
-- `dev/tools/measurements.py`
-- `dev/tools/verify_counts.py`
+- `dev/tools/quality_gate.py`
+- `dev/tools/_quality_gate/`
 - `dev/tools/token_budget.py`
-- `dev/.cairn/measurements.json`
-- `dev/release/check_cairn.py`
-- `reference-model/verify_reference_graph.py`
 - `dev/requirements-dev.txt`
 
 ## Context
 
-I inspected all 23 top-level files in `tests/` whose names do not start with `test_` after the quality gate moved at `c07a4f61b`. Several descriptions still send readers to obsolete paths. The [layout check](../../tests/check_cairn.py) requires every tracked file under `dev/tools/` to have an owner in the installer manifest. A move there makes sense for a tool adopters receive. A test helper belongs with its tests even if many of them use it.
+Will these instructions still work in the adopter’s project? I made a temporary template link to a page in Cairn’s methodology folder. On Mac with Python 3.13.13, `prose.py links` passed because the page existed. [Cairn’s checker](../../tests/check_cairn.py) correctly refused the reference because the installer leaves that page behind. A link to a neighboring template passed.
+
+The [plan template](../plans/_template.md) names the whole-tree command for any Markdown change. The [installer guide](../../install/fidelity-check.md) calls for it at review. [Cut Steps 3 and 5](../release/RELEASE_PROCESS.md) use the full check. The checker’s opening description lists three checks and leaves out checkout layout and verified counts.
 
 ## Proposal
 
-### Retire two commands
+### Give each check a trigger
 
-| File in `tests/` | Evidence and cost of removal |
+| When | Who runs what |
 |---|---|
-| `audit_report.py` | Its own usage points at the old tools folder. Running it on the Mac flagged 146 of 157 archived plans. It counted zero reviews for [the sweep plan](../plans/archive/2026-12-15-sweep-package.md), which records three in its header. It also misses the current closeout heading. Retire the old report, its dedicated cases in `test_replacement_tools.py`, and its root exception. Preserve the board checks. This gives up its reproducible historical sample and separate review file attribution. |
-| `run_windows_interpreter_binding.py` | It runs pytest with a stub graph option against an obsolete bootstrap path. Remove this runner and its root exception. Keep [the binding cases](../../tests/security/test_git_interpreter_binding_portable.py) and their security tier. Use the real Windows graph for recorded results. The old script also rejected every skip. Retain a check of the recorded cases when a trial specifically requires zero skips, since the normal roster permits native host exclusions. |
+| Before committing prose | The author uses `prose.py` for claims, links, and snippets. Keep `quality_gate.py --sub neutrality`. |
+| Reviewing changed templates, shipped guidance, or a page with a registered count | The implementer runs `quality_gate.py FILE …` on those paths before review or, for work without review, before committing. Flag references to internal pages that adopters will lack, apply content rules by file class, look for home paths, and verify counts. Review IDs stay advisory. |
+| Changing tool or template inventory, install mappings, or root discovery | The implementer runs `quality_gate.py --sub layout` before review. Use the same check to diagnose local checkout problems. |
+| Sweep A | Keep the comparison of installed copies and the advisory release boundary report. A possible reference in that report needs judgment. A known dangling template reference fails the check above. |
+| Cut Step 3 | The assigned reader runs `quality_gate.py --sub integrity` on the verified candidate. This preserves the entire former self-check. The separate security content audit and the read of shipped instructions remain due. |
+| Cut Step 5 | After the Mac graph passes, the release agent runs `quality_gate.py` once for integrity, neutrality, and redundancy. Keep both cut triggers. |
 
-I found no active workflow naming either script in v0.10.0, v0.10.1, v0.11.0, or this checkout. I searched outside the tests, deliberation records, and exception lists. The current cut explicitly calls `check_cairn.py`. That positive comparison helps distinguish a live command from a file that only its own tests call. Git cannot tell me when someone last ran either script by hand.
+### One Cairn-owned command
 
-### Move or consolidate six files
+Use `dev/tools/quality_gate.py` for dispatch and reporting. Approve `dev/tools/_quality_gate/` for four responsibilities. I counted 1,708 lines across the [gate](../release/quality_gate.py) and self-check at `eb918cace`.
 
-| File in `tests/` | Destination and behavior |
+- **Layout** refuses Git symlinks, local symlinks, and Windows junctions before inspecting the inventory. Keep checks for guessed roots and missing or unused templates. Allow exact Cairn-owned tool paths alongside installer destinations. Reject strays, missing local files, and ownership collisions.
+- **Documents** applies Cairn’s rules to results from the packaged prose and content readers. Preserve their fixed source paths, reference exceptions, and diagnostics. Whole-tree integrity starts with layout, includes link and claim checks, and searches all tracked files for home paths, including archives. Probe external links only on request.
+- **Neutrality** keeps the existing scan of public text and templates. It can still run alone.
+- **Redundancy** keeps the document comparison, Python reference check, and callback exceptions. Follow the sources out of `tests/` so a move cannot take them out of the scan.
+
+Project tools can live in `dev/tools/` without shipping. Cairn’s installer determines what it installs. Its [keep list](../release/keep.json) determines what the ZIP contains. No adopter needs Cairn’s own template inventory or policy.
+
+### Resolve the other work under `tests/`
+
+I checked all 23 top-level files whose names do not start with `test_`, including the self-check above.
+
+| Job | Decision |
 |---|---|
-| `measurements.py` and `verify_counts.py` | Use the exact [installed tools](../../install/_scaffold/config.py) at `dev/tools/measurements.py` and `dev/tools/verify_counts.py`. Put ordinary project data in `dev/.cairn/measurements.json`. Keep the check of the module count in [Quickstart](../../docs/quickstart.md) in Cairn’s checker using the installer’s preset expansion and the shared annotation reader. The installed counters do not know Cairn presets. Reject an unknown key and an escaping root as before. Never let a document choose a command. |
-| `token_budget.py` | Use the shipped version at `dev/tools/token_budget.py`. It measures the project where installed, with a labelled character estimate. The local variant uses the working directory and can load an optional tokenizer. Give up that optional count. Keep explicit file selection, byte counts, cap warnings, and strict failure. |
-| `check_cairn.py` | Move this Cairn-only command beside the quality gate at `dev/release/check_cairn.py`. Keep layout, links, claims, content, and count checks intact. Reuse the existing prose and security tools. Replace stale pointers in release instructions, templates, local copies, fixtures, and allowances together. |
-| `verify_reference_graph.py` | Move to `reference-model/verify_reference_graph.py` beside [the reference commands](../../reference-model/README.md). It already uses their export and execution functions. Preserve the ten languages, planted model faults, saved-result checks, and isolation. Cairn tests guard the harness. Each model continues to run its own graph. |
-| `requirements-dev.txt` | Move the pip list to `dev/requirements-dev.txt`. It supports development tools and release scans as well as tests. Keep `environment.yml`, floor checks, and dependency instructions in agreement. Preserve the historical installer migration table. |
+| Check numbers in prose | Retire the parallel `measurements.py` and `verify_counts.py`. Reuse the [shipped annotation reader](../../templates/modules/default-on/verify_counts.py). I found two annotations in tracked Markdown outside archives. Compare the [Quickstart module count](../../docs/quickstart.md) with the installer’s preset expansion. Reject malformed or unknown keys. Drop the example that measures a source file’s length. Leave general registry validation and counters with the shipped tools. |
+| Estimate instruction size | Retire `tests/token_budget.py`. Use the [existing implementation](../../templates/modules/default-on/token_budget.py) verbatim at `dev/tools/token_budget.py` when reviewing always-loaded instructions. Our [own module](../modules/documentation-plan.md) already names that command. Keep byte counts, named files, cap warnings, and strict mode. Use its labeled character estimate consistently. |
+| Verify graph behavior in ten languages | Fold `verify_reference_graph.py` into [the reference command](../../reference-model/reference_cli.py) as a verify action. Pass its existing source root into the verifier. Reuse its export and run functions. Keep edits inside disposable exports, away from persistent run repositories. Keep selection, reuse, skip, table, and planted-fault checks separate from routine model runs. |
+| Set up development | Keep the pip option alongside Conda. Put `requirements-dev.txt` at `dev/requirements-dev.txt` because it supplies release scanners as well as the Python floor test. Correct the obsolete setup instructions. |
+| Audit past work | Retire `audit_report.py` and its dedicated tests. On Mac with Python 3.13.13 it warned on 146 of 157 archive entries. It counted zero reviews on [a plan with three](../plans/archive/2026-12-15-sweep-package.md). Keep the board’s review reader and Sweep G’s lifecycle review. |
+| Verify Windows interpreter binding | Retire `run_windows_interpreter_binding.py`. It imitates graph startup and invokes pytest at an obsolete path. Keep the [protected graph file](../../tests/security/test_git_interpreter_binding_portable.py). When verifying a Windows binding change, the implementer checks the recorded Windows results for all eight junction and link cases across the source and shipped copies. Missing, failed, or skipped Windows cases leave verification open. POSIX exclusions stand. |
 
-### Keep fifteen files
+I found the self-check but no workflow naming the audit or Windows launcher in v0.10.0, v0.10.1, v0.11.0, or this checkout. I excluded tests, deliberation records, and exceptions. Manual use is unknown.
 
-| Files | Why they belong with the tests |
-|---|---|
-| `_git_stand_in.py`, `_windows_programs.py` | The first records and forwards real Git calls. The second builds substitute programs that run on each host. Their jobs differ. |
-| `_graph_fixture.py`, `_graph_started.py` | Temporary projects and a stub option for isolated tests of pytest controls. Keep the stub confined to temporary suites. |
-| `_release_tags.py`, `_upgrade_fixture.py` | Read tagged tables as data and prepare temporary upgrade projects. |
-| `_repo_root.py`, `_session_tree.py` | Find the test checkout and install session files in a disposable project. |
-| `meter_support.py`, `session_support.py` | Test accounts, usage logs, repositories, and stand-ins. A leading underscore alone does not justify changing every import. |
-| `security_manifest.py`, `graph_accepted.txt` | The release checks and Consumer read the protected test roster. The graph separately reads platform exceptions. Keep both at their established paths. |
-| `conftest.py`, `__init__.py`, `README.md` | Pytest controls, package identity, and test instructions. Move the count-checking instructions with their command. |
+Keep the other fifteen files with their users.
+
+- `_git_stand_in.py` forwards Git calls. `_windows_programs.py` builds substitute programs. Share the compiler invocation in the latter. Preserve each fixture’s compiler selection, timeout, and cleanup.
+- `_graph_fixture.py`, `_graph_started.py`, `_release_tags.py`, `_upgrade_fixture.py`, `_repo_root.py`, `_session_tree.py`, `session_support.py`, and `meter_support.py` supply test projects, fixtures, or data. Confine simulated graph startup to scratch suites.
+- `security_manifest.py` owns protected membership. `graph_accepted.txt` records platform exceptions. Keep `conftest.py`, `__init__.py`, and `README.md` for pytest controls, package identity, and test instructions.
 
 ## Rationale
 
-One installed implementation of each shared command removes three competing versions. Reserve the heavy review for the affected trust checks, guarded fixtures, and installation boundaries. No new module or general helper folder is needed.
+The release process should decide when to run checks on a candidate. Developers need the same answers while they can still fix a template or a missing file. One local command serves both. Its extra maintenance is an explicit list of project-owned tool files.
 
 ## Alternatives considered
 
-Moving everything under `dev/tools/` would require shipping test support or weakening the ownership check. Keeping the two unused launchers would preserve misleading commands. Updating the old audit parser would create a second reader for lifecycle evidence without a current user.
+Moving the checker intact preserves two competing instructions for document review. Folding Cairn policy into shipped prose tools burdens every project. Keeping the current layout leaves obsolete launchers beside live fixtures.
 
 ## Documentation / doctrine surface
 
-Update the developer setup, release procedure, reference guide, installation and methodology references, and shipped and local module instructions at the same time as their commands. Keep historical evidence intact. No new adopter command, dependency, or permission.
+Align the local templates, developer rules, tool help, and release procedure on the triggers above. Update the installation and security references, methodology, reference guide, and matching module copies. Explain project-owned tools in both developer tree guides. Preserve historical migration records.
 
 ## Evidence / verification plan
 
-Check each installed twin against its template. Use the selector and existing tests for the moved commands. Show that a wrong Quickstart count, a missing helper, and an escaping measurement root still fail. Confirm layout ownership and that the release membership and Windows binding cases are unchanged. Check the reference command on a disposable export. Preserve distinct failure cases when folding duplicate tests together.
+Confirm the gate is absent from resolved installer mappings and the ZIP keep list. Plant a stray tool and a broken template reference. Confirm refusal of a wrong count, missing reader, and escaping measurement root. Exercise reference verification from the command and its graph caller on disposable copies. Update public Promises and narrow Guards. Use selected existing tests through the graph, retaining distinct refusals and the protected roster.
 
 ## Signals the change is wrong
 
-A documented command fails from its intended location, a wrong count passes, the Windows checks disappear, or a new adopter receives Cairn-only tooling.
+A one-page edit requires a full layout check, a moved file escapes its check, an adopter receives the Cairn-only gate, or verification changes a working model.
 
 ## Scope delta
 
-None. This is a placement and retirement proposal. The Consumer improvement and full documentation review have their own v0.13 board items.
+- **Scope delta**: preserved. All 23 files have a disposition. **disposition**: guard. Keep the full cut checks, targeted document checks, and all Windows-specific cases.
+- **Scope delta**: lost. Retire the old trial’s blanket skip refusal, historical sampling and review-file attribution, the line-count example, and the optional local tokenizer. Replace the whole-tree smoke check on ordinary Markdown edits with the scoped checks above. **disposition**: accept if the Maintainer agrees.
 
-## Review -- Sol -- 2026-12-16
+## Review outcomes
 
-**Tier**: usual
+1. Taken. The Windows row names the implementer, trigger, eight required results, and incomplete evidence.
+2. Taken. The reference command supplies the root without importing from the test package. Verify both entry paths.
+3. Taken. Layout distinguishes local ownership from installed paths. Check the installer and ZIP separately.
 
-**Foundations**
+## Maintainer addition -- 2026-12-16
 
-1. **Should this happen as framed?** Put executable commands with their workflows, keep fixtures with their tests, and reuse the adopter implementations where their contracts fit.
-2. **How does it fit the project?** The three entries in `install/_scaffold/config.py` already define the installed measurement commands. Cairn's checker owns the project-specific preset count.
-3. **Best alternative.** Leave the checker beside the tests while consolidating the measurement tools. This avoids changing layout ownership and leaves the release command's location harder to find.
-4. **What would show it wrong.** A retained command still needs its old path, or an adopter receives Cairn's checker or measurement data.
+> We aren't just willy-nilly moving these things either. We are assessing what is desired, pulling them apart, and sticking them into our current toolset. Any new tools need justification.
 
-**Does any rule weaken or disappear?** The proposal preserves the documented release checks. Retiring the Windows runner leaves a stricter trial condition without a named check, as described below.
-
-1. **Define who checks zero skips.** The removed `tests/run_windows_interpreter_binding.py` checks every skip itself. The proposal says to retain a check when a trial requires zero skips but names neither the reader nor its trigger. Name the person or command that inspects the saved Windows results, the cases it must find, and how it rejects missing or skipped cases. Preserve the normal roster's platform exclusions.
-2. **Give the reference command a startup path outside the test package.** `tests/verify_reference_graph.py` imports `_repo_root` in both invocation modes. Moving the file alone breaks the documented direct command before it reaches the export. Name the existing root resolver the moved command will use and exercise that entry point as well as the graph's invoking test.
-3. **Name the installation boundary check.** Layout ownership answers which files are allowed at a path. It cannot establish which files ship. Check the release keep list and resolved installer mappings for the new checker and JSON paths. If the checker goes under `dev/tools/`, give checkout-only tools explicit layout ownership while preserving the check for unowned files.
-
-I read the committed command, installer, and test entry points at `b5554f2bc`. I ran no permanent tests or release checks.
+> That was always true. The consumer didn't ship for a long time. Projects will very often have their own tools. We should totally have tools that don't ship.
