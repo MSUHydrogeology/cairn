@@ -1,11 +1,12 @@
 # Make Cairn’s packages readable from their entry points
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
+**Waiting on Maintainer**: Decide the package cleanup and tier
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: none yet
+**Reviews**: proposal usual 127bd095a (Codex, 2026-12-15)
 **Rules that apply**: [Conventions](../rules/conventions.md), [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Development environments](../rules/development-environment.md)
 
 ## Decision summary
@@ -36,7 +37,7 @@ Keep the public entry points in the initializer. A reader should see the order o
 | `compatibility.py` | Build the trial project, exercise a proposed scanner version, and record which trials ran. |
 | `results.py` | Interpret scan reports and invocation records, combine outcomes, and render the result. |
 
-Keep the two workflows easy to follow. The 384-line `cmd_verify_version_support` mixes fixture setup, running trials, and deciding what the evidence means. The 276-line `_run_sweep_inner` mixes preparation with the two scans. Separate these jobs where the boundaries above allow reuse. Keep the explicit permission to execute an unapproved scanner exclusive to the compatibility command. A normal scan must still refuse unsafe inputs before executing the scanner.
+Keep the two workflows easy to follow. The 384-line `cmd_verify_version_support` mixes fixture setup, running trials, and deciding what the evidence means. The 276-line `_run_sweep_inner` mixes preparation with the two scans. Separate these jobs where the boundaries above allow reuse. Only the compatibility trial accepts an explicit candidate path and requires confirmation. An ordinary sweep checks its inputs, then probes the scanner’s version. With a supported version but no recorded digest, it can scan only the current tree and cannot report clean. A digest mismatch stops the scan.
 
 ### Apply the same judgment across the inventory
 
@@ -55,7 +56,7 @@ Retain the other 26 tool initializers where they already provide imports, packag
 
 Organize plans around changes that can ship together. Start with shared services, then content and security loading, then the sweep and remaining commands. Keep each commit runnable. Register new members in the installer, layout catalog, lock, and every applicable fixed source list. Keep content available without optional Security. Check the separate content loaders in [archive](../tools/archive.py), [commit checks](../tools/_intent/conflict.py), and [documentation checks](../../tests/check_cairn.py).
 
-Reuse [startup’s package loader](../tools/tool_startup.py) where it fits. Supply the dependencies each operation needs explicitly. The [release checker](../release/security_check.py) must independently verify every executable member. Bind the approved policy to the code that reads it. Pass checked sources and hashes to both worker paths without rereading disk. Preserve limits, command identities, and the meaning of reported digests.
+Reuse [startup’s package loader](../tools/tool_startup.py) where it fits. Select the command entry by name, independent of which member loads last. Before the initializer runs, restrict relative imports to the captured sources. Pass the needed services explicitly. The [release checker](../release/security_check.py) must independently verify every executable member. Bind the approved policy to the code that reads it. Pass checked sources and hashes to both worker paths without rereading disk. Preserve limits, command identities, and the meaning of reported digests.
 
 ## Rationale
 
@@ -73,7 +74,7 @@ Update affected tool descriptions, package contracts, and path references in [in
 
 Compare public names, exception identities, command results, and refusal order. Move Promises and narrow Guards with definitions. Fill missing public Promises, including the graph’s test naming and runner lookup. Compare saved facts, selections, and results on unchanged inputs. Use existing graph-selected checks and retain host and release coverage.
 
-In disposable installs and upgrades, check content alone and full Security. An occupied destination must leave the upgrade unapplied. Show that a complete capture runs without disk sources, an omitted member and digest fail even with a good disk copy, and altered bytes fail before execution. Exercise both worker paths. Keep the [release checks](../release/RELEASE_PROCESS.md) and [installer checks](../../install/SAFETY.md) at their existing triggers.
+In disposable installs and upgrades, check content alone and full Security. An occupied destination must leave the upgrade unapplied. Show that a complete capture calls the intended entry with disk sources absent or conflicting, an omitted member and digest fail even with a good disk copy, and altered bytes fail before execution. Exercise both worker paths. Keep the [release checks](../release/RELEASE_PROCESS.md) and [installer checks](../../install/SAFETY.md) at their existing triggers.
 
 ## Signals the change is wrong
 
@@ -83,20 +84,7 @@ A reader still has to search thousands of lines to find a job, a simple edit cro
 
 Preserved.
 
-## Review -- Codex (Reviewer) -- 2026-12-15
+## Review outcomes
 
-**Tier**: usual
-
-The sweep should show when a scanner may run, with the Windows relay and compatibility trials easy to find separately. At `933dd5bad` I reproduced the syntax and line counts and compared all 39 initializer pairs. I read the sweep paths and ran a temporary loader probe with Python 3.13. I ran no permanent tests or Windows workers.
-
-1. **Select the command explicitly and restrict imports before the initializer runs.** In `dev/tools/_security/core/__init__.py` lines 110–126, the loader clears the package search path after execution and returns the last module. I supplied `dispatch` a synthetic sweep initializer followed by a sibling. The initializer imported a value from the disk copy despite a different captured value. Dispatch then called the sibling’s `main`. With the same inputs, `tool_startup.load_source_package` returned the initializer using the captured value. Require the named entry point and captured imports from the first instruction. Check with a conflicting disk copy as well as an absent one.
-2. **Distinguish the operator’s candidate from the ordinary scanner.** Line 39 could suggest that only compatibility trials execute an unapproved scanner. In `dev/tools/_security/sweep/__init__.py` lines 3631–3662, the ordinary command probes the version before choosing a mode. Specify that only trials accept an explicit candidate path. Keep the reduced current-tree scan for a supported version with no recorded digest and stop after the probe on a mismatch.
-
-**Foundations**
-
-1. **Should this happen as framed?** Separate independent jobs. The 35-line Security language selector already delegates Python analysis.
-2. **How does it fit the project?** The checked package loader supports the split. The release checker still needs its own source list.
-3. **Best alternative.** Split only sweep and content before release to limit installation changes.
-4. **What would show it wrong?** Changing a report still requires editing relay code, or a disk copy changes a verified result.
-
-**Does any rule weaken or disappear?** I found no proposed rule change.
+1. Taken. The delivery section requires named dispatch and checked imports from the start. The probe includes a conflicting disk copy.
+2. Taken. The sweep section distinguishes the explicit compatibility trial from ordinary version checks and preserves reduced scanning and refusal on a digest mismatch.
