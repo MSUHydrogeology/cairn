@@ -46,7 +46,7 @@ The security apparatus's **policy inputs** — the URL allowlist, the reviewed-r
   * **No adopter impact.** Exception 1's tools (`bandit`, `pip-audit`) are opt-in but still recommended for Python adopters and installed into the adopter's `dev/tools/`. `vermin` is never installed into an adopter repo and never surfaces in adopter workflows.
   * **No runtime path.** Exception 1's tools run inside the scaffold's security orchestrator at audit time. `vermin` runs only in Cairn's own test suite.
   * **No network egress.** `vermin` is purely local static analysis; it sends nothing over the network.
-* **Development setup.** [`environment.yml`](../environment.yml) requires Vermin 1.8.0 or later alongside Bandit and pip-audit. The [runtime contract](../docs/methodology/runtime-contract.md#floor-check) gives the manual pip command.
+* **Development setup.** Cairn’s full source checkout includes `environment.yml`, which requires Vermin 1.8.0 or later alongside Bandit and pip-audit. The [runtime contract](../docs/methodology/runtime-contract.md#floor-check) gives the manual pip command.
 * **Result requirement.** A local run reports a skip when it cannot find a usable `vermin` on PATH or beside the interpreter. The Mac release graph requires a passing result.
 
 ## Exception 3 — `portable-security-sweeps`: an **external-tool adapter**

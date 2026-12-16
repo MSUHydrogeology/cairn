@@ -104,13 +104,13 @@ This "degraded assurance" state is the formal answer to an adopter who asks: "I 
 
 Cairn's scaffold engine is **stdlib-only by default** — no third-party packages are required to run `install/scaffold.py install` or `upgrade`. This is a deliberate constraint: a stdlib-only engine means "just an interpreter, no pip or PyPI to vet" — a genuine saving for a non-Python team provisioning Python for the contained-kernel recipe.
 
-The [dependency budget](../../install/DEPENDENCY_BUDGET.md) records the exceptions. Cairn's [development environment](../../environment.yml) lists the tools used by its own tests and release checks, including `vermin` for the floor check.
+The [dependency budget](../../install/DEPENDENCY_BUDGET.md) records the exceptions. Cairn lists the tools it uses for its own tests and release checks in `environment.yml` in the full source checkout.
 
 ## Floor check
 
 A test in `tests/test_python_floor.py` runs `vermin` over the engine (`install/_scaffold/`) and asserts that the detected minimum does not **exceed** the declared floor (>=3.11). A local run skips the case if it cannot find a usable `vermin` on PATH or beside the interpreter. The Mac release graph requires a passing result.
 
-Use the [Cairn development environment](../../dev/rules/development-environment.md#macos), or install the floor and audit tools with pip in your development environment. Use that environment's Python for the graph command.
+Run this check from Cairn’s full source checkout. The release ZIP omits Cairn’s tests and development tools. Use the Cairn development environment or install the tools with the first command below. Run the second command with the same Python.
 
 ```sh
 python -m pip install 'vermin>=1.8.0' 'bandit>=1.9.0' 'pip-audit>=2.10.0'
