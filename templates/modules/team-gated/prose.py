@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import runpy
 import sys
 from pathlib import Path
@@ -18,6 +19,7 @@ _TOOL_DIR = Path(os.path.abspath(__file__)).parent
 _SOURCE_LIMIT = 1024 * 1024
 _LOCK_LIMIT = 16 * 1024 * 1024
 _CLAIMS_COMMAND = "python dev/tools/prose.py claims"
+_COUNT_MARKER = re.compile(r"<!--\s*verify:")
 _COMMAND_FILES = {
     "claims": ("claims",),
     "counts": ("measurements", "counts"),
@@ -59,6 +61,8 @@ def _load_command(command, startup, session):
     attrs = {"_REPO_ROOT": repo_root, "_ROOT": os.fspath(repo_root),
              "_TOOL_DIR": _TOOL_DIR, "_SESSION": session,
              "_FILES": session.bounded_service("files")}
+    if "counts" in members:
+        attrs["_COUNT_MARKER"] = _COUNT_MARKER
     if "tracked" in members or "measurements" in members:
         try:
             reader = session.load_git_read_helper()
@@ -152,10 +156,7 @@ def _check(argv):
     except (OSError, ValueError) as exc:
         print(f"prose check: INCOMPLETE: cannot read file ({str(exc)!a})", file=sys.stderr)
         return 2
-    # Match the count parser's attempted-marker recognition, including malformed markers.
-    import re
-    has_counts = bool(re.search(r"<!--\s*verify:", text))
-    if has_counts:
+    if _COUNT_MARKER.search(text):
         checks += (("counts", "claim-check"),)
     ran = False
     status = 0
@@ -179,7 +180,7 @@ def _check(argv):
         ran = True
         print(f"prose check: running {command}", flush=True)
         try:
-            result = handler.main([args.file] if command == "counts" else check_args)
+            result = handler.main(["--", args.file] if command == "counts" else check_args)
             if result in (1, 2):
                 status = 2 if result == 2 or status == 2 else 1
             elif result == 3 and status == 0:

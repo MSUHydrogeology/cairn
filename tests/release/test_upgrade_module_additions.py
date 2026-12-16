@@ -21,6 +21,8 @@ Guards:
 - install._scaffold.upgrade._cmd_adopt_collisions
 - install._scaffold.upgrade._cmd_adopt_module
 - install._scaffold.upgrade._cmd_init_lock
+- install._scaffold.upgrade._cmd_remove_retired
+- install._scaffold.config._RETIRED_INSTALLS
 - templates/modules/team-gated/prose.py::main
 - templates/modules/team-gated/_prose/links.py::main
 
@@ -545,9 +547,58 @@ def test_measurement_registry_survives_upgrade_and_support_is_checked(tmp_path: 
     assert s.main(base + ["--apply"]) == 0
     assert registry.read_text() == edited
     assert verify(["--target", str(target)]) == 0
-    support = target / "dev/tools/measurements.py"
+    support = target / "dev/tools/_prose/measurements.py"
     support.write_text(support.read_text() + "\n# altered\n")
     assert verify(["--target", str(target)]) != 0
+
+
+@pytest.mark.parametrize("tag", ["v0.10.1", "v0.11.0"])
+def test_retirement_removes_only_committed_stock_measurement_scripts(tmp_path: Path, tag: str):
+    project = _install_from_tag(tmp_path, tag=tag, selection="modules:\n  - claim-check\n")
+    old_verifier = "dev/tools/verify_counts.py"
+    old_registry_reader = "dev/tools/measurements.py"
+    old_estimator = "dev/tools/token_budget.py"
+    originals = {rel: (project / rel).read_bytes()
+                 for rel in (old_verifier, old_registry_reader, old_estimator)}
+    registry = project / "dev/.cairn/measurements.json"
+    populated = b'{"example":{"kind":"snapshot","value":1,"as_of":"2026-01-01"}}\n'
+    registry.write_bytes(populated)
+    _commit_all(project)
+    for phase in ("--stage", "--apply"):
+        changed = _upgrade(project, phase)
+        assert changed.returncode == 0, changed.stdout + changed.stderr
+    assert registry.read_bytes() == populated
+    _commit_all(project)
+
+    def records():
+        return {entry["dst"]: entry for entry in _lock_payload(project)["files"]}
+
+    before = records()
+    if tag == "v0.11.0":
+        edited = {
+            old_verifier: originals[old_verifier] + b"\n# committed local edit\n",
+            old_registry_reader: originals[old_registry_reader] + b"\n# project edit\n",
+            old_estimator: b"# a copy Cairn never shipped\n",
+        }
+        for rel, contents in edited.items():
+            (project / rel).write_bytes(contents)
+        _commit_all(project)
+        # Matching disk bytes do not establish that the committed file matches.
+        (project / old_verifier).write_bytes(originals[old_verifier])
+        edited[old_verifier] = originals[old_verifier]
+        kept = _upgrade(project, "--remove-retired")
+        assert kept.returncode == 0, kept.stdout + kept.stderr
+        assert {rel: (project / rel).read_bytes() for rel in edited} == edited
+        assert {rel: records()[rel] for rel in edited} == {rel: before[rel] for rel in edited}
+        for rel, contents in originals.items():
+            (project / rel).write_bytes(contents)
+        _commit_all(project)
+
+    removed = _upgrade(project, "--remove-retired")
+    assert removed.returncode == 0, removed.stdout + removed.stderr
+    assert not any((project / rel).exists() for rel in originals)
+    assert set(originals).isdisjoint(records())
+    assert registry.read_bytes() == populated
 
 
 def test_scratch_install_and_upgrade_preserve_project_content(tmp_path: Path):

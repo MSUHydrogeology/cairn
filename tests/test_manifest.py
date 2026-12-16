@@ -77,10 +77,15 @@ class TestInstallManifest:
 
     def test_measurement_module_ownership(self) -> None:
         entries = {dst: (src, verbatim) for src, dst, verbatim in install_manifest(["claim-check", "documentation-plan"])}
-        assert entries["dev/tools/token_budget.py"][1] is True
-        assert entries["dev/tools/verify_counts.py"][1] is True
-        assert entries["dev/tools/measurements.py"][1] is True
+        assert entries["dev/tools/_prose/counts.py"][1] is True
+        assert entries["dev/tools/_prose/measurements.py"][1] is True
+        assert "dev/tools/token_budget.py" not in entries
+        assert "dev/tools/verify_counts.py" not in entries
+        assert "dev/tools/measurements.py" not in entries
         assert entries["dev/.cairn/measurements.json"][1] is False
+        unselected = {dst for _src, dst, _verbatim in install_manifest(["documentation-plan"])}
+        assert not {"dev/tools/_prose/counts.py", "dev/tools/_prose/measurements.py",
+                    "dev/.cairn/measurements.json"} & unselected
 
     def test_manifest_matches_actual_install(self, tmp_path: Path) -> None:
         """Scaffolding every module writes exactly the manifest's

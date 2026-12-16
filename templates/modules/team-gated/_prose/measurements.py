@@ -16,6 +16,10 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
+
+_FILE_LIMIT = 16 * 1024 * 1024
+_REGISTRY_LIMIT = 1024 * 1024
+
 #: A rev-range accepted by :func:`git_commits_in_range`.  Deliberately
 #: narrow -- ref characters plus the ``..`` / ``...`` range operators
 #: only, so a range can never carry a shell metacharacter or a path
@@ -43,7 +47,7 @@ class Invariant:
 @dataclass(frozen=True)
 class Snapshot:
     """A measurement frozen *at a moment*, recorded as evidence and
-    **never re-measured**.  ``verify_counts`` confirms the annotated
+    **never re-measured**. The count checker confirms the annotated
     number equals :attr:`value` and that the verified line carries the
     ISO :attr:`as_of` date -- re-running would erase the evidence the
     snapshot is."""
@@ -57,8 +61,8 @@ def _resolve_within(root: Path, target: str) -> Path:
 
     Both sides are fully resolved (symlinks followed), so a symlink or a
     ``..`` segment inside *target* that would leave the tree is caught
-    (containment).  *root* must exist (the caller -- ``verify_counts``
-    -- gates an absent root into a visible skip before reaching here).
+    (containment). The count checker reports an absent root as a visible
+    skip before calling this function.
 
     Promises:
     - Returns a resolved target only when it remains under the resolved root.
@@ -84,7 +88,8 @@ def count_lines(root: Path, target: str) -> int:
     path = _resolve_within(root, target)
     if not path.is_file():
         raise FileNotFoundError(f'count_lines: not a file: {path}')
-    return len(_SESSION.read_regular_bytes(path, 16 * 1024 * 1024, root=root).decode('utf-8', errors='replace').splitlines())
+    source = _SESSION.read_regular_bytes(path, _FILE_LIMIT, root=root)
+    return len(source.decode('utf-8', errors='replace').splitlines())
 
 
 def count_files(root: Path, target: str) -> int:
@@ -95,23 +100,27 @@ def count_files(root: Path, target: str) -> int:
     Promises:
     - Counts files beneath the resolved target directory and excludes every
       path with a dot-prefixed component.
-    - Refuses an escaping child or a target that is not a directory.
+    - Refuses an escaping descendant, incomplete walk or non-directory target.
     """
     path = _resolve_within(root, target)
     if not path.is_dir():
         raise NotADirectoryError(f'count_files: not a directory: {path}')
-    total = 0
+    root = root.resolve(strict=True)
+
     def fail(error):
         raise error
+
+    total = 0
     for directory, dirs, files in os.walk(path, onerror=fail, followlinks=False):
         dirs[:] = [name for name in dirs if not name.startswith('.')]
-        for name in dirs + [name for name in files if not name.startswith('.')]:
+        visible_files = [name for name in files if not name.startswith('.')]
+        for name in dirs + visible_files:
             item = Path(directory) / name
-            if not item.resolve(strict=True).is_relative_to(root.resolve(strict=True)):
-                raise ValueError("child escapes root")
-            if item.is_symlink() and item.is_dir():
-                raise ValueError("directory symlink prevents complete inventory")
-        total += sum(1 for name in files if not name.startswith('.'))
+            if not item.resolve(strict=True).is_relative_to(root):
+                raise ValueError(f"child escapes root: {item}")
+            if (item.is_symlink() and item.is_dir()) or item.is_junction():
+                raise ValueError(f"directory link prevents complete inventory: {item}")
+        total += len(visible_files)
     return total
 
 
@@ -127,7 +136,8 @@ def count_defs(root: Path, target: str) -> int:
     path = _resolve_within(root, target)
     if not path.is_file():
         raise FileNotFoundError(f'count_defs: not a file: {path}')
-    tree = ast.parse(_SESSION.read_regular_bytes(path, 16 * 1024 * 1024, root=root).decode('utf-8', errors='replace'))
+    source = _SESSION.read_regular_bytes(path, _FILE_LIMIT, root=root)
+    tree = ast.parse(source.decode('utf-8', errors='replace'))
     return sum(
         1 for node in ast.walk(tree)
         if isinstance(
@@ -195,19 +205,20 @@ def _unique(pairs):
     return result
 
 
-def load_registry():
-    """Load and validate the installed project's measurement registry.
+def load_registry(*, root: Path | None = None) -> dict[str, Invariant | Snapshot]:
+    """Load and validate the supplied project's registry, defaulting to this install.
 
     Promises:
     - Reads only the project-contained ``dev/.cairn/measurements.json`` and
       rejects duplicate keys, unknown fields, invalid values and escaping roots.
     - Returns only the closed ``Invariant`` and ``Snapshot`` entry types.
     """
-    project = _REPO_ROOT.resolve(strict=True)
+    project = (_REPO_ROOT if root is None else root).resolve(strict=True)
     registry_path = (project / "dev/.cairn/measurements.json").resolve(strict=True)
     if not registry_path.is_relative_to(project):
         raise ValueError("registry escapes project")
-    data = json.loads(_SESSION.read_regular_bytes(registry_path, 1024 * 1024, root=project).decode("utf-8"), object_pairs_hook=_unique)
+    raw = _SESSION.read_regular_bytes(registry_path, _REGISTRY_LIMIT, root=project)
+    data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
     if not isinstance(data, dict):
         raise ValueError("registry must be an object")
     registry = {}
@@ -224,11 +235,11 @@ def load_registry():
             datetime.date.fromisoformat(date)
             registry[key] = Snapshot(value, date)
         elif kind == "invariant" and set(entry) in ({"kind", "fn", "target"}, {"kind", "fn", "target", "root"}):
-            fn, target, root = entry["fn"], entry["target"], entry.get("root", ".")
-            if not all(isinstance(x, str) for x in (fn, target, root)) or fn not in MEASURE_FNS:
+            fn, target, relative_root = entry["fn"], entry["target"], entry.get("root", ".")
+            if not all(isinstance(x, str) and x for x in (fn, target, relative_root)) or fn not in MEASURE_FNS:
                 raise ValueError("invalid invariant")
-            root_path = Path(root)
-            if root_path.is_absolute():
+            root_path = Path(relative_root)
+            if root_path.anchor:
                 raise ValueError("root must be project-relative")
             resolved = (project / root_path).resolve()
             if not resolved.is_relative_to(project):
@@ -237,6 +248,8 @@ def load_registry():
                 if target.startswith("-") or not _REV_RANGE_RE.fullmatch(target):
                     raise ValueError("unsafe Git range")
             else:
+                if Path(target).anchor:
+                    raise ValueError("target must be root-relative")
                 candidate = (resolved / target).resolve()
                 if not candidate.is_relative_to(resolved):
                     raise ValueError("target escapes root")

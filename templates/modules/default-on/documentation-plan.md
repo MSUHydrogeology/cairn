@@ -20,7 +20,7 @@ A **placement-decision procedure + cross-reference plumbing** that makes the pro
 * The **`documentation-discipline` cross-reference** that fills the slot in the core `AGENTS.md` (paste content from the "Merged into" Block 1 below). Names the procedure + points cold-reading authors at it.
 * The **`documentation-tier-home` cross-reference** that fills the slot in the proposal + plan templates' "Documentation / doctrine surface" sections (paste content from "Merged into" Blocks 2 and 3 below). Makes the placement-decision procedure surface at the moment an author is filling in *what doctrine this proposal/plan touches*.
 
-The placement-decision procedure itself is **prose**, not mechanical enforcement. Programmatic placement-rule enforcement in `check_cairn.py` is logged as a follow-up for a future module (deferred; procedure stabilizes through use before mechanical enforcement becomes the right next step).
+Apply the placement-decision procedure when adding a document. A future module could automate parts of the procedure after it stabilizes through use.
 
 ## Style guide
 

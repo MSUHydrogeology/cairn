@@ -10,7 +10,6 @@ Promises:
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import re
 import sys
 from dataclasses import dataclass
@@ -23,22 +22,6 @@ _VERIFY_RE = re.compile(r'<!--\s*verify:\s*(?P<key>[\w-]+)\s*-->')
 
 # A number token (optional thousands grouping): ``786``, ``1,294``.
 _NUMBER_RE = re.compile(r'(?P<num>\d{1,3}(?:,\d{3})+|\d+)')
-
-
-@dataclass`` defs resolve).
-
-    Promises:
-    - Loads the sibling source by its explicit file path and registers it
-      before execution so its dataclasses resolve.
-    - Refuses when the sibling module cannot be found or loaded.
-    """
-    spec = importlib.util.spec_from_file_location(name, _MEASUREMENTS_SRC)
-    if spec is None or spec.loader is None:
-        raise ImportError(f'cannot load measurements from {_MEASUREMENTS_SRC}')
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
 
 
 @dataclass
@@ -68,14 +51,15 @@ def parse_annotations(text: str) -> list[tuple[int, int | None, str]]:
     - Uses the last number before each valid marker on its own line.
     """
     out: list[tuple[int, int | None, str]] = []
-    attempted = re.compile(r"<!--\s*verify:")
-    pos = 0
-    while match := attempted.search(text, pos):
+    pos = line_pos = 0
+    lineno = 1
+    while match := _COUNT_MARKER.search(text, pos):
         line_start = text.rfind('\n', 0, match.start()) + 1
         line_end = text.find('\n', match.start())
         if line_end < 0:
             line_end = len(text)
-        lineno = text.count('\n', 0, match.start()) + 1
+        lineno += text.count('\n', line_pos, match.start())
+        line_pos = match.start()
         line = text[line_start:line_end]
         offset = match.start() - line_start
         valid = _VERIFY_RE.match(line, offset)
@@ -84,7 +68,10 @@ def parse_annotations(text: str) -> list[tuple[int, int | None, str]]:
             pos = match.end()
             continue
         numbers = list(_NUMBER_RE.finditer(line[:offset]))
-        number = int(numbers[-1].group('num').replace(',', '')) if numbers else None
+        try:
+            number = int(numbers[-1].group('num').replace(',', '')) if numbers else None
+        except ValueError:
+            number = None
         out.append((lineno, number, valid.group('key')))
         pos = line_start + valid.end()
 
@@ -103,11 +90,12 @@ def verify_text(
       measures live invariants only when their root exists.
     """
     results: list[Result] = []
+    lines = text.split('\n')
     for lineno, annotated, key in parse_annotations(text):
         if annotated is None:
             results.append(Result(
                 path, lineno, key, None, 'error',
-                f'`<!-- verify: {key} -->` has no number before it on the same line',
+                f'`{key}`: malformed marker or no valid number before it on the same line',
             ))
             continue
         entry = registry.get(key)
@@ -121,7 +109,7 @@ def verify_text(
         if isinstance(entry, measurements.Snapshot):
             # Never re-measure: confirm value equality + the ISO as_of is
             # present on the line so the human prose is dated and agrees.
-            line_text = text.split('\n')[lineno - 1]
+            line_text = lines[lineno - 1]
             if annotated != entry.value:
                 results.append(Result(
                     path, lineno, key, annotated, 'drift',
@@ -129,7 +117,7 @@ def verify_text(
                     f'value {entry.value} (snapshots are never re-measured; '
                     f'fix the prose, not the registry)',
                 ))
-            elif entry.as_of not in line_text:
+            elif not re.search(rf'(?<!\d){re.escape(entry.as_of)}(?!\d)', line_text):
                 results.append(Result(
                     path, lineno, key, annotated, 'drift',
                     f'snapshot `{key}`: the ISO as_of date `{entry.as_of}` '
@@ -141,15 +129,14 @@ def verify_text(
                     f'snapshot `{key}` = {annotated}, dated {entry.as_of}',
                 ))
             continue
-        # Invariant -- visible skip on an absent root, else re-measure.
-        if not entry.root.exists():
-            results.append(Result(
-                path, lineno, key, annotated, 'skipped',
-                f'SKIPPED (root absent: {entry.root}) -- invariant `{key}` '
-                f'not verified',
-            ))
-            continue
         try:
+            if not entry.root.exists():
+                results.append(Result(
+                    path, lineno, key, annotated, 'skipped',
+                    f'SKIPPED (root absent: {entry.root}) -- invariant `{key}` '
+                    f'not verified',
+                ))
+                continue
             measured = measurements.measure(entry)
         except Exception as exc:  # containment refusal, missing target, etc.
             results.append(Result(
@@ -188,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
       live-invariant root is visibly absent.
     """
     parser = argparse.ArgumentParser(
-        prog='verify_counts',
+        prog='prose.py counts',
         description=(
             'Re-measure registered live-invariant counts annotated with '
             '`<!-- verify: <key> -->` in project documents.'
@@ -200,20 +187,19 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         registry = measurements.load_registry()
-    except Exception as exc:
-        print(f"verify_counts: registry or support unavailable: {exc}", file=sys.stderr)
+    except (OSError, RuntimeError, ValueError) as exc:
+        print(f"counts: INCOMPLETE: registry unavailable: {exc}", file=sys.stderr)
         return 1
 
     all_results: list[Result] = []
+    unreadable = False
     for file in args.files:
-        if not file.is_file():
-            print(f'verify_counts: not a file: {file}', file=sys.stderr)
-            return 2
         try:
             text = _SESSION.read_regular_bytes(file.absolute(), 16 * 1024 * 1024, root=_REPO_ROOT).decode('utf-8', errors='replace')
         except (OSError, ValueError) as exc:
             print(f'counts: cannot read {file}: {exc}', file=sys.stderr)
-            return 2
+            unreadable = True
+            continue
         all_results.extend(verify_text(text, file, registry, measurements))
 
     failures = [r for r in all_results if r.status in {'drift', 'refused', 'error'}]
@@ -222,21 +208,17 @@ def main(argv: list[str] | None = None) -> int:
 
     for result in failures:
         print(
-            f'verify_counts: {result.path}:{result.line}: '
+            f'counts: {result.path}:{result.line}: '
             f'[{result.status}] {result.message}',
             file=sys.stderr,
         )
     for result in skipped:
-        print(f'verify_counts: {result.path}:{result.line}: {result.message}')
+        print(f'counts: {result.path}:{result.line}: {result.message}')
     for result in passed:
-        print(f'verify_counts: {result.path}:{result.line}: {result.message}')
+        print(f'counts: {result.path}:{result.line}: {result.message}')
 
     print(
-        f'verify_counts: {len(passed)} ok, {len(failures)} failed, '
+        f'counts: {len(passed)} ok, {len(failures)} failed, '
         f'{len(skipped)} skipped.'
     )
-    return _exit_code(all_results)
-
-
-if __name__ == '__main__':  # pragma: no cover
-    raise SystemExit(main())
+    return 2 if unreadable else _exit_code(all_results)

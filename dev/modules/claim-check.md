@@ -2,15 +2,19 @@
 
 # Module: claim-check
 
-<!-- promises: Explains how to check repository paths and line references and which claims still need a person or agent to verify them. -->
+<!-- promises: Explains how to check repository paths, line references, and registered counts, and which claims still need a person or agent to verify them. -->
 
-**Selected when:** default-on. **Adds to:** a note in `AGENTS.md` about checking claims and a `claims` command in `dev/tools/prose.py`.
+**Selected when:** default-on. **Adds to:** a note in `AGENTS.md` about checking claims, the `claims` and `counts` commands in `dev/tools/prose.py`, and the editable measurement registry.
 
 The claim-check module operationalizes **verify-before-asserting**: before a load-bearing claim about the repository — a file path, a line citation — an author checks it rather than asserting it from memory. The checker does the mechanically-checkable subset: it scans a Markdown proposal / plan / doc and hard-flags broken repository paths and out-of-bounds line citations.
 
 ## Checking registered counts
 
-The registry starts empty. Edit `dev/.cairn/measurements.json` as project data and review definition changes in Git. For example, register a file count as `{"docs-files":{"kind":"invariant","fn":"count_files","target":"docs"}}`, then write the number followed by &lt;!-- verify: docs-files --&gt; on the same line. A snapshot uses `{"kind":"snapshot","value":3,"as_of":"2026-01-01"}` and its date must appear on the same line, for example `3` &lt;!-- verify: snapshot --&gt; `as of 2026-01-01`. Invariants use `count_lines`, `count_files`, `count_defs` or `git_commits_in_range`; optional `root` selects a project-relative directory. History needs Git 2.45 or later and a revision range. Run `python dev/tools/prose.py counts <file> ...`. The command checks markers in the named files. Malformed markers fail. With no markers, it reports zero checks. An absent contained root is reported as skipped with exit 3; failures exit 1. Registry paths and measured targets cannot escape their roots.
+The registry starts empty. Edit `dev/.cairn/measurements.json` as project data and review definition changes in Git. For a live file count, register `{"docs-files":{"kind":"invariant","fn":"count_files","target":"docs"}}`, then put the number followed by &lt;!-- verify: docs-files --&gt; on the same line. Other live counters are `count_lines`, `count_defs`, and `git_commits_in_range`. The optional `root` selects a directory inside the project, and file or directory targets are relative to that root. A history count takes a range such as `HEAD~1..HEAD` as its target and needs Git 2.45 or later and the exact Git worktree root.
+
+A snapshot records a frozen value and date. For example, register `{"snapshot":{"kind":"snapshot","value":3,"as_of":"2026-01-01"}}` and write `3` &lt;!-- verify: snapshot --&gt; `as of 2026-01-01` on one line. The checker compares the value and date with the registry.
+
+Run `python dev/tools/prose.py counts FILE ...` to check the markers in named files. The command exits 0 when the registry loads and all checks pass, including files with no markers. It exits 1 for a failed count or unavailable registry and 2 for a usage error, unreadable input file, or unavailable count helper. It reports an absent contained measurement root as skipped and exits 3 when a skip is the only issue. The combined `prose.py check FILE` runs counts for a marked file. A failure or incomplete check takes precedence over a skip.
 
 ## What the checker covers — and the costlier kind it cannot
 
@@ -27,7 +31,7 @@ The discipline covers more than the checker's mechanical subset. Naming the **ca
 * **A — code-shape.** Does this attribute / method / signature exist as written? *Check:* read the definition or `grep` it — never quote a signature from memory.
 * **B — file-existence.** Does this path / file exist where cited? *Check:* the installed path checker (or `ls`); this is what the scanner hard-flags.
 * **C — tree-history.** Did this commit / change land; is this the right SHA or range? *Check:* `git log` / `git show` — not recollection of what you committed.
-* **D — counts.** How many tests / files / lines / call-sites? *Check:* pick the count's **kind** — *approximate* a decision-irrelevant count (`~4900 lines`), *date* a snapshot (`N, as_of YYYY-MM-DD`, never re-measured), and reserve an *exact* live count for a registered invariant; never quote one from memory. (The write-time count soft-flag was retired 2026-06-05 — 0 catches across the instance log; the kind discipline and a code-side registry verifier replace the nag. The checker no longer flags counts.)
+* **D — counts.** How many tests / files / lines / call-sites? *Check:* approximate a decision-irrelevant count, date a snapshot, and register a live invariant when a decision needs an exact count. Check marked counts with the procedure above.
 * **E — API-behavior-under-invocation.** What does this call *do* at run time — side-effects, ordering, atomicity, escaping, the artifact it emits? *Check:* a **small empirical probe** (invoke it in a scratch shell) or the library's behavioral contract — never infer from the API name or an adjacent call site. This is the costlier class above; **no scanner reaches it.**
 
 Cutting across all five: the **self-contradiction cross-check** — before asserting, confirm the claim does not contradict something else in the same artifact (a count stated two ways, a path named differently above, a "done" that an earlier line calls "deferred"). Self-contradiction is the cheapest tell that a claim was asserted, not checked.

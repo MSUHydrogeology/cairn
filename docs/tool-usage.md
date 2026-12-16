@@ -59,7 +59,7 @@ claim_check: ... -- 1 hard flag(s):
 
 ## Measurement tools
 
-With `claim-check`, `python dev/tools/prose.py counts <file> ...` checks key-only annotations against the project's editable `dev/.cairn/measurements.json` registry. The claim-check module guide describes definitions, dates, skips and Git limits. Migrate imports and callers of the old count scripts to the prose command before `upgrade --remove-retired`; remove calls to the retired token estimator.
+With `claim-check`, `python dev/tools/prose.py counts FILE ...` checks key-only annotations against the project's editable `dev/.cairn/measurements.json` registry. The [claim-check module guide](../templates/modules/default-on/claim-check.md#checking-registered-counts) describes definitions, dates, skips and Git limits. Follow the [upgrade guidance](../install/UPGRADE.md#other-commands-and-records-to-migrate) before removing the old scripts.
 
 With `test-graph` configured, `python dev/tools/test_graph.py run --preview` shows which files would run. See [Testing](testing.md#day-to-day) for setup, runs and saved results. [Measuring costs](measuring-costs.md) explains Meter consent and how to read an archived plan’s cost table.
 
@@ -165,7 +165,7 @@ It **executes a binary the project has not admitted**, says so in its first line
 
 ## For Cairn maintainers
 
-Cairn’s count-maintenance instructions live beside the tools in the [tests README](https://github.com/MSUHydrogeology/cairn/blob/master/tests/README.md#re-measure-registered-counts).
+Run `python dev/tools/quality_check.py` for Cairn’s checkout checks. The integrity check includes the preset count in Quickstart. Give the checker file paths to check specific documents.
 
 ## See also
 

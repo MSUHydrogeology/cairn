@@ -21,6 +21,7 @@ Guards:
 - templates/modules/team-gated/prose.py
 - templates/modules/team-gated/_prose/diff.py
 - templates/modules/team-gated/_prose/replace.py
+- templates/modules/team-gated/_prose/measurements.py::git_commits_in_range
 - templates/modules/team-gated/_security/sweep/*.py
 - install/scaffold.py
 - dev/tools/intent.py
@@ -860,11 +861,57 @@ def test_upgrade_to_a_ref_never_fetches_a_missing_object_through_a_source_progra
 _DEV_TOOLS = ROOT / "dev" / "tools"
 
 
+def test_installed_counts_refuses_project_git(tmp_path: Path) -> None:
+    lab = Lab(tmp_path)
+    files = {
+        "dev/tools/prose.py": (TEAM / "prose.py").read_bytes(),
+        "dev/.cairn/measurements.json": json.dumps({
+            "history": {"kind": "invariant", "fn": "git_commits_in_range", "target": "HEAD..HEAD"},
+        }),
+        "counts.md": "0 <!-- verify: history -->\n",
+        **_helper("installed"),
+        **_kernel_files("installed"),
+    }
+    for part in (TEAM / "_prose").glob("*.py"):
+        files[f"dev/tools/_prose/{part.name}"] = part.read_bytes()
+    repo = lab.repo("repo", files)
+    command = [sys.executable, str(repo / "dev/tools/prose.py"), "counts", str(repo / "counts.md")]
+    safe = lab.run(command, repo)
+    assert safe.returncode == 0 and "1 ok" in safe.stdout, safe.stdout + safe.stderr
+
+    decoy = lab.home / "_git_read"
+    decoy.mkdir()
+    (decoy / "__init__.py").write_text("raise AssertionError('CWD helper used')\n", encoding="utf-8")
+    from_other_cwd = lab.run(
+        [sys.executable, "-c",
+         "import runpy, sys, types; "
+         "sys.modules['_cairn_git_read'] = types.ModuleType('_cairn_git_read'); "
+         "sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')",
+         *command[1:]], lab.home)
+    assert from_other_cwd.returncode == 0, from_other_cwd.stdout + from_other_cwd.stderr
+    assert "1 ok" in from_other_cwd.stdout
+
+    bin_dir = repo / "local-bin"
+    stand_in = _plant_git(lab, bin_dir)
+    unprotected = lab.run([str(stand_in), "--version"], repo, hostile_bin=bin_dir)
+    assert unprotected.returncode == 0 and lab.calls.exists(), unprotected.stderr
+    lab.calls.unlink()
+
+    refused = lab.run(command, repo, hostile_bin=bin_dir)
+    assert refused.returncode != 0 and "could not be measured" in refused.stderr
+    lab.assert_no_program_ran()
+
+    (repo / "dev/tools/_git_read/__init__.py").unlink()
+    unavailable = lab.run(command, repo)
+    assert unavailable.returncode == 2
+    assert "INCOMPLETE" in unavailable.stderr
+
+
 @pytest.mark.parametrize("tool,extras,argv", [
     (TEAM / "prose.py", (_DEV_TOOLS / "_session", TEAM / "_prose"), ("links", "--help")),
     (TEAM / "prose.py", (_DEV_TOOLS / "_session", TEAM / "_prose"), ("snippets", "--help")),
     (TEAM / "security.py", (_DEV_TOOLS / "_session",), ("sweep", "--help")),
-    (ROOT / "templates" / "modules" / "default-on" / "measurements.py", (_DEV_TOOLS / "_session",), ("--help",)),
+    (TEAM / "prose.py", (_DEV_TOOLS / "_session", TEAM / "_prose"), ("counts", "--help")),
     (TEAM / "prose.py", (_DEV_TOOLS / "_session", TEAM / "_prose"), ("diff", "HEAD", "HEAD")),
     (_DEV_TOOLS / "session.py", (_DEV_TOOLS / "_session",), ("session-start",)),
 ], ids=lambda value: value.stem if isinstance(value, Path) and value.suffix else None)
@@ -908,7 +955,7 @@ def test_a_cached_copy_of_the_git_reader_never_runs(
     done = subprocess.run([sys.executable, str(tools / tool.name), *argv],
                           cwd=tmp_path, capture_output=True, text=True, timeout=120)
     assert done.returncode == 0, done.stdout + done.stderr
-    if argv[-1] == "--help" and tool.name != "measurements.py":
+    if argv[-1] == "--help":
         assert "usage:" in done.stdout
     elif tool.name == "prose.py" and argv[0] == "diff":
         assert "INCOMPLETE" not in done.stderr
