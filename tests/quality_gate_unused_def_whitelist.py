@@ -57,6 +57,8 @@ WHITELIST: frozenset[str] = frozenset({
     "_cmd_init_lock",
     # Standard Python entry points.
     "main",
+    # _security/sweep/git.py calls this inside the generated Windows worker.
+    "windows_shim_operation",
     # Pytest fixtures, hook implementations, and parametrized helper
     # names that conftest plugins / pytest discovers by attribute name.
     "pytest_collection_modifyitems",
