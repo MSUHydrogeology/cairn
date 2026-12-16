@@ -22,7 +22,7 @@ Keep the literal `PACKAGE_FILES` tuple and explicit imports of the public names 
 
 Proposed paths: `templates/skills/_lib/_bounded/files/regular.py`, `dev/tools/_bounded/files/regular.py`
 
-Move the implementation current at the time of the split. Keep the [read sizing change](2026-12-15-codex-size-bounded-reads.md) separate so the move neither introduces nor reverses a behavior change. Preserve the public signatures, checks, permissions, cleanup and error behavior. Leave the other packages alone.
+Move the implementation current at the time of the split. Keep the [read sizing change](archive/2026-12-15-codex-size-bounded-reads.md) separate so the move neither introduces nor reverses a behavior change. Preserve the public signatures, checks, permissions, cleanup and error behavior. Leave the other packages alone.
 
 ## Rationale
 

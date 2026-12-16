@@ -6,7 +6,7 @@
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual 624db86a4 (Codex, 2026-12-15)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
@@ -30,7 +30,7 @@ Leaving it alone costs minutes per checkout on Windows. Lowering the limit could
 
 ## Documentation / doctrine surface
 
-Update [the reader](../tools/_bounded/files/__init__.py), [its shipped copy](../../templates/skills/_lib/_bounded/files/__init__.py), and the corresponding lock entry. No command, policy, or test selection rule changes.
+Update [the reader](../../tools/_bounded/files/__init__.py), [its shipped copy](../../../templates/skills/_lib/_bounded/files/__init__.py), and the corresponding lock entry. No command, policy, or test selection rule changes.
 
 ## Evidence / verification plan
 
