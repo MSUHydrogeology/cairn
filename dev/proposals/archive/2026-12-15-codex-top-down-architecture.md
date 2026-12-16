@@ -6,7 +6,7 @@
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual 089cc7393 (Codex, 2026-12-15)
-**Rules that apply**: [Conventions](../rules/conventions.md), [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Conventions](../../rules/conventions.md), [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
@@ -16,7 +16,7 @@ Use the two views together to recommend a better home for a responsibility or ex
 
 ## Context
 
-The [review frame](../../templates/modules/team-gated/architecture_review_template.md) already calls the review top-down. The [agent guide](../../templates/modules/team-gated/architecture-review.md) asks agents to trace related workflows, find duplication, and weigh the costs of a change. An agent can do all three and still miss a whole subsystem hidden behind a single filename.
+The [review frame](../../../templates/modules/team-gated/architecture_review_template.md) already calls the review top-down. The [agent guide](../../../templates/modules/team-gated/architecture-review.md) asks agents to trace related workflows, find duplication, and weigh the costs of a change. An agent can do all three and still miss a whole subsystem hidden behind a single filename.
 
 For example, at `5ed98c181`, Cairn’s Security folders separated content scanning, verification, and the sweep. Inside the sweep folder, the package initializer held 3,831 lines, including scanner compatibility trials and a Windows worker. The grouping made sense at the first level. At the next level, a maintainer could no longer see where to work.
 
@@ -64,7 +64,7 @@ A directory diagram alone would have missed the sweep. Starting with similar fun
 
 ## Documentation / doctrine surface
 
-Update the shipped guide, its editable assessment template, and the current-shape guidance in [Cairn’s own assessment](../measurement/architecture_review.md). Preserve project edits, historical assessments, review triggers, and linked headings. Keep local measurements out of shipped examples. No new review ceremony, tool, mandatory file layout, or dependency on the test graph or Meter. The separate test reorganization remains v0.13 work.
+Update the shipped guide, its editable assessment template, and the current-shape guidance in [Cairn’s own assessment](../../measurement/architecture_review.md). Preserve project edits, historical assessments, review triggers, and linked headings. Keep local measurements out of shipped examples. No new review ceremony, tool, mandatory file layout, or dependency on the test graph or Meter. The separate test reorganization remains v0.13 work.
 
 ## Evidence / verification plan
 
