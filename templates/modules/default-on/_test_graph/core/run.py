@@ -965,7 +965,9 @@ def _needs_approval(plan, launches, limit):
 
 def _scope_approval_step(plan, launches, limit):
     approval = f'--maintainer-approved {_approval_count(plan, launches, limit)}'
-    if plan.named or _whole_graph(plan, launches):
+    if plan.named:
+        return f'use {approval} with the same --files list'
+    if _whole_graph(plan, launches):
         return f'use {approval}'
     return (f'add --files <the paths listed below> {approval} to the same command. '
             'Remove --spot, --seed or --resume if present')
