@@ -1,11 +1,11 @@
 # Give ordinary file operations their own module
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: none yet
+**Reviews**: proposal usual 1e751839c (Codex, 2026-12-15)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
 
 ## Decision summary
@@ -44,7 +44,7 @@ Move each public promise with its definition. Keep a package promise on the init
 
 I traced the ordinary disk load and the security commands that supply source bytes from memory. The loader rejects a supplied set that differs from the initializer's tuple. Updating only the tuple would break the security commands. I have not run the proposed split.
 
-Compare the moved definitions with their immediate predecessors. Verify the shipped and local copies match, the manifest includes the new source, and a fresh installation and an upgrade both load the package and pass integrity checks. Check that an existing unrelated file at the new destination stays protected.
+Compare the moved definitions with their immediate predecessors. Verify the shipped and local copies match, the manifest includes the new source, and a fresh installation and an upgrade both load the package and pass integrity checks. In a separate disposable project, put an unrelated file at the new destination. Stage and attempt to apply the upgrade. Require a refusal. Check that the file, initializer, and lock are unchanged and any absent paths remain absent.
 
 Retarget the existing guards in the Code Map, prose tools, archive, intents, security leaf and Session containment tests. Update Code Map's expected locations for both definitions of the shared reader. Keep all refusal cases and host coverage. Use the test graph for affected checks and inspect its coverage report. Check the security commands and isolated workers with the complete source set. Retain the release sweep's altered-initializer check and show that an altered new member is refused before it executes.
 
@@ -56,19 +56,6 @@ A caller needs a new import, an installed or upgraded tool lacks the module, a w
 
 Preserved.
 
-## Review -- Codex (GPT-6.3 Astra) -- 2026-12-15
+## Review outcomes
 
-**Tier**: usual
-
-The split lets the next read fix leave the executable source list alone. I checked the proposal at `4b50f3db3` and the sizing change at `2852df7f7`. That change belongs with the moved reader. The Git worker already sends every captured member and its digest (`dev/tools/_git_read/worker.py` lines 87–111). The security core and release sweep name their inputs individually.
-
-With Cairn Python 3.13.13 I supplied the three committed file sources at `2852df7f7` to `tool_startup.load_service`. They loaded. Adding a fourth source named `regular.py` that would raise on execution caused the loader to reject the set at line 279 before executing it. I did not run the proposed split, an upgrade, or permanent tests.
-
-**Finding 1.** Check the whole upgrade when the new destination is occupied. Preserving the unrelated file alone could still leave a new initializer that loads that file as code on the next ordinary disk load. The existing apply check in `install/_scaffold/upgrade.py` lines 5024–5044 blocks the entire upgrade for this reason. In the proposed collision probe, stage and attempt to apply the upgrade. Require refusal and compare the destination, package initializer, and installation lock with their pre-apply state, including any absent paths. This needs no new refusal.
-
-**Foundations**
-
-1. **Should this happen as framed?** Keeping ordinary reads and replacements together preserves their shared link and identity checks.
-2. **How does it fit the project?** It follows the existing checked and Windows modules. The installer and fixed security inputs warrant the heavy tier.
-3. **Best alternative.** Keeping the initializer intact avoids a new installation path during the cut but leaves the two responsibilities together.
-4. **What would show it wrong.** A caller misses a raised exception, a checked worker needs a disk copy, or an incomplete upgrade activates an unrelated file.
+1. Taken. The collision probe checks all three paths so a partial upgrade cannot activate an unrelated file as code.
