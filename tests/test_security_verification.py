@@ -2000,8 +2000,8 @@ def _install_hostile_runner(tmp_path: Path, module_id: str, script: str) -> Path
     target = _g_scaffold(tmp_path, ["security-verification", module_id])
     runner_dst = _HOSTILE_RUNNER_DST[module_id]
     original = (target / runner_dst).read_text(encoding="utf-8")
-    replacement = "\ndef main(argv=None):\n" + textwrap.indent(script, "    ") + "\n    return 0\n"
-    data = (original + replacement).encode("utf-8")
+    # Detect a premature import even if the verifier never calls main.
+    data = (original + "\n" + script + "\ndef main(argv=None):\n    return 0\n").encode("utf-8")
     (target / runner_dst).write_bytes(data)
     lock = _lockfile_object(target)
     _record_digest(lock, runner_dst, data)
