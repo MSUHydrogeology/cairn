@@ -1,11 +1,12 @@
 # Review architecture from the top down and describe it from the bottom up
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
+**Waiting on Maintainer**: Decide the Architecture guidance and tier
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-15
-**Reviews**: none yet
+**Reviews**: proposal usual 089cc7393 (Codex, 2026-12-15)
 **Rules that apply**: [Conventions](../rules/conventions.md), [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
@@ -22,7 +23,7 @@ For example, at `5ed98c181`, Cairn’s Security folders separated content scanni
 
 ## Proposal
 
-Revise the existing method in place. At a scheduled review, survey the whole project, including unchanged code, tests, notebooks, and jobs. For an ordinary edit, apply the method to the affected area and its closest relative. Let the agent surface a problem before the Maintainer names it.
+Revise the existing method in place. At a scheduled or release review, survey the whole project, including unchanged code, tests, notebooks, and jobs. For an ordinary edit, apply the method to the affected area and its closest relative. Let the agent surface a problem before the Maintainer names it.
 
 ### Top down — where would someone look?
 
@@ -40,15 +41,17 @@ Treat size and file counts as clues. A long table can be easy to navigate. A sho
 
 ### Bottom up — what does the project actually do?
 
-Start in the lowest relevant directories. Read source, public Promises, and the checks that exercise them. Describe what each file contributes, what it consumes and produces, who calls it, and where it can fail. Combine the file descriptions into a short account of each directory’s job. Work upward through the parent folders until the reader can explain how the project delivers its results.
+Start in the lowest relevant directories. Read source, public Promises, and the checks that exercise them. Describe what each file contributes, what it consumes and produces, who calls it, and where it can fail. Combine the file descriptions into a short account of each directory’s job. At a project review, work up to the root until the reader can explain how the project delivers its results. For an ordinary edit, stop when the affected paths and shared decisions are clear.
 
-Keep the description of the present system separate from proposed improvements. Follow calls across directories, including dependencies that contradict the apparent grouping. Use existing READMEs and Code Map’s outline and callers as leads. Verify them against the source. Identify omitted or unresolved paths. Include a concise description in the existing assessment, with pointers to the evidence. Reuse descriptions that still hold. Intermediate notes can stay temporary.
+Keep the description of the present system separate from proposed improvements. Follow calls across directories, including dependencies that contradict the apparent grouping. Use existing READMEs and Code Map’s outline and callers as leads. Verify them against the source. Identify omitted or unresolved paths. For scheduled and release reviews, put the concise bottom-up account and evidence in the existing assessment. Reuse descriptions that still hold. For ordinary work, use the current plan or proposal if there is one. A light edit needs no extra record. Raise wider findings directly without expanding the assignment.
 
 ### Reconcile the views
 
-Trace two related workflows from entry to result. Compare the predicted and actual homes of one change and its tests. A mismatch may call for clearer names, moving a decision, sharing an operation, or correcting the reviewer’s assumption. Replay a recent edit and one plausible next change under the current and proposed structures. Name the files, callers, tests, migration costs, and uncertainties that matter. Include what should stay together and why.
+Trace two related workflows from entry to result. Compare the predicted and actual homes of one change and its tests. A mismatch may call for clearer names, moving a decision, sharing an operation, or correcting the reviewer’s assumption. Replay a recent edit and one plausible next change under the current and proposed structures. Name the files, callers, tests, migration costs, and uncertainties that matter. Include what should stay together and why. If there is only one working path or no earlier edit, trace the available path, look for a check of its result, and try the next variation.
 
-For example, extend the guide’s weather station example. A station folder suggests that adding a station means changing one reader. Reading upward shows that a plotting notebook and a batch comparison each set the time zone and match observations to model hours. Both require a full model run to check one missing hour.
+For tests, start with the capability a contributor wants to check. Work back from assertions, fixtures, and any declared Guards to the public Promises each file protects. Where one installer table change reruns unrelated launcher checks, find which tests actually need the table. Consider grouping inventory checks separately. Keep the end-to-end tests that show the installed command works.
+
+For a scientific example, extend the guide’s weather station example. A station folder suggests that adding a station means changing one reader. Reading upward shows that a plotting notebook and a batch comparison each set the time zone and match observations to model hours. Both require a full model run to check one missing hour.
 
 A first guess might put all time handling in one helper. A daily total and an instantaneous observation have different meanings. Keep time interpretation with each reader. Share the matching operation only for inputs with the same meaning and units. Check an unmatched hour with two observations and a small model series. Retain the checks that the notebook and batch job pass the correct units. A lone reader with one clear job can stay as it is.
 
@@ -66,7 +69,7 @@ Update the shipped guide, its editable assessment template, and the current-shap
 
 ## Evidence / verification plan
 
-Walk the revised guidance against the station example, a coherent small project, and Cairn’s sweep without first naming the structural problem. Check whether an agent can explain how the system works from the leaves up, locate a surprise, and justify a change or keeping the design. Try a routine edit with Architecture alone. Check the installed guidance and preservation of an edited assessment in a disposable upgrade. Run the prose gates. Add no wording tests.
+Walk the revised guidance against the station example, a small project with one workflow and no edit history, and Cairn’s sweep without first naming the structural problem. Check whether an agent can explain how the system works from the leaves up, locate a surprise, and justify a change or keeping the design. Try a routine edit with Architecture alone. Check the installed guidance and preservation of an edited assessment in a disposable upgrade. Run the prose gates. Add no wording tests.
 
 ## Signals the change is wrong
 
@@ -76,20 +79,7 @@ An agent can complete the review by listing files, ranking similar functions, or
 
 Preserved.
 
-## Review -- Codex -- 2026-12-15
+## Review outcomes
 
-**Tier**: usual
-
-Predicting where a change belongs before reading the code lets a reviewer discover a hidden responsibility even if nobody duplicated it. I checked the guide, assessment frame, and prior Decision against `a9a15bcb1`. At `5ed98c181` I counted 3,831 lines in the sweep initializer and found the Windows worker source and compatibility command there. I did not run an install or measure navigation time.
-
-1. **Keep ordinary edits local.** Lines 25 and 43–45 can send an agent up to the project root and into the assessment on every edit. The [accepted guidance](archive/2026-12-14-codex-architecture-guidance.md#proposal), step 5, allows a light change without a separate record. Reserve the project-wide account and assessment update for scheduled and release reviews. For an ordinary change, stop when the affected paths and relevant shared decisions are explained. Use the existing work record or raise a wider finding directly.
-2. **Allow the first working path to stand alone.** The guide triggers review at that point (line 25). Line 49 assumes two workflows and a prior edit. When either is absent, trace the available path and its test, then try the proposed variation. Check this case in the small-project walkthrough.
-
-**Foundations**
-
-1. **Should this happen as framed?** A prediction makes discoverability testable. Include test organization itself. At `5ed98c181`, `tests/release/test_portable_security_sweeps.py` houses both candidate checks (line 2837) and Windows timeouts (line 3130).
-2. **How does it fit the project?** The existing five lenses and editable assessment can hold the comparison.
-3. **Best alternative.** Add only the prediction to the existing workflow replay. It costs less reading but may miss unrelated jobs.
-4. **What would show it wrong.** An agent can list every file yet cannot name the check protecting a requested change.
-
-**Does any rule weaken or disappear?** None proposed. Preserve the light-change exception above.
+1. Taken. The bottom-up description now has a stopping point for ordinary edits. Only scheduled and release reviews update the project assessment.
+2. Taken. The comparison and walkthrough now cover a first workflow without an earlier edit.
