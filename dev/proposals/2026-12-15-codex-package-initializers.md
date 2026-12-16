@@ -1,9 +1,8 @@
 # Make Cairn’s packages readable from their entry points
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
-**Waiting on Maintainer**: Decide the package cleanup and tier
-**Proposed tier**: heavy
+**Status**: accepted
+**Tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual 127bd095a (Codex, 2026-12-15)
@@ -88,3 +87,11 @@ Preserved.
 
 1. Taken. The delivery section requires named dispatch and checked imports from the start. The probe includes a conflicting disk copy.
 2. Taken. The sweep section distinguishes the explicit compatibility trial from ordinary version checks and preserves reduced scanning and refusal on a digest mismatch.
+
+## Decision -- Maintainer -- 2026-12-15
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer wrote
+
+> Okay, I accept the package initializer cleanup proposal at heavy tier. Go ahead with the plans and reviews, then delegate the implementation and take it through archival.
