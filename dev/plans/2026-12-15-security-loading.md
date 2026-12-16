@@ -75,3 +75,18 @@ Preserved. No doctrine surface. The sweep plan expands both sweep lists and work
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (usual) -- 2026-12-15
+
+Keep the captured Git reader available inside content selection and preserve the encoder’s independent check of scanner coverage. I compared `d5be34fe9` with the accepted proposal at `70def62fd`. I ran Code Map, searched the command and scanner callers, and read saved Mac graph records. Those results predate the split. I ran no permanent tests.
+
+**Foundations**
+
+1. **What already exists?** `tool_startup.load_source_package` handles exact membership, relative imports, and cleanup within a package. Core already captures each command’s sources. The similarly named `prose.load_command` lacks this security contract.
+2. **Is the arc complete?** The proposal’s standalone callers and the release check are covered. A dependency and a test reach through the current initializer.
+3. **Is there a simpler set of changes, including fewer tests?** Keep the existing tests and extend the planned capture probe to resolve the audited files. Help or an import alone cannot exercise that path.
+
+**Findings**
+
+1. `tool_startup.py` assigns supplied attributes only to the package root in `load_source_package`. Content reads the Git reader and verified-source marker from its own globals at lines 1154–1165. Moving those statements unchanged into selection would miss both and try disk again. Read both bindings from the package root. In the conflicting-disk case, exercise file selection with the captured reader and require the verified path to refuse a missing reader.
+2. `tests/test_session_encoder.py` lines 105–125 build the display safety check from the scanner’s private Unicode tables. Public re-exports alone will lose that check. Follow the tables to their new owner and move the computed-load Guard with them. Also retarget the scanner symbol Guards in `tests/test_generated_output_scan.py` and `tests/test_skills_security.py`. Preserve the live comparison without copying ranges.
