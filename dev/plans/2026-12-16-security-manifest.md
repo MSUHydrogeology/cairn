@@ -2,10 +2,10 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
-**Reviews**: none yet
+**Reviews**: plan usual 010d1f653 (Terra, 2026-12-16), plan security 43bd915cb (Sol, 2026-12-16)
 **Rules that apply**: [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Protected surfaces](../rules/protected-surfaces.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -31,8 +31,8 @@ I read all 13 records on Mac with Python 3.13.13 and tried exact paths as JSON k
 
 ## The work
 
-1. Write `tests/security_manifest.json` with exact repository-relative test paths as keys. Preserve each owner and reason as named strings. Keep the marker outside the family. Remove the Python table, the relocation map, and code that imports the table. Use the existing path checks. Require canonical test paths inside `tests/` and a single identity per existing file. Leave adopter-supplied `--required-files`, native marks, report comparison, and pytest controls unchanged.
-2. In `tests/test_security_marker.py` keep the independently reviewed membership, policy digest, and roster comparison. In `tests/release/test_release_members_contract.py` supply JSON in temporary projects. Keep expected paths independent of the reader and guard the JSON as `document` where inspected. Update the old comment in `tests/test_session_launcher_security.py`. Keep `tests/release/test_test_graph_port.py` checking that the adopter tree has no Cairn roster. This plan owns that file and moves its two parallel-start rejection cases to a temporary suite with the real `tests/conftest.py` and a disposable test body. Keep the same refusal before any case runs. Use the existing scratch startup fixture.
+1. Write `tests/security_manifest.json` with exact repository-relative test paths as keys. Preserve each owner and reason as named strings. Keep the marker outside the family. Remove the Python table, the relocation map, and code that imports the table. Use the existing path checks. Each key must begin with `tests/` and equal its resolved repository path. Reject aliases and multiple identities for a file. Leave adopter-supplied `--required-files`, native marks, report comparison, and pytest controls unchanged.
+2. In `tests/test_security_marker.py` keep the independently reviewed membership, policy digest, and roster comparison. In `tests/release/test_release_members_contract.py` supply JSON in temporary projects. Keep expected paths independent of the reader and guard the JSON as `document` where inspected. Update the old comment in `tests/test_session_launcher_security.py`. In `tests/release/test_test_graph_port.py` check that `tests/security_manifest.json` is absent from the installed adopter tree. Retarget the origin Guard in `tests/test_native_marks_collection.py` from `_mark_reader` to `_graph_reader`. This plan owns that file and moves its two parallel-start rejection cases to a temporary suite with the real `tests/conftest.py` and a disposable test body. Keep the same refusal before any case runs. Check that neither parallel mode reaches a collection sentinel. Run the same disposable fixture in serial mode as the positive control.
 3. In both copies of `_architecture/consumer/checks.py` protect the new name in the starting tree, including the tier checks before and after a cut. Retarget the existing Consumer fixture and negative control in `tests/test_consumer.py`. Keep the two copies identical. The graph host plan owns the Python mark reader. Reuse its public interface without changing it.
 4. **Doctrine.** Update [protected surfaces](../rules/protected-surfaces.md) and [Consumer](../modules/consumer.md) to keep the same stop rule. Include whole-file host declarations on protected files among changes that require review as a cut on the affected hosts. The host plan owns the seven declarations. The quality plan owns the release procedure. Its Step 6 must read whichever manifest the prior tag used, including the historical Python table as data. No live fallback to the removed module. Keep the manifest out of the installer and ZIP.
 
@@ -42,9 +42,16 @@ Same as the accepted proposal. The JSON direction changes representation only. T
 
 ## Shown working
 
-Before removing the source, compare all paths, owners, and reasons with the parent revision and confirm the same 14 required paths. Use temporary data with a repeated key and an empty family to show refusal through `required_files`. Confirm the independent adopter list still works. Show that Consumer refuses a changed manifest and security tier. Check both Consumer copies and run the prose checks.
+Before removing the source, compare all paths, owners, and reasons with the parent revision and confirm the same 14 required paths. Use temporary data with a repeated key, a redirected path, and an empty family to show refusal through `required_files`. Confirm the independent adopter list still works. Show a valid Consumer pass and separate refusals for a changed manifest and tier. Inspect the ZIP inventory for the new JSON path as well. Check both Consumer copies and run the prose checks.
 
 Hold all graph runs until all six plans are implemented. Then use the shared selection and coverage check in the quality plan. Relevant existing checks include the marker, release membership, Consumer, and graph port tests. Leave release-only files in their normal release set. Use no plain pytest on permanent tests.
+
+## Review outcomes
+
+1. Taken. Check that the new JSON file stays out of both the installation and ZIP.
+2. Taken. Validate literal and resolved paths together. Refuse a redirected entry through the public reader.
+3. Taken. Retarget the origin Guard and retain both Consumer refusal controls and the valid pass.
+4. Taken. Compare the parallel refusals with a successful serial collection of the same disposable suite.
 
 ## Plan costs
 
@@ -53,21 +60,3 @@ Hold all graph runs until all six plans are implemented. Then use the shared sel
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Plan review -- Codex Sol (Security Review) -- 2026-12-16
-
-The JSON conversion can preserve the independent release check. Require exact paths after filesystem resolution, and keep the tests that guard the graph reader's origin and the strict launch refusal.
-
-1. **What already exists?** `formats.load_json` rejects repeated keys and limits the bytes it parses. `_file` accepts an absolute path within the checkout and returns the resolved checkout-relative path. For Cairn's JSON family, require literal `tests/` keys and require each resolved path to equal its key. Otherwise a contributor changing the independent list can name a linked substitute under a reviewed spelling. Add one path-redirection refusal through `required_files` alongside the duplicate-key case. Keep the adopter list on its existing route. [JSON reader](../tools/_test_graph/core/formats.py) · [membership reader](../release/check_release_test_members.py)
-2. **Is the arc complete?** Keep the marker test's independent exact-path set and policy digest. Consumer chooses its protected paths and enables the tier check from the starting tree. Keep its valid sweep and separate manifest and tier refusals on a starting tree with the new JSON file. If `_graph_reader` replaces `_mark_reader`, retarget the existing symbol guard in the native collection test so changes to the trusted reader still select that test. [Marker test](../../tests/test_security_marker.py) · [Consumer controls](../tools/_architecture/consumer/checks.py) · [native collection guards](../../tests/test_native_marks_collection.py)
-3. **Is there a simpler set of changes?** Reuse the scratch startup pattern that copies the real `conftest.py`. For each parallel mode, check the strict-start refusal and the absence of a collection sentinel. Run the same disposable body once with default serial options and check the sentinel. This distinguishes the protected refusal from a suite that failed to load. [Existing parallel cases](../../tests/release/test_test_graph_port.py) · [scratch suite](../../tests/release/test_security_check.py)
-
-I traced these paths in `e557c94d1`. I ran no graph command or pytest case under the Maintainer's hold.
-
-## Plan review -- Terra (Reviewer) -- 2026-12-16
-
-The representation change retains an independent family, but the planned adopter-tree check needs to name the new file.
-
-1. **What already exists?** I read the release reader, marker test and Consumer entry, and searched current references to `security_manifest.py`. The reader resolves paths and rejects duplicate identities; the marker keeps a separate reviewed set and policy digest. Consumer selects protection by the starting tree's manifest name. [Release reader](../release/check_release_test_members.py) · [marker](../../tests/test_security_marker.py) · [Consumer](../tools/_architecture/consumer/checks.py)
-2. **Is the arc complete?** Step 2 says to keep the adopter-tree check and Step 4 keeps the manifest out of the installer and ZIP. The existing check in `test_test_graph_port.py` asserts only that `tests/security_manifest.py` is absent. It would pass if the new JSON manifest accidentally shipped. Retarget that assertion to the JSON path, retaining the old-name assertion if useful, and check the ZIP as well as the installed tree. [Port test](../../tests/release/test_test_graph_port.py)
-3. **Is there a simpler set of changes?** The existing JSON reader and origin check are suitable reuse points. I checked the old-name search against the known release reader and found the release procedure and Consumer documentation, which the plans assign. I did not execute graph commands under the Maintainer's hold; actual installation and ZIP contents remain unverified.

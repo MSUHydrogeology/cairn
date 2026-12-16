@@ -1,10 +1,10 @@
 # Plan: Cairn quality check
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
-**Reviews**: none yet
+**Reviews**: plan usual 29880f5cf (Terra, 2026-12-16), plan security 13da2eae1 (Sol, 2026-12-16)
 **Rules that apply**: [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Build summary
@@ -31,9 +31,9 @@ All six plans can start together. This plan coordinates the final changes and ca
 
 ## What exists
 
-`tests/check_cairn.py` composes the packaged readers and checks checkout layout; `dev/release/quality_gate.py` already dispatches neutrality and redundancy. Reuse their checks and the installer's mappings, preset expansion and checked Git reader. Keep their diagnostics and exceptions rather than introducing a second scanner. `dev/tools/prose.py` loads packaged readers. The separate counts plan supplies its count reader before this plan removes the old local scripts.
+`tests/check_cairn.py` composes the packaged readers and checks checkout layout. `dev/release/quality_gate.py` already dispatches neutrality and redundancy. Reuse their checks and the installer's mappings, preset expansion and checked Git reader. Keep their diagnostics and exceptions rather than introducing a second scanner. `dev/tools/prose.py` loads packaged readers. The separate counts plan supplies its count reader before this plan removes the old local scripts.
 
-**Planned symbols.** The package may split private functions by responsibility; preserve existing jobs and make no additional public names without recording them in a revision.
+**Planned symbols.** Group the existing helpers by job. Record any additional public names in a revision.
 
 | Symbol | Job |
 |---|---|
@@ -51,18 +51,22 @@ All six plans can start together. This plan coordinates the final changes and ca
 
 ## The work
 
-Move the dispatcher and exceptions from `dev/release/quality_gate.py` and `dev/release/quality_gate_exceptions.json` to `dev/tools/quality_check.py` and `dev/release/quality_check_exceptions.json`. Split `tests/check_cairn.py` into `dev/tools/_quality_check/`, then remove it. Preserve link and claim source paths, file-specific rules, content policy, exceptions, diagnostics, review-ID advisories and opt-in external links. Full integrity begins with layout and examines home paths across tracked files including archives. A file-scoped invocation checks the named files without requiring a full layout scan.
+Move the dispatcher to `dev/tools/quality_check.py`. Rename the policy file to `dev/release/quality_check_exceptions.json`. Split `tests/check_cairn.py` by job under `dev/tools/_quality_check/`. Bind imported helpers and installer code to the checker’s own delivery.
+
+For named files, use `path_has_link` and the shared file reader to check containment and each component before resolving or reading. Preserve rename advisories, source paths, document exceptions, diagnostics, and opt-in external links. Skip the full layout walk. For full integrity, check layout first. Fail if any tracked file, including an archive, cannot be inspected for home paths.
 
 Layout checks installer destinations separately from exact local tool ownership. Reject tracked and local symlinks, Windows junctions, guessed roots, incomplete inspections, missing or unused ownership, and unowned or doubly owned files. Keep the checker and package out of installer mappings and `dev/release/keep.json`. Retain document comparisons, Python reference checks and callback exceptions in redundancy.
 
-In `docs/quickstart.md`, replace the preset count annotation with a distinct marker. The adapter uses the shared count reader and real installer preset expansion; an adopter's prose reader must not import the installer. Integrate after the counts plan exposes `prose.load_command('counts')`, `verify_text(text, path, registry, measurements)` and result records with path, line, key, annotated value, status and message. Coordinate any necessary adapter change with that plan. Remove `tests/verify_counts.py` and `tests/measurements.py` only after callers and tests use the delivered API. The counts plan owns its shipped copies, registry and count-specific tests.
+Keep coverage in `dev/release/security_check.py`. Include the new launcher and every Python source under its package in Bandit’s targets. Update the independent on-disk comparison in `tests/test_security_lint.py` and related controls in `tests/release/test_security_check.py`. Keep the scan at its existing trigger.
 
-Update affected quality, layout and integration tests and their Guards, including the callers found in `tests/test_check_cairn_content.py`, `tests/test_repo_root.py`, `tests/contract/test_verification_boundaries.py`, `tests/release/test_quality_gate_cli.py`, `tests/release/test_quality_gate_neutrality.py`, `tests/release/test_quality_gate_redundancy.py`, `tests/test_quality_gate_components.py` and `tests/integration/test_check_cairn_counts.py`. Search all references again when implementing; preserve applicable coverage and avoid testing private helpers as public promises.
+Give the Quickstart preset count its own marker. Call `prose.load_command("counts")` and the installer’s preset expansion from the local adapter. The counts plan supplies `verify_text(text, path, registry, measurements)` and result records. Once all callers use that interface, remove `tests/check_cairn.py`, `tests/verify_counts.py`, and `tests/measurements.py`.
+
+Retarget the document, layout, neutrality, and redundancy tests and Guards to the public operations. Include `tests/integration/test_deleted_tracked_markdown.py`, `tests/test_repo_root.py`, `tests/contract/test_verification_boundaries.py`, and the count integration. Drop the retired path from the pending Promise list in `tests/unit/test_test_graph_select.py`. Update the reason in `pyproject.toml` without changing the release roster.
 
 ### Integration
 
-1. Update local callers, template instructions, and the matching security content readers. Keep the same scan coverage. Give the support plan the corrections to development environment rules and the counts plan the edits in its guides.
-2. After the support change, remove the last two root exceptions. Update `tests/README.md` for counts and waivers, `dev/README.md` and its template, `install/UPGRADE.md` for retired scripts and both legacy lists, and `CHANGELOG.md`. Preserve edited copies and project-owned lists.
+1. Update local callers, planning templates, installer guidance, and the matching security content readers. Include both copies of the security and document drift guides. Keep the same scan coverage. Give the support plan the corrections to development environment rules and the counts plan the edits in its guides.
+2. Once the support plan has removed its entries, remove only the `tests/check_cairn.py` and `tests/measurements.py` entries from `dev/.cairn/root-count-allow.json`. Update `tests/README.md` for counts and waivers, `dev/README.md` and its template, `install/UPGRADE.md` for retired scripts and both legacy lists, and `CHANGELOG.md`. Preserve edited copies and project-owned lists.
 3. In `dev/release/RELEASE_PROCESS.md` record the intersection of roster and host declarations at Step 5. Step 6 reads the prior tag’s Python or JSON security list as data. Keep the release paused.
 4. Collect the changed installed paths from all owners. Reconcile just those entries in `dev/.cairn/cairn-lock.yml` with the installer, verify each source and installed copy, and check installer integrity. Inspect any unrelated difference before proceeding.
 
@@ -74,9 +78,20 @@ This is the quality-check portion of the accepted proposal. The other plans own 
 
 ## Shown working
 
-Hold all graph commands, including model verification, until all six plans and the shared edits are implemented. Then run the coverage handoff and selector once over the combined changes. Reuse current results, apply the project’s run limits, and report results to all six plans. Keep release-only files for the cut. Exercise the public command with disposable trees: a stray tool, missing or duplicate ownership, tracked and local links, junctions where supported, incomplete inspection and a broken template link must fail. Check resolved mappings, installs with and without claim-check, and release ZIP contents independently. Check a real Quickstart install and plant a wrong preset count; it must fail. Verify file-scoped checks, full integrity including archived home paths, advisory review IDs, optional external links, neutrality alone and redundancy exceptions. Preserve a planted bad input for each new security check and record its command and result. Report platform limitations and missing evidence.
+**Hold all graph commands, including model verification, until all six plans and the shared edits are implemented.** Then run the coverage handoff and selector once over the combined changes. Reuse current results, apply the project’s run limits, and report results to all six plans. Keep release-only files for the cut.
+
+- In disposable trees, reject a stray tool, missing or duplicate ownership, tracked and local links, junctions where supported, incomplete inspection, and a broken template link.
+- Check resolved mappings, installs with and without claim-check, and release ZIP contents independently. Check a real Quickstart install and require rejection of a planted wrong preset count.
+- Verify file-scoped checks, full integrity including archived home paths, advisory review IDs, optional external links, neutrality alone and redundancy exceptions.
+- Try a named path through a linked parent and an unreadable tracked archive in a full check. Both must fail. Check Bandit’s target set against the package on disk. Record each planted refusal once. Report platform limitations and missing evidence.
 
 Use the standing prose checks on this plan.
+
+## Review outcomes
+
+1. Taken. Keep Bandit coverage for every moved Python source and verify against the files on disk.
+2. Taken. Check the supplied path and all parents before a file-scoped read. Use a linked parent as the refusal control.
+3. Taken. Full integrity must report an incomplete read as failure. A rename advisory remains specific to the author’s file check.
 
 ## Plan costs
 
@@ -93,11 +108,3 @@ I found no specific plan defect in the checks below. The Maintainer decides whet
 I compared the plan with the accepted proposal at `e557c94d1`, including its local-only placement, file-scoped and full checks, release triggers, preset adapter, and upgrade requirements. The plan assigns the other five plans' handoffs and preserves the proposal's planted bad-input and installation checks. I read `tests/check_cairn.py` and `dev/release/quality_gate.py` at that commit: their existing layout, document, neutrality, and redundancy functions are the sources named for reuse. I searched for `check_layout`, `root_count_shapes`, `run_gates`, and `check_tree`; the known positive implementations and their callers appeared, including `dev/tools/_prose/links.py`. The plan already calls for the shared document readers, so I found no additional copy to require here.
 
 I also checked the current layout and release instructions in `dev/rules/development-environment.md` and `dev/release/RELEASE_PROCESS.md`. The plan assigns changes to those callers and retains the separate content audit and boundary advisory. I did not prove the proposed ownership scheme or installer reconciliation works: those need the disposable-tree and installation checks in Shown working. I ran no graph tests; the Maintainer held those until the whole proposal is implemented. Security boundaries receive the separate plan Security Review.
-
-## Security Review -- Sol -- 2026-12-16
-
-I read the plan, accepted proposal, both existing checkers, release scan target discovery, and its coverage guard at `e557c94d1`. I ran no graph checks.
-
-1. **Retarget the executable-code scan as well as the content readers.** `dev/release/security_check.py` lines 749–755 discover top-level executables in `dev/release/` and `tests/`. Both old checkers reach Bandit that way. The new launcher and private package will sit outside those directories and outside the installer manifest. Explicitly assign their enumeration to this plan and retarget `test_every_manifest_verbatim_py_is_scanned_by_some_path` in `tests/test_security_lint.py`. The check should compare against the launcher and every Python source under the new package so a dropped module fails it. Preserve the separately triggered cut scan.
-2. **Validate named files before resolving or reading them.** `tests/check_cairn.py` lines 1036–1047 resolve positional files before the document and home-path checks inspect them. The file-scoped mode skips whole-tree layout, so a link can lose its identity before a scanner sees it. Require the named file and its parent chain to stay under the supplied checkout and refuse linked or redirected inputs before reading. Exercise the file-scoped CLI on a linked file or parent pointing outside a disposable tree. Keep helper and installer code bound to the command's own delivery, as `install/SAFETY.md` documents for the existing composition.
-3. **Make incomplete release scans fail.** `tests/check_cairn.py` lines 539–548 silently drop tracked paths they cannot read in the home-path check, including archives. Make full integrity report an incomplete scan and return nonzero when an expected file cannot be inspected. Distinguish this from the existing advisory behavior for missing documents during a working-tree rename. Extend the archived home-path case to show a missing or unreadable tracked file also prevents a release pass.
