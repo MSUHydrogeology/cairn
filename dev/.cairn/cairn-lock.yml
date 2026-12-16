@@ -48,7 +48,7 @@
     },
     {
       "dst": "CHANGELOG.md",
-      "hash": "sha256:9cb18a9f3866e9b0410ffaac60de42c13043defa444c8f0b1508041fcc113476",
+      "hash": "sha256:d3abef42424bb0f607373b922da67ec9e61101d7209797184d5bff5b9c8484a0",
       "living_state": true,
       "src": "core/CHANGELOG.md",
       "unrecoverable_base": true,
@@ -146,7 +146,7 @@
     },
     {
       "dst": "dev/PLANNING.md",
-      "hash": "sha256:0823fd6fdce196fec566ea2a7700ac369aa2ef77471040c3223c4239cf1cc999",
+      "hash": "sha256:7e0b582e001a39cca4007775d039622c5aebd3f84ded1473879ee7ca57fed4ca",
       "living_state": true,
       "src": "core/dev/PLANNING.md",
       "unrecoverable_base": true,
@@ -259,14 +259,14 @@
     },
     {
       "dst": "dev/modules/security.md",
-      "hash": "sha256:d5e0b81796a4a1ab54ef1a8edb8a0c8e40bd0daba8070ca292b1af6091a4d50f",
+      "hash": "sha256:33f1804dd5ed5579a92e647777ee849ea4083ca6cf69d99cbd4281979b493996",
       "src": "modules/team-gated/security.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:efc6535841483265950c4b52bf8c3ac00b01990108815fa65c5778fdd101686b",
+      "hash": "sha256:415fae446f0fed65fce9bf47773fd3f804278a8d91cfbfd0571b8af9ad25ccd5",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -801,7 +801,7 @@
     },
     {
       "dst": "dev/tools/_security/content/__init__.py",
-      "hash": "sha256:c057f1e0d570f0b9aed28253fe03238e15ea0f11fc7536d54d15f281f48d082c",
+      "hash": "sha256:ee19c844ed5c87d1e93270316c47403eb9463fbfb0fcc46aa2eb6e851f21385e",
       "src": "modules/team-gated/_security/content/__init__.py",
       "verbatim": true
     },

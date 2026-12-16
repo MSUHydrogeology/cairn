@@ -75,7 +75,7 @@ A few rules keep this cheap and safe:
 * **Large runs need direct approval.** Get the Maintainer's approval to exceed the routine limit (`routine_run_file_threshold`, 10 by default) of distinct files for the agreed work on one host, including follow-up launches. Use the count from `--preview` for `--maintainer-approved N`. If the count changes, check that the files and host are still within the approval before updating `N`. Run the whole suite only when the Maintainer calls for it.
 * **A changed environment runs a canary first.** When a test program's version, an installed package outside its allowed range or the graph's settings change, a small set of canary tests runs before anything else is recorded (`--new-environment`).
 * **Each machine keeps its own results.** One store per repository serves every worktree, and Mac, Linux and Windows each keep their own record.
-* **Release readiness comes from the results.** `python dev/tools/test_graph.py status` says, from the recorded results alone, whether every test file is green or accepted.
+* **Check readiness on each host.** `python dev/tools/test_graph.py status` checks whether every applicable test file is green and the graph accepts the current environment. It runs no tests.
 * **A run outside the graph records nothing.** For Python that is plain `pytest`. Use such a run only for temporary development checks on uncommitted code; commit permanent graph tests and run them through `test_graph.py run` so green results are kept.
 
 ## How the graph is built
