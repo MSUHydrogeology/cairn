@@ -68,3 +68,15 @@ Preserved. No doctrine surface. No caller, loader protocol, permission, dependen
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex -- 2026-12-15
+
+I found no gap between the accepted proposal and the plan at `27e52b4e7`. I checked the source lists, callers, and test guards and tried the move in memory.
+
+**Foundations**
+
+1. **What already exists?** I matched the planned symbols to the initializer. Searching for `read_regular_bytes` and `stage_bytes` showed why the shared implementation belongs together. Session and the installer adapt errors for their callers. Both use the same file service.
+2. **Is the arc complete?** I traced `checked.py` through the install mapping, layout catalog, security core, and release sweep. The plan covers those lists. The Git worker sends each captured source in `service_payload`, which both sweep programs use. I found the initializer guards in the six named test files and both reader locations in Code Map.
+3. **Is there a simpler set of changes, including fewer tests?** Extending the existing altered-source loop keeps the initializer check and uses the same execution marker for the new member. The disposable upgrade check separately shows whether a collision could leave a new initializer beside an unrelated file.
+
+I used Python 3.13 on macOS to split the committed initializer in memory and pass the bytes to `tool_startup.load_service` with no package on disk at the supplied location. The moved functions kept their signatures. I replaced and read a temporary file, caught an oversized read through the package's `RegularFileTooLarge`, and confirmed that the package and module shared `FileError`. Removing `regular.py` made the loader reject the source set. I did not run permanent tests, installed upgrades, or worker processes. Those checks still need the implemented change.
