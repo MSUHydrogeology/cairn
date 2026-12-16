@@ -853,23 +853,19 @@ def _check_breaks(project, language, probe):
 def _check_skips(project, language, probe):
     name = probe["unaffected"]
     (old, new), case, kind, where = _SKIPS[language]
-    commit = _commit_edit(project, name, old, new, "Plant a skip")
-    _test_graph(project, "run", "--files", name)
-    record = _check_states(project, {name: "green"})[name]
-    skips = record.get("skips", {})
-    saved = skips.get(f"{name}::{case}")
-    if (record["commit"] != commit or saved is None or saved["outcome"] != kind or saved["reason"] != "planted skip"
-            or (saved["source"] or {}).get("kind") != where):
-        raise AssertionError(f"{language}: the planted skip was saved as {skips}")
+    skip_commit = _commit_edit(project, name, old, new, "Plant a skip")
+    _check_states(project, {name: "stale"})
 
-    def check_applicable(count):
+    def check_selected(count):
         output = _test_graph(project, "run", "--preview", "--files", name)
-        summary = next((line for line in output.splitlines() if line.startswith("preview: ")), "")
-        if not summary.endswith(f" of {count} applicable"):
-            raise AssertionError(f"{language}: expected {count} applicable files when requesting {name}, got {output!r}")
+        lines = output.splitlines()
+        planned = any(line.startswith(f"preview: {count} initial test file(s) of ") for line in lines)
+        named = any(line.startswith(f"    {name}  ") for line in lines)
+        if not planned or named != bool(count):
+            raise AssertionError(f"{language}: expected {count} launches of {name}, got {output!r}")
 
-    check_applicable(1)  # A plain case skip leaves its file in the graph.
-    git(project, "revert", "--no-edit", commit)
+    # Keep the file stale for every preview so result reuse cannot hide host selection.
+    check_selected(1)  # A plain case skip leaves its file in the graph.
     for host, count in ((os.name, 1), ("nt" if os.name == "posix" else "posix", 0)):
         if language == "python":
             line = "# SPDX-License-Identifier: MIT\n"
@@ -879,8 +875,18 @@ def _check_skips(project, language, probe):
             line = f"{marker} Guards:\n"
             edit = (line, f"{marker} Test host: {host}\n\n{line}")
         commit = _commit_edit(project, name, *edit, f"Mark the file for {host}")
-        check_applicable(count)
+        check_selected(count)
         git(project, "revert", "--no-edit", commit)
+
+    commit = git(project, "rev-parse", "HEAD").decode().strip()
+    _test_graph(project, "run", "--files", name)
+    record = _check_states(project, {name: "green"})[name]
+    skips = record.get("skips", {})
+    saved = skips.get(f"{name}::{case}")
+    if (record["commit"] != commit or saved is None or saved["outcome"] != kind or saved["reason"] != "planted skip"
+            or (saved["source"] or {}).get("kind") != where):
+        raise AssertionError(f"{language}: the planted skip was saved as {skips}")
+    git(project, "revert", "--no-edit", skip_commit)
 
 
 def _check_julia_manifest(project):
