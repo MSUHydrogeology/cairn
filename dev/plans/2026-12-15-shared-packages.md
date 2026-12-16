@@ -111,3 +111,17 @@ At `ad405a3ee` the coordinator checked fresh installs and upgrades from `d5be34f
 1. Taken. Defer platform imports until their shared types are bound. Exercise both on first load.
 2. Taken. Extend the starter’s existing Meter exclusion inventory.
 3. Taken. Check the combined limit at and above the cap with a disposable child.
+
+## Code review -- Codex -- 2026-12-15
+
+I found no change to graph decisions, supervision limits or cancellation behavior in the code I compared at `9010bc24d` and `ceca22bac`.
+
+**Foundations**
+
+1. **What already exists?** I compared Python syntax trees across the changed tools, excluding docstrings. The saved cache, runner selection, provider dispatch and cancellation functions retain their bodies. The process changes rename the file runner and defer imports. Searches for `set_cancel_check` and `_combined_size` found one owner each.
+2. **Is the arc complete?** I verified all 15 tool copies against their templates and lock hashes. I traced the added paths through install mappings, both fixed service lists and Git worker startup. Both backends import the same result and exception classes. I found Promises on the changed public definitions and no outside caller of a moved private function.
+3. **Is there a simpler set of changes, including fewer tests?** I found no redundant test. The guards and interpreter substitution follow the definitions. The starter exclusion and release substitution checks now cover more files. I found no relaxed refusal, limit or skip.
+
+planned symbols checked: all 51 rows from `ProcessError` through `owner_hash`, including both implementations of `reuse_source_analysis` and `source_fact`. The unlisted `FactCache.__init__` moved intact with its class. I checked the constructor Promise added after the coverage report. A search for `python_version` assignments and Code Map’s `--recommend` results for the class showed no second implementation to reuse.
+
+I read the handoff coverage summary and the reported cold and warm results, damaged cache refusal and combined output checks. I did not repeat those trials, run permanent tests or check native Windows behavior. The joint graph results were pending.
