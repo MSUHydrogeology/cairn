@@ -43,8 +43,6 @@ install/scaffold.py — program
 docs/quickstart.md — document
 install/profiles/solo-greenfield.yml — document
 
-templates/core/ and templates/modules/default-on/ (folders) — the test compares the page's count of unfilled block slots and of listed modules with what the install of every file in them produces, so any template edit can change the counts.
-
 Run from the cairn repo root::
 
     python -B dev/tools/test_graph.py run --files tests/release/test_quickstart_sequence.py
@@ -263,7 +261,7 @@ class TestLayerAStepsOneThroughThree:
         lock = read_lockfile(repo)
         assert lock is not None
         module_line, = [line for line in step.splitlines()
-                        if "<!-- verify: solo_greenfield_module_count -->" in line]
+                        if "<!-- verify-preset: solo-greenfield -->" in line]
         module_count, = re.findall(r"\*\*(\d+)\*\*", module_line)
         assert int(module_count) == len(lock["modules"])
 

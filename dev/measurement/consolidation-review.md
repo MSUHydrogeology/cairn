@@ -2,7 +2,7 @@
 
 <!-- promises: Records how Cairn reviewers resolved neutrality and redundancy findings. -->
 
-Run `python dev/release/quality_gate.py` for both checks. Use the [consolidation review](../../docs/methodology/consolidation-review.md) to judge similar passages and capabilities. When a function has no visible caller, check for calls by name before removing it. The [exception list](../release/quality_gate_exceptions.json) gives the reasons for keeping known callbacks.
+Run `python dev/tools/quality_check.py --sub neutrality --sub redundancy` for both checks. Use the [consolidation review](../../docs/methodology/consolidation-review.md) to judge similar passages and capabilities. When a function has no visible caller, check for calls by name before removing it. The [exception list](../release/quality_check_exceptions.json) gives the reasons for keeping known callbacks.
 
 ## Findings
 

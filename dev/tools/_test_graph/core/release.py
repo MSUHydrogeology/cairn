@@ -495,9 +495,14 @@ def platform_files(files, marks, host):
 
 
 class NativeMark(NamedTuple):
-    """A source ``native`` mark: its host, and the named variants (bracket
-    contents, without the brackets) or ``None`` when it covers every variant.
-    An empty set on a file mark limits file membership without approving any case skip."""
+    """A host restriction read from a test source file.
+
+    Promises:
+    - Identify the host and the covered variant names without brackets.
+      ``None`` covers every variant.
+    - An empty set on a file mark limits file membership without approving
+      any case skip.
+    """
 
     host: str
     variants: frozenset[str] | None
