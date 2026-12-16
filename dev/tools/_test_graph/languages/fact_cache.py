@@ -157,6 +157,10 @@ class FactCache:
     """
 
     def __init__(self, *, python_version, gen=0, entries=None):
+        """Promises:
+        - Start a clean cache for the given Python version and generation,
+          using the supplied entries or an empty mapping.
+        """
         self.python_version = python_version
         self.gen = gen
         self.entries = {} if entries is None else entries
