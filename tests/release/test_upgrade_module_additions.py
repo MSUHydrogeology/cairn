@@ -554,7 +554,9 @@ def test_measurement_registry_survives_upgrade_and_support_is_checked(tmp_path: 
 
 @pytest.mark.parametrize("tag", ["v0.10.1", "v0.11.0"])
 def test_retirement_removes_only_committed_stock_measurement_scripts(tmp_path: Path, tag: str):
-    project = _install_from_tag(tmp_path, tag=tag, selection="modules:\n  - claim-check\n")
+    project = _install_from_tag(
+        tmp_path, tag=tag, selection="modules:\n  - claim-check\n  - documentation-plan\n",
+    )
     old_verifier = "dev/tools/verify_counts.py"
     old_registry_reader = "dev/tools/measurements.py"
     old_estimator = "dev/tools/token_budget.py"
