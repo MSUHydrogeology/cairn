@@ -6,7 +6,7 @@
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-16
 **Reviews**: proposal usual 6e15fb56f (Sol, 2026-12-16)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md)
 
 ## Decision summary
 
@@ -60,6 +60,6 @@ The Maintainer directed this fix on the C and C++ reader after seeing the three 
 
 ## Implementation verification -- Codex -- 2026-12-16
 
-I checked commit `8f42825c7` against the published v0.12.0 installer ZIP on macOS with Cairn Python 3.13.13. For nine directives in each language, the registered readers gave the expected offsets, paths, quote flags, and unresolved links. The source summaries matched the ZIP. In both versions the earlier scanner treats two touching block comments as a line comment at their boundary. I recorded [that separate issue](../upstream/2026-12-16-c-adjacent-comments.md).
+I checked commit `8f42825c7` against the published v0.12.0 installer ZIP on macOS with Cairn Python 3.13.13. For nine directives in each language, the registered readers gave the expected offsets, paths, quote flags, and unresolved links. The source summaries matched the ZIP. In both versions the earlier scanner treats two touching block comments as a line comment at their boundary. I recorded [that separate issue](../../upstream/2026-12-16-c-adjacent-comments.md).
 
 The two reader copies matched. Template quality, installer integrity, Bandit, and the graph comparison passed. The selector chose `tests/test_security_lint.py` and `tests/unit/test_install_components.py`. The Mac graph recorded both green with 79 passing cases and reused 134 files. The disposable probe checked include behavior directly. I did not run release-only files, other hosts, or GitHub CodeQL.
