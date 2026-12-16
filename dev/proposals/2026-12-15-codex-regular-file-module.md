@@ -55,3 +55,20 @@ A caller needs a new import, an installed or upgraded tool lacks the module, a w
 ## Scope delta
 
 Preserved.
+
+## Review -- Codex (GPT-6.3 Astra) -- 2026-12-15
+
+**Tier**: usual
+
+The split lets the next read fix leave the executable source list alone. I checked the proposal at `4b50f3db3` and the sizing change at `2852df7f7`. That change belongs with the moved reader. The Git worker already sends every captured member and its digest (`dev/tools/_git_read/worker.py` lines 87–111). The security core and release sweep name their inputs individually.
+
+With Cairn Python 3.13.13 I supplied the three committed file sources at `2852df7f7` to `tool_startup.load_service`. They loaded. Adding a fourth source named `regular.py` that would raise on execution caused the loader to reject the set at line 279 before executing it. I did not run the proposed split, an upgrade, or permanent tests.
+
+**Finding 1.** Check the whole upgrade when the new destination is occupied. Preserving the unrelated file alone could still leave a new initializer that loads that file as code on the next ordinary disk load. The existing apply check in `install/_scaffold/upgrade.py` lines 5024–5044 blocks the entire upgrade for this reason. In the proposed collision probe, stage and attempt to apply the upgrade. Require refusal and compare the destination, package initializer, and installation lock with their pre-apply state, including any absent paths. This needs no new refusal.
+
+**Foundations**
+
+1. **Should this happen as framed?** Keeping ordinary reads and replacements together preserves their shared link and identity checks.
+2. **How does it fit the project?** It follows the existing checked and Windows modules. The installer and fixed security inputs warrant the heavy tier.
+3. **Best alternative.** Keeping the initializer intact avoids a new installation path during the cut but leaves the two responsibilities together.
+4. **What would show it wrong.** A caller misses a raised exception, a checked worker needs a disk copy, or an incomplete upgrade activates an unrelated file.
