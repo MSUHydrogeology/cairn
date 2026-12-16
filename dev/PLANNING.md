@@ -1,17 +1,18 @@
 # Cairn — development board
 
-One line or row per item. Keep evidence, history, measurements and quotes in linked records. Keep completed release rows until the cut. **Keep this page under 2,000 words.**
+Keep one row per item and put evidence in the linked record. Before the cut, check the completed rows against the changelog and remove the release table. **Keep this page under 2,000 words.**
 
-`python dev/tools/board.py` lists open proposals and plans; `--maintainer` lists the lines below that start with **Waiting on Maintainer**. How to keep this board, the Maintainer's standing directions and the working rules not stated elsewhere: [`rules/planning-board.md`](rules/planning-board.md).
+Run `python dev/tools/board.py` for open proposals and plans. Add `--maintainer` for decisions awaiting the Maintainer. See the [board rules and standing directions](rules/planning-board.md).
 
 ## Where Cairn stands
 
-- **Latest release:** Cairn [0.11.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.11.0) came out on 2026-12-10, DOI [10.5281/zenodo.25076341](https://doi.org/10.5281/zenodo.25076341). Earlier releases are described in the [changelog](../CHANGELOG.md), and their DOIs are in [`CITATION.cff`](../CITATION.cff).
-- **Now:** The v0.12 cut on `master` is paused for the [package cleanup](proposals/archive/2026-12-15-codex-package-initializers.md). Next is v0.13 on `0.13-dev`, focused on unattended operation.
+- **Preparing v0.12.0** on `master` for December 16, 2026. See the [release notes](../CHANGELOG.md#0120--2026-12-16) and [cut steps](release/RELEASE_PROCESS.md).
+- **Latest published release** [v0.11.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.11.0) came out on December 10, 2026 ([DOI](https://doi.org/10.5281/zenodo.25076341)). [CITATION.cff](../CITATION.cff) lists earlier releases.
+- **Next** on `0.13-dev`, improve Cairn’s internal architecture and simplify how teams install and maintain it.
 
 ## Waiting on you
 
-- **Waiting on Maintainer**: Approve the [Consumer trial on Cairn](measurement/consumer.md) after the v0.11.0 tag.
+- **Waiting on Maintainer**: Approve the [Consumer trial on Cairn](measurement/consumer.md).
 - **Waiting on Maintainer**: Name the second adopter and its starting date, and approve that [Consumer trial](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md).
 
 ## v0.12
@@ -96,29 +97,32 @@ The release grew beyond the original bug fixes. Earlier records use its working 
 | 38 | ~~Remove wording dependencies from tests and narrow Markdown guards.~~ | Done. The Step 37 replay still selected 48 files including automatic checks. | [Plan](plans/archive/2026-12-15-markdown-guards.md) |
 | 39 | ~~Batch the release checker's Git calls and keep all six checkout comparisons.~~ | Done. The full Bandit command took 13 seconds on Mac. | [Plan](plans/archive/2026-12-15-batch-release-checks.md) |
 | 40 | ~~Limit automatic retirement to supported upgrade paths.~~ | Done. | [Plan](plans/archive/2026-12-15-retired-destinations.md) |
+| 41 | Move operations out of package initializers. | Finish the checks and archive the plans. | [Proposal](proposals/archive/2026-12-15-codex-package-initializers.md) |
+| 42 | Clean up the board before the cut. | Check every completed row against the v0.12.0 changelog, add any missing changes, and remove the v0.12 table. | [Changelog](../CHANGELOG.md#0120--2026-12-16) · [Sweep G](release/RELEASE_PROCESS.md#124-sweep-g-lifecycle-closeout) |
 
 ## v0.13
 
-The focus remains unattended operation. The Consumer trials are scheduled here, subject to the approvals above. Earlier decisions and quotations refer to this work as v0.12. The Maintainer declined the Dashboard on 2026-12-11.
+Improve Cairn’s internal architecture. Review the tools and tests together, align modules and documentation with the code, and offer a pure Markdown installation. Simplify code, tests, and rules wherever they repeat the same work. Earlier decisions call this release v0.12.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 0 | Run the Consumer's pass after the v0.11.0 tag | Await Maintainer approval for the Cairn trial with the strengthened module and its planted bad cuts. | [Consumer record](measurement/consumer.md) · [module](modules/consumer.md) · [proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) |
-| 1 | A cooperative budget guard and unattended loop. | Write the plan for the accepted proposal after the Meter work in v0.10.1 and v0.11. | [Proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md) |
+| 1 | Try the Consumer on Cairn. | Await Maintainer approval to test whether it catches the planted bad cuts. | [Consumer record](measurement/consumer.md) · [module](modules/consumer.md) · [proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) |
 | 2 | Reorganize the full test suite by capability to reduce unrelated selections. Preserve public Promise checks. | Ground the proposal in published research and established practice. Trace tests to Promises, narrow Guards, share fixtures, and separate installer inventory, behavior, and end-to-end checks. Replay real edits including Step 37, plus one edit per tested file. Compare selections, automatic checks, and elapsed time. | Maintainer, 2026-12-15. Aim for a median of three or fewer test files per single-file edit. Step 37 on Mac went from 45 + 3 to 44 + 4. |
 | 2 | Review all shipped tools for shared functionality alongside the test review. | Compare the folder layout with a bottom-up account of the code, callers, and tests. | [Architecture assessment](measurement/architecture_review.md) |
+| 2 | Streamline code, tests, and rules. | Identify repeated work and propose what to share, simplify, or remove while preserving the checks that matter. | Maintainer, 2026-12-15 |
 | 2 | Add agent-instruction tests to the test graph. | Propose how to check an agent’s actions in a disposable project. For example, does it ask before recording a missing path? | Maintainer, 2026-12-15 |
 | 3 | Design test examples for each Cairn module. | Each example should give an adopter's agent a task to try and an expected result to check. Reuse the reference models where they fit. Needs a proposal. | [Module roster](../docs/templates.md) |
-| 3 | Retire modules or make them useful, and align tool and module names. First targets: the legacy module ([`legacy-agent`](../templates/modules/team-gated/legacy-agent.md)) and the specialist module ([`domain-agents`](../templates/modules/team-gated/domain-agents.md)), then the claim check module ([`claim-check`](../templates/modules/default-on/claim-check.md)), which is odd as a module of its own and should become part of a more useful workflow; it also ships `archive.py`. | Needs a proposal. Maintainer, 2026-12-11: "In our v0.12 I would like to look at retiring some of our modules, or making them useful. First targets are the legacy module and the specialist module." Maintainer, 2026-12-14: "claim-check is a module we definitely need to address in v0.12". | [Module roster](../docs/templates.md) |
-| 4 | An install option with no Python at all: Cairn as pure Markdown, for projects that want the methodology without its tools. | Needs a proposal. | [Maintainer's direction](https://github.com/MSUHydrogeology/cairn/commit/127c630a06a5fc2df2927d867da64557b0546e28) |
+| 3 | Align module names, documentation, and examples with the tools each module installs. | Propose how to improve or retire [legacy-agent](../templates/modules/team-gated/legacy-agent.md) and [domain-agents](../templates/modules/team-gated/domain-agents.md), then find a useful home for [claim-check](../templates/modules/default-on/claim-check.md) and its `archive.py`. | [Module roster](../docs/templates.md) |
+| 3 | Explore how Cairn’s modules and architecture reviews should reflect what a scientific project delivers and who maintains it. | Compare a coupled model with a modeling toolkit. Try checks for scientific validity, numerical tolerances, and traceable results. Identify what both can share and how stewardship affects review. | [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
+| 4 | Offer a pure Markdown installation for teams that want the methodology alone. | Propose how to install and use it without Python. | [Maintainer’s direction](https://github.com/MSUHydrogeology/cairn/commit/127c630a06a5fc2df2927d867da64557b0546e28) |
 | 5 | Consumer trial on a second adopter with the planted bad cuts. | Await the Maintainer's choice of adopter (LHM suggested), starting date and run approval for the first pass. | [Proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) |
 
 ## Deferred follow-ups
 
-Not scheduled; each returns when its trigger fires.
+Revisit each item when its trigger occurs.
 
+- Revisit the [budget guard and unattended loop](proposals/archive/2026-11-05-codex-budgeted-unattended-work.md) when the Maintainer schedules unattended work.
 - At v1.0, revisit upgrade support and file retirement.
-
 - Outside adopter interview and testimonial. Resume when an outside adopter agrees to participate. [Survey strategy](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial. Resume when an outside science team agrees to try Cairn end to end.
 - Try the [benchmarking guide](../templates/modules/team-gated/benchmarking.md) on an adopter project. Resume when an adopter uses the guide to design a benchmark or update a baseline.
