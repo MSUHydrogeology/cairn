@@ -63,3 +63,11 @@ The Windows launcher can retire once the plan identifies evidence that shows all
 3. **Is there a simpler set of changes?** Share the compiler invocation and keep each caller's source, compiler path, timeout and temporary directory. Use one Windows run to verify both stand-in behaviors. The Git relay must still expose child output and exit status, and the packaged-script executable must still change bytes when its embedded script changes. For the lock reader, preserve the raw before-and-after assertion in the retired-owner refusal test. That assertion protects the file even when the shared reader would return the same mapping. [Git relay](../../tests/_git_stand_in.py) · [script launcher](../../tests/_windows_programs.py) · [upgrade refusal](../../tests/release/test_upgrade.py)
 
 I checked the committed source and roster. I did not run the graph, either Windows executable, or the permanent tests.
+
+## Plan review -- Terra (Reviewer) -- 2026-12-16
+
+Retiring the duplicate dependency list leaves one setup comment pointing to a deleted file.
+
+1. **What already exists?** I searched the committed tree for both launchers and `requirements-dev.txt`, using the floor test as a known positive. The dependency budget and runtime contract name the pip list, and the plan assigns both updates. The installer layout catalog also names a historical migration, which the plan explicitly retains. The upgrade fixture's `_lock_payload` duplicates JSON parsing while other fixture paths already call the installer reader. [Dependency budget](../../install/DEPENDENCY_BUDGET.md) · [upgrade fixture](../../tests/_upgrade_fixture.py)
+2. **Is the arc complete?** `environment.yml` says its pip-style equivalent is `tests/requirements-dev.txt`. Step 4 deletes that file but does not assign the comment. Remove or update the comment when retiring the list, so someone setting up the tools is not directed to a missing file. [Environment](../../environment.yml)
+3. **Is there a simpler set of changes?** Reusing the installer lock reader and sharing only compiler invocation preserve the separate evidence and compiler choices. I read those call sites and the accepted proposal; I did not run the Windows fixtures or graph commands under the Maintainer's hold. Whether the revised fixtures work on Windows remains unverified until the named checks run.
