@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Of the 23 support files at the top of `tests/`, fold four into existing tools, retire five, and keep fourteen with the tests.
+Of the 23 support files at the top of `tests/`, fold four into existing tools, retire five, convert one to JSON, and keep thirteen with the tests.
 
 | File in `tests/` | Action | Where the work belongs |
 |---|---|---|
@@ -23,22 +23,23 @@ Of the 23 support files at the top of `tests/`, fold four into existing tools, r
 | `requirements-dev.txt` | Retire | [`environment.yml`](../../environment.yml) owns development dependencies. Keep manual pip guidance. |
 | `run_windows_interpreter_binding.py` | Retire | For a binding change, the implementer checks all eight [Windows cases](../../tests/security/test_git_interpreter_binding_portable.py) in the graph. Missing, failed, or skipped cases leave verification open. |
 | `token_budget.py` | Retire | Remove the estimator from Cairn and adopter installations. Keep the Meter and word limits unchanged. |
+| `security_manifest.py` | Convert | `tests/security_manifest.json` keeps the reviewed security files and their purpose independent of the graph roster. |
 | [`_git_stand_in.py`](../../tests/_git_stand_in.py) | Keep | Record and forward Git calls on Windows. |
 | [`_windows_programs.py`](../../tests/_windows_programs.py) | Keep | Build substitute programs. Both Windows fixtures call the compiler here. |
-| [`_graph_fixture.py`](../../tests/_graph_fixture.py) | Keep | Prepare temporary Git projects and graph inputs. |
+| [`_graph_fixture.py`](../../tests/_graph_fixture.py) | Keep | Use the real graph commands, result keys, and store. Simulate child reports in temporary projects. |
 | [`_graph_started.py`](../../tests/_graph_started.py) | Keep | Simulate graph startup only for disposable suites that exercise pytest controls. |
-| [`_release_tags.py`](../../tests/_release_tags.py) | Keep | Read module tables from tagged releases as test data. |
-| [`_upgrade_fixture.py`](../../tests/_upgrade_fixture.py) | Keep | Prepare isolated projects for upgrade tests. |
-| [`_repo_root.py`](../../tests/_repo_root.py) | Keep | Locate the checkout for tests. |
-| [`_session_tree.py`](../../tests/_session_tree.py) | Keep | Install the Session launcher and package in disposable projects. |
-| [`session_support.py`](../../tests/session_support.py) | Keep | Supply repositories and fixtures shared by Session tests. |
-| [`meter_support.py`](../../tests/meter_support.py) | Keep | Build temporary accounts and provider logs for Meter tests. |
-| [`security_manifest.py`](../../tests/security_manifest.py) | Keep | List the reviewed security files and their purpose independently of the graph roster. |
+| [`_release_tags.py`](../../tests/_release_tags.py) | Keep | Use the installer’s Git reader to read tagged module tables as data. |
+| [`_upgrade_fixture.py`](../../tests/_upgrade_fixture.py) | Keep | Use the installer and its lockfile reader to set up upgrade tests. |
+| [`_repo_root.py`](../../tests/_repo_root.py) | Keep | Find Cairn’s source checkout by its marker, even outside an installed tools folder. |
+| [`_session_tree.py`](../../tests/_session_tree.py) | Keep | Copy the actual Session launcher and packages into disposable projects. |
+| [`session_support.py`](../../tests/session_support.py) | Keep | Prepare Git repositories and sample files. The tests call Session. |
+| [`meter_support.py`](../../tests/meter_support.py) | Keep | Build temporary accounts and provider logs, then invoke the real Meter. |
 | [`conftest.py`](../../tests/conftest.py) | Keep | Enforce pytest startup and platform rules. |
 | [`__init__.py`](../../tests/__init__.py) | Keep | Identify the test package. |
 | [`README.md`](../../tests/README.md) | Keep | Explain how to run tests. Move count instructions to the `claim-check` guide. |
 
 Proposed paths:
+- `tests/security_manifest.json`
 - `dev/tools/quality_check.py`
 - `dev/tools/_quality_check/`
 - `dev/release/quality_check_exceptions.json`
@@ -90,6 +91,16 @@ The [Quickstart](../../docs/quickstart.md) counts modules in an installation pre
 ### Verify reference models in disposable exports
 
 The reference command supplies its source root and reuses its export and run functions. Remove the verifier’s import from the test package. Run `verify` only on disposable exports. Check selection, saved-result reuse, skips, agreement with the Python tables, and detection of planted faults. Leave routine model runs and persistent run repositories untouched. Cairn tests the command. Each model runs its own graph.
+
+### Keep the security list independent
+
+Replace the Python table with `tests/security_manifest.json`. Key each entry by its exact repository path, with the same owner and reason. This removes the separate map for two relocated files. The [release reader](../release/check_release_test_members.py) still adds the marker test. Keep the separate adopter list unchanged.
+
+On Mac with Python 3.13.13, I converted the 13 entries in memory. With the marker, they matched all 14 required Mac paths. Check malformed, empty, and duplicate entries. Update the Consumer and its shipped copy together so the manifest and security tier stay protected. Update the protected rules, Guards, and release instructions. Read the previous tag’s manifest in its original format.
+
+### Keep test setup small
+
+The shared Git reader is for reads. Fixtures also create and commit disposable projects. Keep those writes in the tests. Use the installer’s `read_lockfile` for ordinary setup in place of a second parser. Keep independent checks of the actual output. Move the graph port’s parallel-start refusal probe into a disposable suite so the simulated launcher never targets a permanent test.
 
 ### Decide where a file runs before judging its result
 
@@ -168,3 +179,7 @@ A required test disappears on its own host, a one-page edit requires a full layo
 > Yeah, go ahead and investigate retiring graph_accepted.txt entirely. If we can, fold that into the proposal as well.
 
 > Quick edit: let's go with `quality_check` instead of quality_gate?
+
+> Do all of the underlined tools, plus session_support and meter_support use our dev/tools instead of rolling their own custom ones? If we are keeping security_manifest.py, please make it a json
+
+> So, with the measurements.json, I think it belongs in dev/.cairn/
