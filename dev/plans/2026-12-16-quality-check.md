@@ -85,3 +85,11 @@ Use the standing prose checks on this plan.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Terra (Reviewer) -- 2026-12-16
+
+I found no specific plan defect in the checks below. The Maintainer decides whether the plan is ready to implement.
+
+I compared the plan with the accepted proposal at `e557c94d1`, including its local-only placement, file-scoped and full checks, release triggers, preset adapter, and upgrade requirements. The plan assigns the other five plans' handoffs and preserves the proposal's planted bad-input and installation checks. I read `tests/check_cairn.py` and `dev/release/quality_gate.py` at that commit: their existing layout, document, neutrality, and redundancy functions are the sources named for reuse. I searched for `check_layout`, `root_count_shapes`, `run_gates`, and `check_tree`; the known positive implementations and their callers appeared, including `dev/tools/_prose/links.py`. The plan already calls for the shared document readers, so I found no additional copy to require here.
+
+I also checked the current layout and release instructions in `dev/rules/development-environment.md` and `dev/release/RELEASE_PROCESS.md`. The plan assigns changes to those callers and retains the separate content audit and boundary advisory. I did not prove the proposed ownership scheme or installer reconciliation works: those need the disposable-tree and installation checks in Shown working. I ran no graph tests; the Maintainer held those until the whole proposal is implemented. Security boundaries receive the separate plan Security Review.
