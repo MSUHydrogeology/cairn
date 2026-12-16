@@ -6,7 +6,7 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: proposal usual 9cadf7604 (Sol, 2026-12-16)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
@@ -16,7 +16,7 @@ Remove the old quality gate’s permission to run Cairn tests outside the graph.
 
 The Maintainer asked to remove obsolete work from the quality gate. The cut uses two static checks, neutrality and redundancy. On `03694e30d`, `quality_gate.py` also starts pytest by default. Removing that launcher alone leaves `tests/conftest.py` accepting a run with `--quality-gate-shuffle-seed` even when the graph did not start it. A passing run that way leaves no graph result.
 
-The graph already supplies `--graph-shuffle-seed` through its [Python runner](../tools/_test_graph/languages/python/runner.py). Its [plugin](../tools/_test_graph/languages/python/plugin.py) shuffles the collected cases for the spot check. Neither uses the old flag.
+The graph already supplies `--graph-shuffle-seed` through its [Python runner](../../tools/_test_graph/languages/python/runner.py). Its [plugin](../../tools/_test_graph/languages/python/plugin.py) shuffles the collected cases for the spot check. Neither uses the old flag.
 
 ## Proposal
 

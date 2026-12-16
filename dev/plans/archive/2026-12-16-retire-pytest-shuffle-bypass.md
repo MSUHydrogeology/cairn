@@ -1,11 +1,11 @@
 # Plan: Remove the old pytest shuffle exception
 
-**Source proposal**: [Retire the quality gate’s exception to the pytest rule](../proposals/2026-12-16-codex-retire-pytest-shuffle-bypass.md)
-**Status**: ready-to-archive
+**Source proposal**: [Retire the quality gate’s exception to the pytest rule](../../proposals/archive/2026-12-16-codex-retire-pytest-shuffle-bypass.md)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual c71c53c8a (Terra, 2026-12-16), plan security a9bbfb419 (Sol, 2026-12-16), code usual 8dfb8ce85 (Sol, 2026-12-16)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Conventions](../../rules/conventions.md)
 
 ## Build summary
 
@@ -13,7 +13,7 @@ Keep the graph’s shuffle and remove the quality gate’s way around the plain 
 
 ## What exists
 
-The graph plugin supplies its own shuffle and results options. The quality gate’s old subprocess sets a broad-run override, passes a separate seed, and records no result. The protected [pytest controls](../../tests/conftest.py) accept that seed as permission to run. The [scratch helper](../../tests/_graph_started.py) registers a results option only in temporary suites. These serve different purposes.
+The graph plugin supplies its own shuffle and results options. The quality gate’s old subprocess sets a broad-run override, passes a separate seed, and records no result. The protected [pytest controls](../../../tests/conftest.py) accept that seed as permission to run. The [scratch helper](../../../tests/_graph_started.py) registers a results option only in temporary suites. These serve different purposes.
 
 **Planned symbols.** The protected change adds none. The companion move reuses the gate’s existing public entries and private scan helpers. It uses the shared checkout resolver.
 
@@ -60,9 +60,26 @@ The static command caught both planted problems and exempted the live callback. 
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-16 UTC was 55.0% (1,610 of 2,926 recorded replies assigned to a plan or proposal). Meter collection incomplete (source_too_large). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.3-astra | frontier | 1 | 54106.4 | none | unknown | none |
+| closeout | gpt-6.3-astra | frontier | 6 | 365038.4 | none | unknown | none |
+| revising-code | gpt-6.3-astra | frontier | 15 | 1804588.4 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 5 | 41909.3 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 2 | 214164.4 | none | unknown | none |
+| 4 | gpt-6.3-astra | frontier | 25 | 2563260.8 | 48.3 s | unknown | 4 |
+| 3 | gpt-6.3-astra | frontier | 1 | 138438.4 | none | unknown | none |
+| 2 | gpt-6.3-astra | frontier | 1 | 129868.4 | none | unknown | none |
+| 1 | gpt-6.3-astra | frontier | 10 | 1112844 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 21 | 1745251.6 | none | unknown | none |
+| plan-security-review | gpt-6.2-sol | high | 6 | 40553.7 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 12 | 101620.7 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 9 | 40815.6 | none | unknown | none |
+| plan | gpt-6.3-astra | frontier | 5 | 430838.4 | none | unknown | none |
+
+Commits: 11 before the archive commit (changed the plan or name it).
 
 ## Review outcomes
 
