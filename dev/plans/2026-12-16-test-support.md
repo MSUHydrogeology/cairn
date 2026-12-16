@@ -53,3 +53,13 @@ Hold every graph run until all six plans are implemented. Use the shared handoff
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex Sol (Security Review) -- 2026-12-16
+
+The Windows launcher can retire once the plan identifies evidence that shows all eight named Windows cases ran. A green file result alone cannot show that.
+
+1. **What already exists?** At `e557c94d1`, the launcher points to the former test directory under bootstrap and reads JUnit to refuse skipped cases. The live Windows test crosses four reparse-point locations with the source and shipped Session copies. It checks the handoff refusal, the installer refusal and the untouched sentinel. The binding file remains in the security tier. [Old launcher](../../tests/run_windows_interpreter_binding.py) · [Windows cases](../../tests/security/test_git_interpreter_binding_portable.py) · [roster](../../pyproject.toml)
+2. **Is the arc complete?** The Python runner folds results into a file outcome with details for skips and expected failures. It discards the temporary report containing the identities of passing cases. Name the existing run evidence the implementer will preserve from the single authorized Windows graph run, such as the graph's per-case output before cleanup. Match all eight expected IDs to passes from the committed revision and record the interpreter. Apply that verification when changing either binding copy or its Windows fixtures. Missing IDs keep verification open even when the file is green. [Runner evidence](../tools/_test_graph/languages/python/runner.py) · [Windows verification guidance](../rules/development-environment.md#windows-vm)
+3. **Is there a simpler set of changes?** Share the compiler invocation and keep each caller's source, compiler path, timeout and temporary directory. Use one Windows run to verify both stand-in behaviors. The Git relay must still expose child output and exit status, and the packaged-script executable must still change bytes when its embedded script changes. For the lock reader, preserve the raw before-and-after assertion in the retired-owner refusal test. That assertion protects the file even when the shared reader would return the same mapping. [Git relay](../../tests/_git_stand_in.py) · [script launcher](../../tests/_windows_programs.py) · [upgrade refusal](../../tests/release/test_upgrade.py)
+
+I checked the committed source and roster. I did not run the graph, either Windows executable, or the permanent tests.
