@@ -1,7 +1,7 @@
 # Plan: Give shared services and language plugins clear owners
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 261448ad6 (Codex, 2026-12-15); plan security 338e9a118 (Codex, 2026-12-15)
