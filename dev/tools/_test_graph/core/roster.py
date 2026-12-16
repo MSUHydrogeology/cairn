@@ -455,9 +455,23 @@ def release_files(files: list[Path], *, host: str = "linux",
 def files_for_host(root: Path, host: str) -> set[str]:
     """The test paths one host runs at the release check, as ``release-files`` prints them."""
     root = Path(root)
-    return set(release_files(
-        find_test_files(root / "tests"), host=host, config=root / "pyproject.toml",
-        test_dir=root / "tests", root=root))
+    files = find_test_files(root / "tests")
+    return set(_declared_hosts(root, files, host, release_files(
+        files, host=host, config=root / "pyproject.toml",
+        test_dir=root / "tests", root=root)))
+
+
+def _declared_hosts(root, files, host, chosen):
+    """Apply source declarations to a roster, validating all discovered test files."""
+    from . import release
+    graph_config = {'root': None, 'plugins': _graph_plugins(root)}
+    marks = {}
+    for path in files:
+        relative = _repo_path(path, root / 'tests')
+        hook = getattr(languages.reader_for(relative), 'file_marks', None)
+        if hook is not None:
+            marks.update(hook(relative, path.read_bytes(), config=graph_config)['marks'])
+    return sorted(release.platform_files(chosen, marks, host))
 
 
 def release_only_paths(root: Path) -> set[str]:
@@ -549,6 +563,7 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
             lines = release_files(
                 files, host=args.host or "linux", config=config,
                 test_dir=test_dir, root=root)
+            lines = _declared_hosts(test_dir.parent, files, args.host or 'linux', lines)
         except ValueError as exc:
             print(str(exc), file=err)
             return 2
@@ -570,6 +585,12 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
         chosen = sorted(
             _repo_path(p, test_dir) for p, listed in placed.items()
             if args.host is None or args.host in listed)
+        if args.host is not None:
+            try:
+                chosen = _declared_hosts(test_dir.parent, files, args.host, chosen)
+            except ValueError as exc:
+                print(str(exc), file=err)
+                return 2
         for line in chosen:
             print(line, file=out)
         windows_too = sum(1 for listed in placed.values() if "windows" in listed)

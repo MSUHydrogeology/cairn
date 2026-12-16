@@ -23,7 +23,7 @@ import sys
 import pytest
 
 from dev.tools._test_graph.core import environment, release, run, store
-from tests._graph_fixture import CANARY, NEIGHBOR, TARGET, _commit_fixture, _invoke, _record_passes, launches, project
+from tests._graph_fixture import CANARY, NEIGHBOR, TARGET, _commit_fixture, _fail, _invoke, _record_passes, launches, project
 
 
 @pytest.fixture(autouse=True)
@@ -39,7 +39,9 @@ def test_ordinary_skip_leaves_a_required_gap_in_both_release_commands(project, l
         'import os\nimport pytest\n'
         f'pytestmark = pytest.mark.skipif(os.name == {os.name!r}, reason="this host")\n'
         'def test_never():\n    assert False\n', encoding="utf-8")
-    _commit_fixture(project, skipped)
+    for name in ('graph_accepted.txt', 'board_accepted.txt'):
+        (project / 'tests' / name).write_text(f'* {skipped} legacy entry\n', encoding='utf-8')
+    _commit_fixture(project, skipped, 'tests/graph_accepted.txt', 'tests/board_accepted.txt')
 
     _invoke(project, "run", "--files", CANARY, NEIGHBOR)
     launches.clear()
@@ -141,3 +143,65 @@ def test_protected_skips_need_named_approved_cases_and_must_pass_files_need_a_pa
     record = {"skipped": 2, "skips": {node: detail, unmarked: dict(detail, reason="not here")}}
     problem = release.skip_gap(candidate, NEIGHBOR, {"state": "green", "record": record})
     assert unmarked in problem
+
+
+@pytest.mark.parametrize('source,line', [
+    ('# Test host: elsewhere\ndef test_it(): pass\n', 1),
+    ('# Test host: nt\n# Test host: nt\ndef test_it(): pass\n', 2),
+    ('def test_it(): pass\n# Test host: nt\n', 2),
+])
+def test_preview_refuses_invalid_host_declarations(project, source, line):
+    (project / TARGET).write_text(source, encoding='utf-8')
+    _commit_fixture(project, TARGET)
+    _, err = _invoke(project, 'run', '--preview', '--files', TARGET, status=2)
+    assert TARGET in err and f'line {line}' in err
+
+
+def test_python_opening_host_comment_is_distinct_from_docstring(project):
+    other = 'nt' if os.name == 'posix' else 'posix'
+    (project / TARGET).write_text(
+        f'# Test host: {other}\n\n"""A module."""\ndef test_it(): pass\n', encoding='utf-8')
+    (project / NEIGHBOR).write_text(
+        f'"""Test host: {other}"""\ndef test_it(): pass\n', encoding='utf-8')
+    _commit_fixture(project, TARGET, NEIGHBOR)
+    out, _ = _invoke(project, 'run', '--preview', '--files', TARGET, NEIGHBOR)
+    assert NEIGHBOR in out and TARGET not in out
+
+
+def test_must_pass_cannot_be_declared_for_another_host(project):
+    with (project / 'pyproject.toml').open('a', encoding='utf-8') as config:
+        config.write('\n[tool.test_graph_roster]\nsystem_independent = []\nrelease_only = []\n'
+                     'tiers = [{name = "general", patterns = ["test_*"]}]\n'
+                     f'must_pass = {{mac = [], linux = [], windows = ["{TARGET}"]}}\n')
+    (project / TARGET).write_text('# Test host: posix\ndef test_it(): pass\n', encoding='utf-8')
+    _commit_fixture(project, 'pyproject.toml', TARGET)
+    for command in (('run', '--release'), ('run', '--release-spot-check', '--seed', '6')):
+        _, err = _invoke(project, *command, status=2)
+        assert TARGET in err and 'must-pass' in err
+
+
+def test_legacy_entries_do_not_waive_a_failure(project, launches, monkeypatch):
+    for name in ('graph_accepted.txt', 'board_accepted.txt'):
+        (project / 'tests' / name).write_text(f'* {TARGET} legacy entry\n', encoding='utf-8')
+    _commit_fixture(project, 'tests/graph_accepted.txt', 'tests/board_accepted.txt')
+    _invoke(project, 'run', '--files', CANARY, NEIGHBOR)
+    _fail(monkeypatch, TARGET)
+    _invoke(project, 'run', '--files', TARGET, status=1)
+    _invoke(project, 'status', status=1)
+    for command in (('run', '--release'), ('run', '--release-spot-check', '--seed', '6')):
+        out, _ = _invoke(project, *command, status=1)
+        assert TARGET in out
+
+
+def test_file_declaration_refuses_an_opposite_native_case(project):
+    config = project / 'pyproject.toml'
+    config.write_text(config.read_text(encoding='utf-8').replace(
+        '[tool.test_graph.plugins.python]\n',
+        '[tool.test_graph.plugins.python]\nhost_marker = "native"\n'), encoding='utf-8')
+    (project / TARGET).write_text(
+        '# Test host: posix\nimport pytest\n'
+        '@pytest.mark.native("nt", variants=("one",))\n'
+        'def test_it(): pass\n', encoding='utf-8')
+    _commit_fixture(project, 'pyproject.toml', TARGET)
+    _, err = _invoke(project, 'run', '--preview', '--files', TARGET, status=2)
+    assert TARGET in err

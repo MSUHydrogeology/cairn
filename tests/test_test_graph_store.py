@@ -10,7 +10,6 @@ Guards:
 - dev.tools._test_graph.core.store.write_board
 - dev.tools._test_graph.core.status.board_report
 - dev.tools._test_graph.core.store.merge_run
-- dev.tools._test_graph.core.status.read_accepted
 - dev.tools._test_graph.core.cli.main
 - dev.tools._test_graph.core.status.green
 - dev.tools._test_graph.core.store.save_run_results
@@ -918,6 +917,9 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, mo
         {'host': 'fixture', 'node': node, 'reason': reason,
          'predicates': [f'os.name == {os.name!r}']}]})
     assert protected.accepts_skip(node, reason, 'setup', marker)
+    declared = replace(protected, marks={TARGET: reader.NativeMark('posix', None)})
+    assert declared.accepts_skip(node, reason, 'setup', marker)
+    assert not declared.accepts_skip(node, 'requires native nt test host', 'setup', marker)
     assert not replace(protected, host='other').accepts_skip(node, reason, 'setup', marker)
     assert not replace(protected, mac_required=frozenset({TARGET})).accepts_skip(node, reason, 'setup', marker)
     path.write_text(path.read_text(encoding="utf-8").replace(f'os.name == {os.name!r}', 'True'), encoding="utf-8")
@@ -1198,28 +1200,6 @@ def test_marked_canaries_are_added_the_same_way(project):
     status, out, err = _preview(project, "--new-environment", "--files", TARGET)
     assert status == 0, err
     assert "slow" in out and NEIGHBOR in out and TARGET in out
-
-
-def test_the_accepted_files_list_reads_either_name_and_refuses_both(project):
-    config = graph_config.load_config(project)
-    line = f"* {TARGET} left out on purpose\n"
-    new, old = project / "tests/graph_accepted.txt", project / "tests/board_accepted.txt"
-    err = io.StringIO()
-    assert status.read_accepted(project, config=config, err=err) == {} and err.getvalue() == ""
-    old.write_text(line, encoding="utf-8")
-    assert status.read_accepted(project, config=config, err=err) == {TARGET: "left out on purpose"}
-    assert old.name in err.getvalue() and new.name in err.getvalue()
-    new.write_text(line, encoding="utf-8")
-    with pytest.raises(ValueError) as exc:
-        status.read_accepted(project, config=config, err=io.StringIO())
-    assert old.name in str(exc.value) and new.name in str(exc.value)
-    old.unlink()
-    quiet = io.StringIO()
-    assert status.read_accepted(project, config=config, err=quiet) == {TARGET: "left out on purpose"}
-    assert quiet.getvalue() == ""
-    new.write_text("* nowhere/test_x.py reason\n", encoding="utf-8")
-    with pytest.raises(ValueError, match=r"\b1\b"):  # the same checks on the new name
-        status.read_accepted(project, config=config, err=io.StringIO())
 
 
 def test_a_native_mark_needs_a_roster_that_runs_its_file():

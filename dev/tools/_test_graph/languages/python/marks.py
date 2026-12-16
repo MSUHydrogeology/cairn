@@ -13,15 +13,17 @@ Promises:
 from __future__ import annotations
 
 import ast
+import io
 import os
 import shlex
 import sys
 import tomllib
+import tokenize
 from collections import defaultdict
 from pathlib import Path
 from typing import Mapping
 
-from ...core import facts, paths as test_graph_paths
+from ...core import facts, paths as test_graph_paths, scan
 from ...core.release import NativeMark, NativeMarkError, NATIVE_HOSTS, native_host, unmatched
 from . import reader as python_reader
 
@@ -481,21 +483,49 @@ def _companions_of(config):
     return value
 
 
+def _whole_file_host(path, raw):
+    """Find one declaration in opening source comments, refusing misplaced or repeated ones."""
+    if b'Test host:' not in raw:
+        return None
+    host = None
+    opening = True
+    try:
+        tokens = tokenize.tokenize(io.BytesIO(raw).readline)
+        for token in tokens:
+            if token.type == tokenize.COMMENT:
+                value = scan.test_host(token.string[1:], path, token.start[0])
+                if value is not None:
+                    if not opening or host is not None:
+                        raise NativeMarkError(f'native marks: {path} line {token.start[0]} has a misplaced or repeated declaration', 'native-shadowed')
+                    host = value
+            elif token.type not in (tokenize.ENCODING, tokenize.NL, tokenize.NEWLINE, tokenize.ENDMARKER):
+                opening = False
+    except (tokenize.TokenError, IndentationError, SyntaxError) as error:
+        raise NativeMarkError(f'native marks: {path} cannot be read', 'marks-malformed') from error
+    return host
+
+
 def file_marks(path, raw, *, config):
     """Read one test file's marks from its source alone.
 
     Promises:
     - Return ``{'left_out': bool, 'guarded': bool, 'marks': {node key: NativeMark}}`` and start nothing.
-    - ``left_out`` is True only when the file's one module-level ``skipif`` is decided by this host's platform and
-      the pytest settings leave skipping verifiable; ``guarded`` is True when the file uses the guard marker.
-    - ``marks`` holds each case's native host (``nt`` or ``posix``) and variants; a source that does not establish a
-      mark raises ``NativeMarkError`` (a ``ValueError``).
+    - ``left_out`` follows an explicit whole-file host, or otherwise a verifiable module-level platform skip;
+      ``guarded`` is True when the file uses the guard marker.
+    - ``marks`` holds the declared file host and each case's native host and variants. Refuse invalid, misplaced,
+      repeated or conflicting declarations and unsupported native marks with ``NativeMarkError``.
     """
     entry = config.get('plugins', {}).get('python', {})
     companions = _companions_of(config)
-    return {'left_out': companions is not None and excluded_on_platform(raw, companions),
+    whole = _whole_file_host(path, raw)
+    marks = read_native_marks({path: raw}, entry.get('host_marker', ''))
+    if whole is not None:
+        if any(mark.host != whole for mark in marks.values()):
+            raise NativeMarkError(f'native marks: {path} has a case assigned to the opposite host', 'native-shadowed')
+        marks[path] = NativeMark(whole, None)
+    return {'left_out': whole != os.name if whole is not None else companions is not None and excluded_on_platform(raw, companions),
             'guarded': is_guarded(raw, entry.get('guard_marker', '')),
-            'marks': read_native_marks({path: raw}, entry.get('host_marker', ''))}
+            'marks': marks}
 
 
 def declared_skip(raw, node, reason, phase, observed, *, config):

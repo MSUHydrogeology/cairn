@@ -269,6 +269,10 @@ def open_candidate(root: Path) -> Candidate:
             problems = native_roster_problems(marks, runs)
             if problems:
                 raise ValueError(problems[0])
+            for name, required in policy['must_pass'].items():
+                missing = set(required) - runs[name]
+                if missing:
+                    raise ValueError(f'must-pass file {sorted(missing)[0]} is outside the {name} release set')
         owner, unplaced, _ = test_graph_roster.classify(found, test_graph_roster.load_tiers(root / 'pyproject.toml'))
         if unplaced:
             raise ValueError('release roster has invalid tier placement')
@@ -549,16 +553,17 @@ def native_host(marks: Mapping[str, NativeMark], node_id: str) -> str | None:
     The bracket ID starts at the first ``[`` of the whole node ID, before any
     ``::`` split, so a parameter ID that contains ``::`` stays whole. A variant
     mark covers only the bracket IDs it names, as whole strings. A mark keyed
-    by a path alone covers every case of that file.
+    by a non-Python path covers every case of that file. Python file marks set membership only.
 
     Promises:
-    - Return the platform for an exact marked function, method or variant, or for any case of a marked file,
-      otherwise None.
+    - Return the platform for an exact marked function, method or variant, or for any case of a marked non-Python
+      file, otherwise None.
     """
     head, bracket, rest = node_id.partition("[")
     mark = marks.get(head)
     if mark is None:
-        whole = marks.get(node_id.partition("::")[0])
+        path = node_id.partition("::")[0]
+        whole = None if path.endswith('.py') else marks.get(path)
         return None if whole is None else whole.host
     if mark.variants is None:
         return mark.host
@@ -597,7 +602,7 @@ def unmatched(marks: Mapping[str, NativeMark], node_ids: Iterable[str],
     return missing
 
 
-def _release_gap(candidate, path, info, accepted):
+def _release_gap(candidate, path, info):
     """Explain why one release file fails the release rule, or return an empty string."""
     if info is None:
         return 'not in the graph report for this tree'
@@ -605,24 +610,22 @@ def _release_gap(candidate, path, info, accepted):
     state = info['state']
     if protected and state in ('green', 'skipped'):
         return skip_gap(candidate, path, info)
-    if state == 'green' or state in ('skipped', 'failed') and not protected and accepted.get(path) is not None:
+    if state == 'green':
         return ''
     if state == 'stale':
         return f"stale ({info['reason']})" if info.get('reason') else 'stale'
-    return f'{state}; a protected file is never accepted' if protected else f'{state} and not accepted'
+    return state
 
 
 def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
     """Report from the ordinary results whether every release file of this host passes; return 0, 1 or 2.
 
-    Runs and writes nothing. A file passes when it is green. A file outside the no-skip tiers may also be
-    skipped or failed and named for this platform in ``graph_accepted.txt``. A no-skip-tier file must be green
+    Runs and writes nothing. A file passes when it is green. A no-skip-tier file must be green
     or skipped with every saved skip accepted by the release policy (``release.skip_gap``), and a must-pass
     file must be green. Status 1: a gap, or an environment the graph has not accepted; 2: refused.
     """
     try:
         candidate.verify()
-        accepted = status.read_accepted(candidate.root, config=config, err=err)
         tree, ids = trees.read_worktree(candidate.root, config, err)
         files = status.board_report(board, tree, ids, config=config)['files']
         if fingerprint is None:
@@ -630,7 +633,7 @@ def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
             fingerprint = run.release_fingerprint(candidate.root, config)
         environment = status.is_admitted(board, fingerprint)
         projection = status.project(
-            board, candidate.files, lambda path, _board: _release_gap(candidate, path, files.get(path), accepted),
+            board, candidate.files, lambda path, _board: _release_gap(candidate, path, files.get(path)),
             admitted=True)
         gaps = projection['gaps']
         if not gaps:
@@ -656,11 +659,9 @@ def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
     print(f"partial tests: {sum(files[path]['reader_partial'] for path in candidate.files & files.keys())}", file=out)
     for path in projection['rows']:
         info = files[path]
-        if path in candidate.protected or path in candidate.mac_required:  # never admitted by graph_accepted.txt
+        if path in candidate.protected or path in candidate.mac_required:
             for node, detail in sorted(info['record'].get('skips', {}).items()):
                 print(f"  skip {test_graph_paths.display(node)}: {test_graph_paths.display(str(detail.get('reason')))}", file=out)
-        elif info['state'] != 'green':
-            print(f"  accepted {info['state']}: {test_graph_paths.display(path)} ({test_graph_paths.display(accepted[path])})", file=out)
     if gaps:
         print('gaps:', file=out)
         for path in sorted(gaps):

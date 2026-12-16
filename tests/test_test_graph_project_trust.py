@@ -103,7 +103,6 @@ def test_status_does_not_run_a_tracked_compiler(monkeypatch, tmp_path):
                     'commit', '-qm', 'fixture'], check=True)
     monkeypatch.setattr(shared, 'source_hashes', lambda *args, **kwargs: {})
     monkeypatch.setattr(build, '_sdk', lambda: {'path': '/sdk', 'version': 'test'})
-    monkeypatch.setattr(status, 'read_accepted', lambda *args, **kwargs: {})
     monkeypatch.setattr(trees, 'read_worktree', lambda *args: ({}, {}))
     monkeypatch.setattr(status, 'with_skip_mark_leftout', lambda tree, config: config)
     monkeypatch.setattr(status, 'board_report', lambda *args, **kwargs: {'files': {}})

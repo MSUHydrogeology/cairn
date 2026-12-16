@@ -1,3 +1,4 @@
+# Test host: posix
 # SPDX-License-Identifier: MIT
 """What a person relies on from the usage meter, exercised through its command line.
 

@@ -1,3 +1,4 @@
+# Test host: posix
 """How the session tool finds, validates and trusts the interpreter its project binds.
 
 The binding lives in per-worktree Git administration, while the executable it

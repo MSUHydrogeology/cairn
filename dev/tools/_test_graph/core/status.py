@@ -6,8 +6,7 @@
 
 The project adapters own candidate verification, selection and release
 admission. This module owns the read-only projection of saved results into
-green, skipped, failed and stale files (``board_report``), the verdict over a required set, the accepted-failures
-file ``graph_accepted.txt`` (``read_accepted``) and the ``status`` command that prints them.
+green, skipped, failed and stale files (``board_report``), the verdict over a required set, and the ``status`` command.
 
 Promises:
 - ``status`` writes no test results or store folder (updating only ``facts.json`` when ``.git/test-graph/`` already
@@ -109,20 +108,16 @@ def status_command(root, board, pathStore, out, err, *, config):
     """Print each test file's state and whether the tree is all green; return 0, 1, 2 or 3. Runs and writes nothing.
 
     Prints the report of every file's state, the counts of green, skipped, failed, stale and no-record
-    files, the environment line, then every file that is not green with its state and, if accepted, the
-    reason. Status 0 only if every listed test file is green, or skipped or failed and named for this
-    platform in ``graph_accepted.txt``, and this environment is one the graph accepted. Status 1: any
-    stale or no-record file, any skipped or failed file not accepted, or an unaccepted environment.
-    Status 2: a malformed accepted file or an unexpected failure. Status 3: an empty graph. An accepted
-    entry for a file that is green or not in the tree is a warning only. The accepted file never makes a
-    file green, and ``run`` never reads it. Every string from the tree or the accepted file is printed
-    through ``_safe``.
+    files, the environment line, then every file that is not green with its state. Status 0 requires every
+    applicable file green and an accepted environment. Status 1 reports a gap or unaccepted environment;
+    status 2 refuses invalid input; status 3 reports an empty graph.
 
     Promises:
     - Report the number of partial tests included on this host without changing the verdict.
     """
+    tree, ids = trees.read_worktree(root, config)
     try:
-        accepted = read_accepted(root, config=config, err=err)
+        config = with_skip_mark_leftout(tree, config)
     except ValueError as error:
         print(f'status: {paths.display(str(error))}', file=err)
         return 2
@@ -132,8 +127,6 @@ def status_command(root, board, pathStore, out, err, *, config):
         print('the graph is empty: nothing has been recorded for this repository and its test settings'
               f'{reason}', file=out)
         return 3
-    tree, ids = trees.read_worktree(root, config)
-    config = with_skip_mark_leftout(tree, config)
     markOut = sorted(config.get('ordinaryLeftOut', frozenset()))
     report = _on_host(board_report(board, tree, ids, config=config), config)
     render_board(report, out, codeLabel='package' if config['packagePrefix'] else 'code-root')
@@ -155,9 +148,7 @@ def status_command(root, board, pathStore, out, err, *, config):
     rows, counts = [], dict.fromkeys(('green', 'skipped', 'failed', 'stale', 'no record'), 0)
     projection = project(
         board, files,
-        lambda path, _board: '' if (
-            files[path]['state'] == 'green' or
-            files[path]['state'] in ('skipped', 'failed') and accepted.get(path) is not None)
+        lambda path, _board: '' if files[path]['state'] == 'green'
         else files[path]['reason'] or files[path]['state'],
         admitted=True)
     for path, info in sorted(files.items()):
@@ -165,10 +156,8 @@ def status_command(root, board, pathStore, out, err, *, config):
         counts[state] += 1
         if state == 'green':
             continue
-        reason = accepted.get(path) if state in ('skipped', 'failed') else None
         detail = f' ({info["reason"]})' if state == 'stale' else ''
-        shown = f'accepted: {paths.display(reason)}' if reason is not None else 'NOT accepted'
-        rows.append(f'  {paths.display(path)}  {state}{detail}  {shown}')
+        rows.append(f'  {paths.display(path)}  {state}{detail}')
     print(f'status: {len(files)} test file(s): ' + ', '.join(f'{name} {count}' for name, count in counts.items()),
           file=out)
     print(f"partial tests: {sum(info['reader_partial'] for info in files.values())}", file=out)
@@ -184,32 +173,16 @@ def status_command(root, board, pathStore, out, err, *, config):
     if rows:
         print('not green:', file=out)
         print('\n'.join(rows), file=out)
-    leftOut = config.get('ordinaryPlatform')
-    for path in sorted(accepted):
-        if leftOut is not None and path in tree and path not in leftOut:
-            continue
-        if path not in files or files[path]['state'] == 'green':
-            reason = ('not in the tree or left out by its platform skip mark' if path not in files
-                      else 'it is green')
-            print(f'warning: stale acceptance: {paths.display(path)} ({reason})', file=out)
     blocking = len(projection['gaps'])
     problems = blocking + (not environment)
-    verdict = 'all green: every test file is green or accepted for this platform'
+    verdict = 'all green: every applicable test file is green'
     if problems:
-        verdict = f'not all green: {blocking} file(s) not green or accepted' + (
+        verdict = f'not all green: {blocking} file(s) not green' + (
             '' if environment else ', environment not accepted')
     if markOut:
         verdict += f"; {len(markOut)} test file(s) left out by this platform's skip mark"
     print(verdict, file=out)
     return 1 if problems else 0
-# ``status``: the one fixed, tracked file (in the tests root) that names the skipped or failed files a release accepts.
-_ACCEPTED_NAME = 'graph_accepted.txt'
-_OLD_ACCEPTED_NAME = 'board_accepted.txt'  # its earlier name: still read, with a note to rename it
-_ACCEPTED_LIMIT = 64 * 1024
-_ACCEPTED_PLATFORM = re.compile(r'\*|[a-z][a-z0-9_]*')
-_ACCEPTED_REASON = 400
-
-
 def _board_file_reason(pathStore, *, config):
     """Explain a graph read without quoting arbitrary stored text."""
     board, reason = test_graph_store.read_store_file(Path(pathStore) / test_graph_store.GRAPH_NAME)
@@ -262,43 +235,34 @@ def classify_file(collected, outcomes):
 def _file_marks(path, raw, config):
     """Return a test file's marks from its reader's ``file_marks`` hook, or None when its reader has none.
 
-    A source whose marks cannot be established reads as having none here; the release check refuses it.
+    Propagate an invalid declaration to the caller.
     """
     hook = getattr(languages.reader_for(path), 'file_marks', None)
     if hook is None:
         return None
-    try:
-        return hook(path, raw, config=config)
-    except ValueError:
-        return None
-
-
-def _applicable_paths(tree, *, config):
-    """Return the listed test paths this host's skip marks do not leave out, from the tree's bytes only.
-
-    ``tree`` is ``{path: bytes}``. A reader without ``file_marks``, and settings that leave skipping unverifiable,
-    leave nothing out.
-    """
-    return {path for path, raw in tree.items()
-            if test_graph_environment.is_listed(path, config=config)
-            and not ((found := _file_marks(path, raw, config)) is not None and found['left_out'])}
+    return hook(path, raw, config=config)
 
 
 def with_skip_mark_leftout(tree, config):
     """Return ``config`` with ``ordinaryLeftOut``: the listed test files this host's skip marks leave out.
 
-    Set only when no roster decides (``ordinaryPlatform`` is None); a roster run returns ``config`` unchanged.
+    Explicit declarations also apply when a roster decides membership; inferred skips apply without a roster.
     Computed from the ``tree`` bytes the caller has just read. Release paths never call it.
 
     Promises:
     - Return a copy of ``config`` with ``ordinaryLeftOut``: the listed test files in ``tree`` that this host's skip
       marks leave out.
-    - Return ``config`` unchanged when a roster decides the host's files (``ordinaryPlatform`` is set).
+    - Intersect explicit declarations with the roster, if present.
     """
-    if config.get('ordinaryPlatform') is not None:
-        return config
-    applicable = _applicable_paths(tree, config=config)
-    leftOut = frozenset(path for path in tree if test_graph_environment.is_listed(path, config=config) and path not in applicable)
+    roster = config.get('ordinaryPlatform')
+    leftOut = set()
+    for path, raw in tree.items():
+        if not test_graph_environment.is_listed(path, config=config):
+            continue
+        found = _file_marks(path, raw, config)
+        if found and found['left_out'] and (roster is None or path in found['marks']):
+            leftOut.add(path)
+    leftOut = frozenset(leftOut)
     return dict(config, ordinaryLeftOut=leftOut)
 
 
@@ -600,71 +564,3 @@ def is_admitted(board, fingerprint, *, ignore_runner_files=False):
         return any(environment_scope(entry, ()) == environment_scope(fingerprint, ()) for entry in entries)
     return all(any(environment_scope(entry, (backend,)) == environment_scope(fingerprint, (backend,))
                    for entry in entries) for backend in backends)
-
-
-def read_accepted(root, *, config, err=None):
-    """Return ``{test path: reason}`` for this platform from ``graph_accepted.txt`` in the tests root.
-
-    The one fixed file; a missing file is no entries. A file under the earlier name ``board_accepted.txt`` is read
-    the same way, with a line on ``err`` saying to rename it; both names present is refused. It must be a plain regular file of at most 64 KiB
-    and strict UTF-8, parsed by hand. A line is blank, a ``#`` comment, or ``<platform> <test path>
-    <reason>`` with the platform ``sys.platform``'s kind of name (lowercase letters, digits, ``_``) or
-    ``*``, a path that is a test file of the listing under the tests root with no empty, ``.`` or
-    ``..`` part, and a reason of at most 400 characters. Every line is checked, whatever its platform;
-    only this platform's (and ``*``) are returned. The text is data: it is never a path to open, an
-    argument or a command. A malformed file raises ``ValueError`` naming the line (no file content).
-
-    Promises:
-    - Return ``{test path: reason}`` for this platform and ``*`` from the accepted
-      file; a missing file gives no entries.
-    - Read the earlier file name with a note on ``err`` to rename it; refuse both
-      names present.
-    - Refuse, with ``ValueError`` naming the line and no file content, a file over
-      64 KiB, not UTF-8 or not a plain regular file, and a malformed line,
-      unknown test path or reason over 400 characters.
-    """
-    shown = config['testsPrefix'] + _ACCEPTED_NAME
-    shownOld = config['testsPrefix'] + _OLD_ACCEPTED_NAME
-    pathFile = Path(root).joinpath(*shown.split('/'))
-    pathOld = Path(root).joinpath(*shownOld.split('/'))
-    kernel = paths.file_service()
-    found = {}
-    for name, path in ((shown, pathFile), (shownOld, pathOld)):
-        try:   # a link at the file is refused: this is a file the graph's own commands may rewrite
-            found[name] = kernel.read_regular_bytes(path, _ACCEPTED_LIMIT, root=path.parent)
-        except FileNotFoundError:
-            continue
-        except kernel.RegularFileTooLarge:
-            raise ValueError(f'{name} is over {_ACCEPTED_LIMIT // 1024} KiB') from None
-        except (OSError, kernel.FileError):
-            raise ValueError(f'{name} is not a plain regular file') from None
-    if len(found) == 2:
-        raise ValueError(f'both {shownOld} and {shown} exist; keep only {shown}')
-    if not found:
-        return {}
-    (name, raw), = found.items()
-    if name == shownOld:
-        print(f'rename {shownOld} to {shown}', file=sys.stderr if err is None else err)
-    shown = name
-    try:
-        text = raw.decode('utf-8')
-    except UnicodeError:
-        raise ValueError(f'{shown} is not valid UTF-8') from None
-    accepted = {}
-    for number, line in enumerate(text.split('\n'), 1):
-        line = line.strip()
-        if not line or line.startswith('#'):
-            continue
-        parts = line.split(None, 2)
-        if len(parts) != 3:
-            raise ValueError(f'line {number}: expected "<platform> <test path> <reason>"')
-        platform, path, reason = parts
-        if not _ACCEPTED_PLATFORM.fullmatch(platform):
-            raise ValueError(f'line {number}: the platform must be a name such as win32 or linux, or *')
-        if not (test_graph_store.valid_path(path, config=config) and test_graph_environment.is_listed(path, config=config)):
-            raise ValueError(f'line {number}: the path is not a test file the graph lists under the tests root')
-        if len(reason) > _ACCEPTED_REASON:
-            raise ValueError(f'line {number}: the reason is over {_ACCEPTED_REASON} characters')
-        if platform in ('*', sys.platform):
-            accepted.setdefault(path, reason)
-    return accepted

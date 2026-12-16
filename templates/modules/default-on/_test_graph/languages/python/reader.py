@@ -739,7 +739,7 @@ class _PythonReader(scan.Reader):
     is_folder_setup = staticmethod(is_folder_setup)
     is_package_init = staticmethod(is_package_init)
     setup_module_candidates = staticmethod(setup_module_candidates)
-    file_marks = staticmethod(file_marks)  # Python's own hooks (``marks.py``), not the shared ``Test host:`` ones
+    file_marks = staticmethod(file_marks)  # Python's source and native decorator reader
     declared_skip = staticmethod(declared_skip)
     SETUP_REGISTRATION_UNIT = '@pytest_plugins'
 

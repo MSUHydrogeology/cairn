@@ -1,3 +1,4 @@
+# Test host: posix
 # SPDX-License-Identifier: MIT
 """How the Meter's provider readers attribute a mapped Windows folder label.
 

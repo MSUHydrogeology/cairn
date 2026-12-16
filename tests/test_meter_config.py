@@ -1,3 +1,4 @@
+# Test host: posix
 # SPDX-License-Identifier: MIT
 """What the Meter's configuration reader accepts and refuses.
 

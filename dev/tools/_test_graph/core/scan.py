@@ -410,9 +410,7 @@ class Reader:
             raise NativeMarkError(f'native marks: {path} cannot be read', 'marks-malformed') from error
         opening = {number for number, _text in source.header()}
         for number, host in source.declarations():
-            if host not in ('nt', 'posix'):
-                raise NativeMarkError(f'native marks: {path} line {number} names a host other than nt or posix',
-                                      'marks-malformed')
+            host = test_host('Test host:' + host, path, number)
             case = source.declared_case(number)
             if case is not None:
                 key = f'{path}::{case}'
@@ -483,6 +481,24 @@ class Cases:
 
 _HOST = re.compile(r'Test host:(.*)')
 _STATEMENT_LINES = 50  # a skip form longer than this many lines is cut there
+
+
+def test_host(comment, path, line):
+    """Read a host declaration from comment text, refusing invalid values.
+
+    Promises:
+    - Return nt or posix for a declaration and None for another comment.
+    - Refuse another declared value with its path and line.
+    """
+    from .release import NativeMarkError
+    found = _HOST.fullmatch(comment.strip())
+    if not found:
+        return None
+    host = found[1].strip()
+    if host not in ('nt', 'posix'):
+        raise NativeMarkError(f'native marks: {path} line {line} names a host other than nt or posix',
+                              'marks-malformed')
+    return host
 
 
 def case_pattern(pattern, form='{name}', flags=0):

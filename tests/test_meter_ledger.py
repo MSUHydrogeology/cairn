@@ -1,3 +1,4 @@
+# Test host: posix
 # SPDX-License-Identifier: MIT
 """The Meter's ledger lock.
 

@@ -67,7 +67,7 @@ def _build_parser():
     replay = sub.add_parser('replay', help='measure select over a list of commits')
     replay.add_argument('--commits', required=True, help='file with one revision per line')
     sub.add_parser('status', help='show which test files are green, stale or failed, and whether the tree is all '
-                                  'green or accepted (exit 0, or 1 not all green, 2 malformed accepted file, '
+                                  'green (exit 0, or 1 not all green, 2 refused, '
                                   '3 empty graph); runs no test')
     parserRoster = sub.add_parser('roster', help='list or check Cairn’s test roster: '
                                   'check, list [TIER] [--json], release-files [--host H], release-only [--host H]')
@@ -366,12 +366,11 @@ def main(argv=None, out=None, err=None, start=None):
     the fallbacks and the not-analyzed paths go to ``err``. A revision that
     starts with ``-`` or does not verify is refused with status 2.
 
-    ``status`` prints each test file's state and says from the records whether the tree is all green or
-    accepted, without running a test (see ``status.status_command``). It writes no test results or
+    ``status`` prints each test file's state and says from the records whether the tree is all green,
+    without running a test (see ``status.status_command``). It writes no test results or
     store folder (updating only ``facts.json`` when ``.git/test-graph/`` already exists).
-    Status 0: every listed test file is green, or skipped or failed and accepted for this platform, and the
-    environment is accepted; 1: a stale or no-record file, an unaccepted skipped or failed file, or an
-    unaccepted environment; 2: a malformed accepted file, usage or an unexpected failure; 3: an empty graph,
+    Status 0: every applicable test file is green and the environment is accepted; 1: a file is not green or the
+    environment is not accepted; 2: usage or an unexpected failure; 3: an empty graph,
     or the store was refused (not a repository, not its top folder, a link).
 
     ``roster ...`` passes its arguments to the test roster module (``check``, ``list``, ``release-files``,

@@ -619,3 +619,31 @@ def test_the_release_check_loads_the_roster_module_from_the_candidate(tmp_path, 
         with pytest.raises(ValueError) as refused:
             release.lock_report(ROOT, committed)
     assert planted_name in str(refused.value)
+
+
+def test_release_rosters_intersect_python_host_declarations(project):
+    with (project / 'pyproject.toml').open('a', encoding='utf-8') as config:
+        config.write('\n[tool.test_graph_roster]\nsystem_independent = []\nrelease_only = []\n'
+                     'tiers = [{name = "general", patterns = ["test_*"]}]\n')
+    (project / TARGET).write_text('# Test host: nt\n\ndef test_it(): pass\n', encoding='utf-8')
+    (project / NEIGHBOR).write_text('# Test host: posix\n\ndef test_it(): pass\n', encoding='utf-8')
+    _commit_fixture(project, 'pyproject.toml', TARGET, NEIGHBOR)
+    windows, _ = _invoke(project, 'roster', 'release-files', '--host', 'windows')
+    linux, _ = _invoke(project, 'roster', 'release-files', '--host', 'linux')
+    assert TARGET in windows and NEIGHBOR not in windows
+    assert NEIGHBOR in linux and TARGET not in linux
+
+
+def test_conflicting_declarations_refuse_public_commands(project, monkeypatch):
+    monkeypatch.setattr(sys, 'dont_write_bytecode', True)
+    with (project / 'pyproject.toml').open('a', encoding='utf-8') as config:
+        config.write('\n[tool.test_graph_roster]\nsystem_independent = []\nrelease_only = []\n'
+                     'tiers = [{name = "general", patterns = ["test_*"]}]\n')
+    (project / TARGET).write_text(
+        '# Test host: posix\n# Test host: nt\ndef test_it(): pass\n', encoding='utf-8')
+    _commit_fixture(project, 'pyproject.toml', TARGET)
+    for command in (('run', '--preview', '--files', TARGET), ('status',),
+                    ('roster', 'release-files', '--host', 'windows'),
+                    ('run', '--release'), ('run', '--release-spot-check', '--seed', '6')):
+        _, err = _invoke(project, *command, status=2)
+        assert TARGET in err
