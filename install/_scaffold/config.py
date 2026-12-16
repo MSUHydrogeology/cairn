@@ -1179,6 +1179,7 @@ _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("skills/_lib/_bounded/inspection.py", "dev/tools/_bounded/inspection.py", True),
     ("skills/_lib/_bounded/files/__init__.py", "dev/tools/_bounded/files/__init__.py", True),
     ("skills/_lib/_bounded/files/checked.py", "dev/tools/_bounded/files/checked.py", True),
+    ("skills/_lib/_bounded/files/regular.py", "dev/tools/_bounded/files/regular.py", True),
     ("skills/_lib/_bounded/files/windows.py", "dev/tools/_bounded/files/windows.py", True),
     ("skills/_lib/_bounded/process/__init__.py", "dev/tools/_bounded/process/__init__.py", True),
     ("skills/_lib/_bounded/process/jobs.py", "dev/tools/_bounded/process/jobs.py", True),

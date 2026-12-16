@@ -8,7 +8,7 @@ files already in an archive folder, which keep their bytes.
 
 Guards:
 - dev/tools/archive.py
-- dev/tools/_bounded/files/__init__.py::write_replacing
+- dev/tools/_bounded/files/regular.py::write_replacing
 - dev/tools/_security/content/__init__.py
 - tests/fixtures/redteam/malicious.txt
 

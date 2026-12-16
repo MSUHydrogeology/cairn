@@ -4,8 +4,8 @@ Guards:
 - templates/modules/team-gated/prose.py
 - templates/modules/team-gated/_prose/diff.py
 - templates/modules/team-gated/_prose/replace.py
-- templates/skills/_lib/_bounded/files/__init__.py::open_regular
-- templates/skills/_lib/_bounded/files/__init__.py::write_replacing
+- templates/skills/_lib/_bounded/files/regular.py::open_regular
+- templates/skills/_lib/_bounded/files/regular.py::write_replacing
 - dev/tools/_git_read/**
 
 Whole-file guard reasons:

@@ -17,7 +17,8 @@ _CONTENT = "_security/content/__init__.py"
 _SWEEP = "_security/sweep/__init__.py"
 _PROCESS = ("_bounded/inspection.py", *("_bounded/process/" + name for name in (
     "__init__.py", "jobs.py", "posix.py", "windows.py")))
-_FILES = tuple("_bounded/files/" + name for name in ("__init__.py", "windows.py", "checked.py"))
+_FILES = tuple("_bounded/files/" + name for name in (
+    "__init__.py", "windows.py", "checked.py", "regular.py"))
 _NETWORK = (
     "_security/network/__init__.py",
     "_security/network/report.py",

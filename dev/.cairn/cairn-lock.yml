@@ -48,7 +48,7 @@
     },
     {
       "dst": "CHANGELOG.md",
-      "hash": "sha256:026473065e8d18b5600f362595c20d39dac5d64f15e11e902f130e69c47ec74a",
+      "hash": "sha256:c5d3c22cece100cf5ab993ee4ba8276e430e162766a3ac49361cf10aff512393",
       "living_state": true,
       "src": "core/CHANGELOG.md",
       "unrecoverable_base": true,
@@ -138,7 +138,7 @@
     },
     {
       "dst": "dev/PLANNING.md",
-      "hash": "sha256:8af7ac29e270a7efe11ada94f55bb5e6c222a52b715e85acb128fb5797aeff17",
+      "hash": "sha256:f3dd1bee109c4a28cdc237abf4b32b0437f2312b5e5695de092fc4007e9977ba",
       "living_state": true,
       "src": "core/dev/PLANNING.md",
       "unrecoverable_base": true,
@@ -414,9 +414,8 @@
       "verbatim": true
     },
     {
-      "base_hash": "sha256:1288709c7aab34e1b3ebe62d198a2c6cccbbf39f4ed0296468173f0cd5f835c3",
       "dst": "dev/tools/_bounded/files/__init__.py",
-      "hash": "sha256:8ff6aa3145347fdabb33e63031e931854ed7940933e0236352fde79d6181dc9a",
+      "hash": "sha256:03e7c463c81f79fae6b69ce99fa4e76dbeef31a4e563b86a189ba983760659bb",
       "src": "skills/_lib/_bounded/files/__init__.py",
       "verbatim": true
     },
@@ -424,6 +423,12 @@
       "dst": "dev/tools/_bounded/files/checked.py",
       "hash": "sha256:35240d94462496ea2d9d108bea408f308f9b22d2289654359e6e88bd2665d382",
       "src": "skills/_lib/_bounded/files/checked.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_bounded/files/regular.py",
+      "hash": "sha256:a4f172e3c151d83305574ea9eda7136f5de23557a5505b844bbf8d0ffe1faf43",
+      "src": "skills/_lib/_bounded/files/regular.py",
       "verbatim": true
     },
     {
@@ -752,7 +757,7 @@
     },
     {
       "dst": "dev/tools/_security/core/__init__.py",
-      "hash": "sha256:05f606ef3566a90324f4623213615e508376b97b0ca09a39e2801200bbc99d57",
+      "hash": "sha256:e7600152720b78e752b3071414d431d36fcfd0d8646b02cda09514f5614e6f36",
       "src": "modules/team-gated/_security/core/__init__.py",
       "verbatim": true
     },

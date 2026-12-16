@@ -2,21 +2,21 @@
 
 Guards:
 - templates.skills._lib._session.contained.open_directory
-- templates/skills/_lib/_bounded/files/__init__.py::RegularFileTooLarge
+- templates/skills/_lib/_bounded/files/regular.py::RegularFileTooLarge
 - templates.skills._lib._session.contained.assert_not_linked
 - templates.skills._lib._session.contained.read_regular_bytes
-- templates/skills/_lib/_bounded/files/__init__.py::linked
-- templates/skills/_lib/_bounded/files/__init__.py::ordinary_path_components
-- templates/skills/_lib/_bounded/files/__init__.py::is_link
-- templates/skills/_lib/_bounded/files/__init__.py::open_directory
-- templates/skills/_lib/_bounded/files/__init__.py::open_regular
-- templates/skills/_lib/_bounded/files/__init__.py::regular_file_key
-- templates/skills/_lib/_bounded/files/__init__.py::path_has_link
-- templates/skills/_lib/_bounded/files/__init__.py::read_regular_bytes
-- templates/skills/_lib/_bounded/files/__init__.py::write_replacing
-- templates/skills/_lib/_bounded/files/__init__.py::stage_bytes
-- templates/skills/_lib/_bounded/files/__init__.py::replace_staged
-- templates/skills/_lib/_bounded/files/__init__.py::discard_staged
+- templates/skills/_lib/_bounded/files/regular.py::linked
+- templates/skills/_lib/_bounded/files/regular.py::ordinary_path_components
+- templates/skills/_lib/_bounded/files/regular.py::is_link
+- templates/skills/_lib/_bounded/files/regular.py::open_directory
+- templates/skills/_lib/_bounded/files/regular.py::open_regular
+- templates/skills/_lib/_bounded/files/regular.py::regular_file_key
+- templates/skills/_lib/_bounded/files/regular.py::path_has_link
+- templates/skills/_lib/_bounded/files/regular.py::read_regular_bytes
+- templates/skills/_lib/_bounded/files/regular.py::write_replacing
+- templates/skills/_lib/_bounded/files/regular.py::stage_bytes
+- templates/skills/_lib/_bounded/files/regular.py::replace_staged
+- templates/skills/_lib/_bounded/files/regular.py::discard_staged
 
 Checks:
 - A link or named pipe is refused without being followed or waited on.

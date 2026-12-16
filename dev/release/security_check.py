@@ -998,7 +998,7 @@ _GIT_READER_DIR = "dev/tools/_git_read/"
 _GIT_READER_PATHS = tuple(_GIT_READER_DIR + name for name in (
     "__init__.py", "paths.py", "worker.py", "reads.py", "hook_index.py"))
 _SERVICE_PATHS = tuple("dev/tools/_bounded/" + name for name in (
-    "inspection.py", "files/__init__.py", "files/checked.py", "files/windows.py",
+    "inspection.py", "files/__init__.py", "files/checked.py", "files/regular.py", "files/windows.py",
     "process/__init__.py", "process/jobs.py", "process/posix.py", "process/windows.py"))
 _RELEASE_SWEEP_POLICY_PATH = "dev/release/portable_security_policy.json"
 

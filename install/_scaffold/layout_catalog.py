@@ -123,6 +123,7 @@ LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/_lib/_bounded/inspection.py', 'dev/tools/_bounded/inspection.py', True, 'templates/skills/_lib/_bounded/inspection.py', 'dev/tools/_bounded/inspection.py'),
     ('skills', 'templates/skills/_lib/_bounded/files/__init__.py', 'dev/tools/_bounded/files/__init__.py', True, 'templates/skills/_lib/_bounded/files/__init__.py', 'dev/tools/_bounded/files/__init__.py'),
     ('skills', 'templates/skills/_lib/_bounded/files/checked.py', 'dev/tools/_bounded/files/checked.py', True, 'templates/skills/_lib/_bounded/files/checked.py', 'dev/tools/_bounded/files/checked.py'),
+    ('skills', 'templates/skills/_lib/_bounded/files/regular.py', 'dev/tools/_bounded/files/regular.py', True, 'templates/skills/_lib/_bounded/files/regular.py', 'dev/tools/_bounded/files/regular.py'),
     ('skills', 'templates/skills/_lib/_bounded/files/windows.py', 'dev/tools/_bounded/files/windows.py', True, 'templates/skills/_lib/_bounded/files/windows.py', 'dev/tools/_bounded/files/windows.py'),
     ('skills', 'templates/skills/_lib/_bounded/process/__init__.py', 'dev/tools/_bounded/process/__init__.py', True, 'templates/skills/_lib/_bounded/process/__init__.py', 'dev/tools/_bounded/process/__init__.py'),
     ('skills', 'templates/skills/_lib/_bounded/process/jobs.py', 'dev/tools/_bounded/process/jobs.py', True, 'templates/skills/_lib/_bounded/process/jobs.py', 'dev/tools/_bounded/process/jobs.py'),

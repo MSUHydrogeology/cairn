@@ -20,7 +20,7 @@ Guards:
 - templates/modules/team-gated/architecture_review_template.md
 - dev.tools._bounded.files.windows.WindowsAPI.enumerate
 - dev/tools/_session/contained.py::read_regular_bytes
-- dev/tools/_bounded/files/__init__.py::read_regular_bytes
+- dev/tools/_bounded/files/regular.py::read_regular_bytes
 - dev.tools._bounded.files.windows.WindowsAPI.read
 - dev.tools._bounded.files.windows.WindowsAPI.info
 - dev.tools._bounded.files.windows.WindowsAPI.open
@@ -522,8 +522,8 @@ def test_public_map_keeps_critical_helpers_in_their_declared_homes(
             "templates/skills/_lib/_session/encoder.py": 1,
         },
         "read_regular_bytes": {
-            "dev/tools/_bounded/files/__init__.py": 1,
-            "templates/skills/_lib/_bounded/files/__init__.py": 1,
+            "dev/tools/_bounded/files/regular.py": 1,
+            "templates/skills/_lib/_bounded/files/regular.py": 1,
             "dev/tools/_session/contained.py": 1,
             "templates/skills/_lib/_session/contained.py": 1,
             "install/_scaffold/security.py": 1,

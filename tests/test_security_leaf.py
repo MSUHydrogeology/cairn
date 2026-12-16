@@ -25,10 +25,10 @@ Guards:
 - install._scaffold.security.write_by_replacing
 - install._scaffold.security.stage_exclusive
 - install._scaffold.security.replace_staged
-- templates/skills/_lib/_bounded/files/__init__.py::stage_bytes
-- templates/skills/_lib/_bounded/files/__init__.py::replace_staged
-- templates/skills/_lib/_bounded/files/__init__.py::discard_staged
-- templates/skills/_lib/_bounded/files/__init__.py::read_regular_bytes
+- templates/skills/_lib/_bounded/files/regular.py::stage_bytes
+- templates/skills/_lib/_bounded/files/regular.py::replace_staged
+- templates/skills/_lib/_bounded/files/regular.py::discard_staged
+- templates/skills/_lib/_bounded/files/regular.py::read_regular_bytes
 
 Whole-file guard reasons:
 install/_scaffold/__init__.py — document

@@ -29,7 +29,7 @@ Guards:
 - dev.tools._intent.hooks.cmd_install_hook
 - dev.tools._intent.hooks._refresh_hook
 - dev.tools._intent.hooks._replace_inspected_hook
-- dev/tools/_bounded/files/__init__.py::regular_file_key
+- dev/tools/_bounded/files/regular.py::regular_file_key
 - dev/tools/intent.py
 - dev.tools._intent.cli._cmd_auto_release
 - dev.tools._intent.cli._cmd_claim
