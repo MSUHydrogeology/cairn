@@ -64,3 +64,11 @@ Exercise `prose.py counts` and `prose.py check` through their public entries on 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Terra (Reviewer) -- 2026-12-16
+
+I found no specific plan defect in the checks below. The Maintainer decides whether the plan is ready to implement.
+
+I compared the plan with the accepted proposal at `e557c94d1`: the plan retains registered counts, dated snapshots, visible skips, optional installation, five retired versions, preservation of edited files and registries, and the Quickstart handoff. I read the existing `templates/modules/default-on/verify_counts.py` parser and verifier, `measurements.py` registry and Git counter, and `dev/tools/prose.py` loader and combined command at that commit. The plan names their existing services and preserves the closed measurement allowlist and path containment. I searched for `count_lines`, `git_commits_in_range`, `verify_counts`, and `measurements.json`; the known implementations, installer entries and lockfile reference appeared. I found no additional general counter to reuse.
+
+The planned public-entry checks cover malformed and unknown markers, missing dependencies, unsafe targets, snapshots and upgrade preservation. I have not established that the new loader binds the two delivered helpers correctly or that every historical hash is registered; implementation and its installer checks must establish those facts. I ran no graph tests, as directed by the Maintainer. The separate plan Security Review addresses trust boundaries.
