@@ -1,7 +1,7 @@
 # Plan: Remove the old pytest shuffle exception
 
 **Source proposal**: [Retire the quality gate’s exception to the pytest rule](../proposals/2026-12-16-codex-retire-pytest-shuffle-bypass.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual c71c53c8a (Terra, 2026-12-16), plan security a9bbfb419 (Sol, 2026-12-16)
@@ -45,6 +45,16 @@ Run the existing static commands on Cairn and on a disposable project with a pla
 Use a temporary suite with the real pytest controls and a test that leaves a marker. Collection alone must succeed. Adding the retired flag must produce an unrecognized argument error. A plain run must reach the graph-only refusal. None may leave a marker. Use the existing graph helper for a positive control on the temporary suite only. Check the separate graph shuffle by reading its runner and plugin. Inspect the XML fixture change against its assertions.
 
 Run the graph selector and coverage report on the committed implementation. Use the selected ordinary files that directly check the changed controls and tool, including `test_broad_run_guard.py` and `test_native_marks_collection.py` where applicable. Rely on the normal graph launch for the positive run. A common setup change may make unrelated passes stale. Leave those and release-only files to the next authorized refresh.
+
+### Evidence at c07a4f61b
+
+I ran `python -B dev/tools/test_graph.py select 951b69ef7 c07a4f61b` and the matching `coverage` comparison. The selector listed 89 ordinary files. Coverage exited 1 for two new uncovered documents, the checklist and the decision log. The prose tools check them. Neither has a behavior to test by pinning its words. There were no incomplete comparisons or new unresolved code guards.
+
+On Mac with Cairn Python 3.13.13, `python -B dev/tools/test_graph.py run --cross-platform -n 2 --files` on `test_verification_boundaries.py`, `test_broad_run_guard.py`, `test_native_marks_collection.py`, and `test_quality_gate_components.py` recorded four passes, 57 cases, no skips. The shared setup changed. The graph reports 132 stale files outside that run. The Maintainer stopped the cut. I ran no release-only check, spot check, or remote suite.
+
+In a disposable directory I copied the real conftest and used one marker-writing test. With `python -B -m pytest tests -q -p no:cacheprovider`, `--collect-only` exited 0. Adding `--quality-gate-shuffle-seed=7` to collection exited 4 for an unrecognized option. The plain command exited 4 with the graph instruction. Only the scratch graph option helper allowed the body to run. The graph runner and plugin still use their own `--graph-shuffle-seed`.
+
+The static command caught both planted problems and exempted the live callback. All six retired options and the old check name failed argument parsing. The static checks passed on Cairn, as did the 166-file roster, installer integrity, and prose checks. I compared all 19 dated rows with their originals. The public guide retains both checklists.
 
 ## Plan costs
 
