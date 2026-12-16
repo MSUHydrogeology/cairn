@@ -76,7 +76,7 @@ def _decode_strict(raw: bytes) -> str | None:
 def _parse_child_object(text: str) -> dict[str, Any] | None:
     try:
         obj = json.loads(text)
-    except json.JSONDecodeError:
+    except (ValueError, RecursionError):
         return None
     return obj if isinstance(obj, dict) else None
 

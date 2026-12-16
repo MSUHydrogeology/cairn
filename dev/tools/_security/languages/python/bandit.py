@@ -114,7 +114,7 @@ def load_bandit_policy(repo_root: Path) -> BanditPolicy:
                 "the schema value must be " + _POLICY_SCHEMA)
         for key in data:
             if key not in _POLICY_KEYS:
-                raise _policy_refusal("it cannot be read")
+                raise _policy_refusal("it contains an unknown key")
         levels = {}
         for key in ("min_severity", "min_confidence"):
             value = data.get(key, "low")

@@ -829,7 +829,7 @@
     },
     {
       "dst": "dev/tools/_security/languages/python/bandit.py",
-      "hash": "sha256:a8190219fb4a6f4b3a11f0bce339a41d4a9a842600da1a19d8057689fed0301a",
+      "hash": "sha256:ded08340682fa6269490f5f3930a96551288010be2209c070f127211ac2f7a16",
       "src": "modules/team-gated/_security/languages/python/bandit.py",
       "verbatim": true
     },
@@ -949,7 +949,7 @@
     },
     {
       "dst": "dev/tools/_security/verify/results.py",
-      "hash": "sha256:ff133c397d2b35bbd5c17f8dcc9f1f08963a2e66708f5f68c7d845d9cb8cf3c9",
+      "hash": "sha256:3d1d97a0afc09e9d60dbde9a8d73e17e54f5472da1c48ecd840183b7a98be910",
       "src": "modules/team-gated/_security/verify/results.py",
       "verbatim": true
     },
