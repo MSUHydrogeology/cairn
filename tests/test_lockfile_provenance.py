@@ -10,8 +10,8 @@ Guards:
 - install._scaffold.upgrade._apply_upgrade
 - install._scaffold.upgrade._cmd_init_lock
 - install._scaffold.upgrade._cmd_finalize_lockfile
-- templates/modules/team-gated/_security/audit/__init__.py::load_lockfile
-- templates/modules/team-gated/_security/audit/__init__.py::required_apparatus_dsts
+- templates/modules/team-gated/_security/audit/preflight.py::load_lockfile
+- templates/modules/team-gated/_security/audit/preflight.py::required_apparatus_dsts
 - install._scaffold.cli.main
 - install._scaffold.lockfile._emit_lock_yaml
 

@@ -251,7 +251,7 @@
     },
     {
       "dst": "dev/modules/security.md",
-      "hash": "sha256:868427a60104083fcee7123378bc62c5e9d966fdc1e0274929bcb13bfb76c5e2",
+      "hash": "sha256:bad523c3d2ddc5a42b8908cc0586e1153d287534e8fb45e5d7c0e21cf540784b",
       "src": "modules/team-gated/security.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -763,8 +763,20 @@
     },
     {
       "dst": "dev/tools/_security/audit/__init__.py",
-      "hash": "sha256:2e4479388ccfcf5dfbc4dd171699dbcbd28602f0f51a46f5429df952f1aa3d93",
+      "hash": "sha256:37539ba323e724c5d9f9e3b6e306d088e3707100ecd07d7ad4e7c728a871d5af",
       "src": "modules/team-gated/_security/audit/__init__.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_security/audit/preflight.py",
+      "hash": "sha256:42f636bacd0401f748a0a5b1da4718f549bfb6ede360a010388ce2dfa085d2f6",
+      "src": "modules/team-gated/_security/audit/preflight.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_security/audit/tools.py",
+      "hash": "sha256:3604cfc00303e39a4ce0c98d0e28b4ba334c1834814ef8f3fa63024fcf3471e4",
+      "src": "modules/team-gated/_security/audit/tools.py",
       "verbatim": true
     },
     {
@@ -793,7 +805,7 @@
     },
     {
       "dst": "dev/tools/_security/core/__init__.py",
-      "hash": "sha256:6d4466fda7e96c841696b61e03168a456c8b116c678e54d182cf4b421be5f257",
+      "hash": "sha256:687d40de08bbe2077d09a2289a0388684dac3d323da69d9c010c7edbd259262e",
       "src": "modules/team-gated/_security/core/__init__.py",
       "verbatim": true
     },
@@ -805,19 +817,37 @@
     },
     {
       "dst": "dev/tools/_security/languages/__init__.py",
-      "hash": "sha256:72aec4b3e1e8d07c7c83fc1d5661a1a675653e9afcb9aa2928c8215d0eb33dad",
+      "hash": "sha256:ab192569a3b57ad8a6d2009eeae99cef81b5ee07fa71a61986da69f07dbe6cbc",
       "src": "modules/team-gated/_security/languages/__init__.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_security/languages/python/__init__.py",
-      "hash": "sha256:275d35c48011e2c280c2cd003156ec0fdfcbb93c6d99619887e20b822a47ddb6",
+      "hash": "sha256:b4245ba973b227af5442b8792e79107a8301426ff8b59bf7babe45e817ab74f1",
       "src": "modules/team-gated/_security/languages/python/__init__.py",
       "verbatim": true
     },
     {
+      "dst": "dev/tools/_security/languages/python/bandit.py",
+      "hash": "sha256:a8190219fb4a6f4b3a11f0bce339a41d4a9a842600da1a19d8057689fed0301a",
+      "src": "modules/team-gated/_security/languages/python/bandit.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_security/languages/python/dependencies.py",
+      "hash": "sha256:9864327d62cad3e377b5b177a2ac64fccdbfe0086a98fda110a7b9771d96d3fe",
+      "src": "modules/team-gated/_security/languages/python/dependencies.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_security/languages/python/packages.py",
+      "hash": "sha256:de2288ad5cd6563567d4d5cf5123669d0d0d9f948c421b45adcc5590956fd46b",
+      "src": "modules/team-gated/_security/languages/python/packages.py",
+      "verbatim": true
+    },
+    {
       "dst": "dev/tools/_security/network/__init__.py",
-      "hash": "sha256:701fed5949bdcd134d5aa71d50c5dd34c1f090af9d130a42ec65c84813c62d5d",
+      "hash": "sha256:cfdf892371991685e37f8d3cc4df0b6b11a4c93b7c529ee4376e40b448c762cb",
       "src": "modules/team-gated/_security/network/__init__.py",
       "verbatim": true
     },
@@ -825,6 +855,12 @@
       "dst": "dev/tools/_security/network/api.py",
       "hash": "sha256:4d47562fd86d887a0ccec0dbadb6886e99dbbd95a88a43221b5984dd5e2a729e",
       "src": "modules/team-gated/_security/network/api.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_security/network/engine.py",
+      "hash": "sha256:5ceb6ef13b3de73c0cb4826eee98bd980f38f22a36b8b79014d8eaa45be16f68",
+      "src": "modules/team-gated/_security/network/engine.py",
       "verbatim": true
     },
     {
@@ -889,8 +925,32 @@
     },
     {
       "dst": "dev/tools/_security/verify/__init__.py",
-      "hash": "sha256:2ff0d8f56b495ad76b9e9d99865eab937ddcd8e1118fd03afdd2352766eec1a7",
+      "hash": "sha256:a6db374869c2205a355381677e5bb4dfb7f24e02e4b8a78619b5f0fa5823e7a1",
       "src": "modules/team-gated/_security/verify/__init__.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_security/verify/binding.py",
+      "hash": "sha256:4840c9f17462c2c1caa1c4ea2114cd50b2453ebe8dc05261198307029d3ece3d",
+      "src": "modules/team-gated/_security/verify/binding.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_security/verify/child.py",
+      "hash": "sha256:ed90164e8f1a5d710d6fb1ebf72a659cdca5be19199fecc4e21485a4d479bfcf",
+      "src": "modules/team-gated/_security/verify/child.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_security/verify/registry.py",
+      "hash": "sha256:c4f59ad0a8f8bc88fe9a16af76541ec4600c7c782776d424a8a7fe28d272b585",
+      "src": "modules/team-gated/_security/verify/registry.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_security/verify/results.py",
+      "hash": "sha256:ff133c397d2b35bbd5c17f8dcc9f1f08963a2e66708f5f68c7d845d9cb8cf3c9",
+      "src": "modules/team-gated/_security/verify/results.py",
       "verbatim": true
     },
     {

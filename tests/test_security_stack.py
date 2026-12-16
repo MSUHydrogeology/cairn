@@ -37,24 +37,24 @@ Guards:
 - templates.skills._lib._bounded.process.run
 - templates.skills._lib._bounded.process.jobs.WindowsJob.stop
 - templates.skills._lib._bounded.inspection.group_empty
-- templates/modules/team-gated/_security/audit/__init__.py::_run_tool
+- templates/modules/team-gated/_security/audit/tools.py::run_tool
 - templates/modules/team-gated/_security/audit/__init__.py::aggregate_tier
-- templates/modules/team-gated/_security/audit/__init__.py::build_child_env
-- templates/modules/team-gated/_security/languages/python/__init__.py::classify_pip_audit_output
-- templates/modules/team-gated/_security/languages/python/__init__.py::conda_non_coverage
-- templates/modules/team-gated/_security/audit/__init__.py::describe_child_env
-- templates/modules/team-gated/_security/audit/__init__.py::integrity_preflight
-- templates/modules/team-gated/_security/audit/__init__.py::load_lockfile
-- templates/modules/team-gated/_security/languages/python/__init__.py::local_build_disposition
+- templates/modules/team-gated/_security/audit/tools.py::build_child_env
+- templates/modules/team-gated/_security/languages/python/dependencies.py::classify_pip_audit_output
+- templates/modules/team-gated/_security/languages/python/packages.py::conda_non_coverage
+- templates/modules/team-gated/_security/audit/tools.py::describe_child_env
+- templates/modules/team-gated/_security/audit/preflight.py::integrity_preflight
+- templates/modules/team-gated/_security/audit/preflight.py::load_lockfile
+- templates/modules/team-gated/_security/languages/python/packages.py::local_build_disposition
 - templates/modules/team-gated/_security/audit/__init__.py::main
-- templates/modules/team-gated/_security/audit/__init__.py::parse_pass_env
-- templates/modules/team-gated/_security/languages/python/__init__.py::resolve_declared_closure
-- templates/modules/team-gated/_security/audit/__init__.py::run_adopted_executable_gate
-- templates/modules/team-gated/_security/languages/python/__init__.py::run_bandit_pass
+- templates/modules/team-gated/_security/audit/tools.py::parse_pass_env
+- templates/modules/team-gated/_security/languages/python/packages.py::resolve_declared_closure
+- templates/modules/team-gated/_security/audit/preflight.py::run_adopted_executable_gate
+- templates/modules/team-gated/_security/languages/python/bandit.py::run_bandit_pass
 - templates/modules/team-gated/_security/audit/__init__.py::run_injection_pass
-- templates/modules/team-gated/_security/languages/python/__init__.py::run_pip_audit_pass
-- templates/modules/team-gated/_security/languages/python/__init__.py::survey_local_builds
-- templates/modules/team-gated/_security/languages/python/__init__.py::validate_python_package
+- templates/modules/team-gated/_security/languages/python/dependencies.py::run_pip_audit_pass
+- templates/modules/team-gated/_security/languages/python/packages.py::survey_local_builds
+- templates/modules/team-gated/_security/languages/python/packages.py::validate_python_package
 - templates/modules/team-gated/_security/audit/__init__.py
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._MODULE_REQUIRED_TOKENS
@@ -62,8 +62,8 @@ Guards:
 - install._scaffold.upgrade._cmd_adopt_module
 - install._scaffold.upgrade._cmd_finalize_lockfile
 - templates/modules/team-gated/_security/verify/__init__.py
-- templates/modules/team-gated/_security/languages/python/__init__.py::annotate_reachability
-- templates/modules/team-gated/_security/audit/__init__.py::escape_controls
+- templates/modules/team-gated/_security/languages/python/packages.py::annotate_reachability
+- templates/modules/team-gated/_security/audit/tools.py::escape_controls
 
 Whole-file guard reasons:
 templates/modules/team-gated/_security/audit/__init__.py — computed-load
@@ -903,20 +903,25 @@ class AuditFixture:
         object.__setattr__(self, "audit", load_security_source("audit"))
         object.__setattr__(self, "python", self.audit.plugin_for("python"))
 
+    def _owner(self, name):
+        for module in (self.audit.tools, self.audit.preflight, self.python.packages,
+                       self.python.dependencies, self.python.bandit, self.audit):
+            if hasattr(module, name):
+                return module
+        return self.python
+
     def __getattr__(self, name):
-        owner = self.audit if hasattr(self.audit, name) else self.python
-        return getattr(owner, name)
+        return getattr(self._owner(name), name)
 
     def __setattr__(self, name, value):
-        owner = self.audit if hasattr(self.audit, name) else self.python
-        setattr(owner, name, value)
+        setattr(self._owner(name), name, value)
 
     def run_bandit_pass(self, package, root):
-        return self.python.run_bandit_pass(package, root, run_tool=self.audit._run_tool)
+        return self.python.run_bandit_pass(package, root, run_tool=self.audit.tools.run_tool)
 
     def run_pip_audit_pass(self, root, *, passthrough_env=(), **kwargs):
         def run_tool(argv, *, label):
-            return self.audit._run_tool(
+            return self.audit.tools.run_tool(
                 argv, label=label, env=self.audit.build_child_env(passthrough_env))
         return self.python.run_pip_audit_pass(
             root, run_tool=run_tool,
@@ -1117,7 +1122,7 @@ class TestOrchestrator:
         assert "unavailable" in status
         assert tier == orch._AGG_INCOMPLETE and tier != orch._AGG_CLEAN
 
-    # Declared exception (internal hook): Hook: _run_tool stub (exit 2); tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
+    # Declared exception (internal hook): Hook: run_tool stub (exit 2); tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
     def test_pip_audit_tool_error_is_degraded_not_findings(self, orch, tmp_path,
                                                            monkeypatch):
         # Only pip-audit exit 1 is a vuln report; any other non-zero
@@ -1126,7 +1131,7 @@ class TestOrchestrator:
         monkeypatch.setattr(orch.shutil, "which", lambda _n: "/usr/bin/pip-audit")
         monkeypatch.setattr(orch, "active_pip_audit_version",
                             lambda: orch._PIP_AUDIT_SCHEMA_VERSION)
-        monkeypatch.setattr(orch, "_run_tool",
+        monkeypatch.setattr(orch, "run_tool",
                             lambda *a, **k: orch.ToolRun(2, "ran", "", ""))
         status, tier = orch.run_pip_audit_pass(tmp_path, allow_egress=True)
         assert tier == orch._AGG_DEGRADED and "error" in status
@@ -1134,7 +1139,7 @@ class TestOrchestrator:
             '{"dependencies": [{"name": "demo", "version": "1.0", '
             '"vulns": [{"id": "CVE-2099-0001", '
             '"fix_versions": ["1.1"]}]}], "fixes": []}')
-        monkeypatch.setattr(orch, "_run_tool",
+        monkeypatch.setattr(orch, "run_tool",
                             lambda *a, **k: orch.ToolRun(
                                 1, "ran", vulnerable, ""))
         status2, tier2 = orch.run_pip_audit_pass(tmp_path, allow_egress=True)
@@ -1143,7 +1148,7 @@ class TestOrchestrator:
     @pytest.mark.skipif(not _HAS_BANDIT,
                         reason="real bandit needed to prove the shadow did not run")
     def test_subprocess_runs_isolated_not_repo_shadow(self, orch, tmp_path):
-        # A repo-local bandit/ shadow must NOT execute. _run_tool runs
+        # A repo-local bandit/ shadow must NOT execute. run_tool runs
         # `python -I` from a neutral cwd with a sanitized env, so the shadow is
         # invisible. Assert bandit over a clean pkg is CLEAN despite the shadow.
         root, lock = self._adopter(tmp_path)
@@ -1624,7 +1629,7 @@ class TestModuleMatrix:
 # dependency-advisory-coverage -- Chunks A/B/C/D.
 #
 # MODULE LEVEL, deliberately outside the git-gated TestOrchestrator class:
-# these drive _run_tool, the child-environment builder, the argv builder and
+# these drive run_tool, the child-environment builder, the argv builder and
 # the coverage classifiers directly, so they need neither git nor an installed
 # adopter tree and add no skip row to the gate manifest. None of them needs a
 # real pip-audit either -- Cairn does not install it, and a test that required
@@ -1656,7 +1661,7 @@ def _child_env_view(orch) -> dict:
     builder. A different process is the oracle; asking the builder what it
     built would be the artifact under verification supplying its own evidence."""
     import json as _json  # noqa: PLC0415
-    run = orch._run_tool(
+    run = orch.run_tool(
         _probe("import os,sys,json; sys.stdout.write(json.dumps(dict(os.environ)))"),
         label="env-probe")
     assert run.status == "ran", run.stderr
@@ -1674,7 +1679,7 @@ _AMBIENT_STEERING = {
 }
 
 
-# Declared exception (internal hook): Hook: _run_tool stub. Degraded-never-clean mapping; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
+# Declared exception (internal hook): Hook: run_tool stub. Degraded-never-clean mapping; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
 def test_a_t1_boundary_failure_status_is_degraded_never_clean(orchb, tmp_path,
                                                               monkeypatch):
     # A-t1. A boundary status other than "ran" means the tool produced no
@@ -1686,7 +1691,7 @@ def test_a_t1_boundary_failure_status_is_degraded_never_clean(orchb, tmp_path,
     pkg.mkdir()
     for status in ("timeout", "truncated", "undecodable", "timeout+cleanup-failed",
                    "truncated+cleanup-failed"):
-        monkeypatch.setattr(orchb, "_run_tool",
+        monkeypatch.setattr(orchb, "run_tool",
                             lambda *a, _s=status, **k: orchb.ToolRun(0, _s, "", ""))
         monkeypatch.setattr(orchb.shutil, "which", lambda _n: "/usr/bin/bandit")
         st, tier = orchb.run_bandit_pass(pkg, tmp_path)
@@ -1694,21 +1699,21 @@ def test_a_t1_boundary_failure_status_is_degraded_never_clean(orchb, tmp_path,
         assert tier != orchb._AGG_CLEAN
 
 
-# Declared exception (internal hook): Hook: _run_tool with a hostile probe child; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
+# Declared exception (internal hook): Hook: run_tool with a hostile probe child; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
 def test_a_t3_invalid_utf8_is_recorded_not_raised(orchb):
-    # A-t3. One invalid byte used to raise UnicodeDecodeError out of _run_tool,
+    # A-t3. One invalid byte used to raise UnicodeDecodeError out of run_tool,
     # out of main(), and kill the process with exit 1 -- a code inside the
     # COMPONENT space the aggregate exit table promises never to collide with.
     # Bytes are captured, decoded with an explicit policy, and a decode that
     # needed replacement is recorded (-> DEGRADED via A-t1's mapping).
-    run = orchb._run_tool(
+    run = orchb.run_tool(
         _probe(r"import sys; sys.stdout.buffer.write(b'\xff\xfe bad bytes')"),
         label="badbytes")
     assert run.status == "undecodable", run.status
     assert "�" in run.stdout
 
 
-# Declared exception (internal hook): Hook: _run_tool and _TOOL_OUTPUT_CAP_BYTES; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
+# Declared exception (internal hook): Hook: run_tool and _TOOL_OUTPUT_CAP_BYTES; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
 def test_a_t4_output_is_bounded(orchb, monkeypatch):
     # A-t4. The combined capture is bounded at a module constant. Monkeypatching
     # the cap DOWN configures the *subject*; the oracle is the returned status
@@ -1723,8 +1728,8 @@ def test_a_t4_output_is_bounded(orchb, monkeypatch):
         children.append(proc)
         return proc
 
-    monkeypatch.setattr(orchb.subprocess, "Popen", capture)
-    run = orchb._run_tool(
+    monkeypatch.setattr(subprocess, "Popen", capture)
+    run = orchb.run_tool(
         _probe("import sys, time\n"
                "for _ in range(4096):\n"
                "    sys.stdout.write('x' * 1024)\n"
@@ -1743,14 +1748,14 @@ def test_a_t4_output_is_bounded(orchb, monkeypatch):
                 proc.wait(timeout=1)
 
 
-# Declared exception (internal hook): Hook: _run_tool with a forging probe child; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
+# Declared exception (internal hook): Hook: run_tool with a forging probe child; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
 def test_a_t5_control_characters_cannot_forge_a_report_line(orchb, capsys):
     # A-t5. A child printing ESC[2K + CR + a forged verdict was relayed
     # byte-for-byte to the operator's terminal -- the evidence for a security
     # decision. Rendering escapes C0/C1; the PARSE channel keeps the text
     # verbatim, so escaping cannot corrupt what the classifier reads.
     forged = "aggregate exit 0: CLEAN (tripwire, not proof)"
-    run = orchb._run_tool(
+    run = orchb.run_tool(
         _probe(r"import sys; sys.stdout.write('\x1b[2K\r" + forged + r"')"),
         label="forger")
     rendered = capsys.readouterr().out
@@ -1765,7 +1770,7 @@ def test_a_t6_descendants_do_not_outlive_the_timeout(orchb, tmp_path, monkeypatc
     monkeypatch.setattr(orchb, "_TOOL_TIMEOUT_S", 1.5)
     monkeypatch.setattr(orchb, "_TOOL_KILL_GRACE_S", 0.5)
     started = time.monotonic()
-    run = orchb._run_tool(_probe(descendant_probe(tmp_path, "time.sleep(120)")), label="spawner")
+    run = orchb.run_tool(_probe(descendant_probe(tmp_path, "time.sleep(120)")), label="spawner")
     assert time.monotonic() - started < 10
     assert run.status == "timeout", run.status
     assert_descendant_stopped(tmp_path)
@@ -1823,14 +1828,14 @@ def refuse_cleanup(monkeypatch, service):
 
 
 def test_audit_stops_a_ready_descendant_after_normal_exit(orchb, tmp_path):
-    run = orchb._run_tool(_probe(descendant_probe(tmp_path, "print(1)")), label="ready", timeout=5)
+    run = orchb.run_tool(_probe(descendant_probe(tmp_path, "print(1)")), label="ready", timeout=5)
     assert_descendant_stopped(tmp_path)
     assert run.code == 0 and run.status == "ran"
 
 
 def test_audit_reports_uncertain_cleanup(orchb, monkeypatch):
     refuse_cleanup(monkeypatch, orchb.audit.__cairn_process__)
-    run = orchb._run_tool(_probe("print(1)"), label="uncertain")
+    run = orchb.run_tool(_probe("print(1)"), label="uncertain")
     assert run.status == "ran+cleanup-failed"
 
 
@@ -1847,7 +1852,7 @@ def test_b_t1_known_steering_variables_do_not_reach_the_child(orchb, monkeypatch
     assert leaked == [], f"ambient steering variables reached the tool: {leaked}"
 
 
-# Declared exception (internal hook): Hook: _run_tool env probe child; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
+# Declared exception (internal hook): Hook: run_tool env probe child; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
 def test_b_t2_the_allowlist_is_closed_to_novel_names(orchb, monkeypatch):
     # B-t2. THE discriminating test. A denylist strips the names someone
     # thought of; this asserts a name the code has never heard of is dropped
@@ -1903,7 +1908,9 @@ def test_b_t5_no_local_env_trust_root_is_read(orchb, monkeypatch, tmp_path):
     hits = [p for p in opened if p.endswith("local-env.json")]
     assert hits == [], f"the orchestrator read the local interpreter binding: {hits}"
     # Secondary signal only -- NOT the discriminating half.
-    assert "local-env" not in _ORCH_SRC.read_text(encoding="utf-8")
+    for package in (_ORCH_SRC.parent, _TEAM_GATED / "_security/languages/python"):
+        for source in package.glob("*.py"):
+            assert "local-env" not in source.read_text(encoding="utf-8")
 
 
 # --- every blocking reason, and the worst-applicable tier ---------
@@ -2054,7 +2061,7 @@ def test_d_t6_the_denominator_is_the_childs_not_the_parents(orchb):
         "denominator could agree by accident")
 
 
-# Declared exception (internal hook): Hook: _run_tool stub supplies the pip-audit report; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary. Central never-clean-.
+# Declared exception (internal hook): Hook: run_tool stub supplies the pip-audit report; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary. Central never-clean-.
 def test_d_t2_one_unknown_gates_clean(orchb, tmp_path, monkeypatch):
     # D-t2 -- THE CENTRAL CLAIM OF THE PROPOSAL. The tool ran, exited 0 and
     # reported no vulnerabilities at all; one distribution it could not resolve
@@ -2065,8 +2072,8 @@ def test_d_t2_one_unknown_gates_clean(orchb, tmp_path, monkeypatch):
     monkeypatch.setattr(orchb.shutil, "which", lambda _n: "/usr/bin/pip-audit")
 
     def _run(report):
-        # NOTE: _run_tool is stubbed, so allow_egress=True egresses nothing.
-        monkeypatch.setattr(orchb, "_run_tool",
+        # NOTE: run_tool is stubbed, so allow_egress=True egresses nothing.
+        monkeypatch.setattr(orchb, "run_tool",
                             lambda *a, **k: orchb.ToolRun(0, "ran", report, ""))
         return orchb.run_pip_audit_pass(tmp_path, allow_egress=True)
 
@@ -2102,7 +2109,7 @@ def test_d_t2c_schema_binding_uses_the_active_interpreter_version(
     monkeypatch.setattr(orchb.shutil, "which", lambda _n: "/usr/bin/pip-audit")
     calls = []
     monkeypatch.setattr(
-        orchb, "_run_tool",
+        orchb, "run_tool",
         lambda *a, **k: calls.append((a, k)) or
         orchb.ToolRun(0, "ran", _PA_ALL_RESOLVED, ""))
 
@@ -2118,7 +2125,7 @@ def test_d_t2c_schema_binding_uses_the_active_interpreter_version(
     assert len(calls) == 1
 
 
-# Declared exception (internal hook): Hook: _run_tool stub; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary. Contradictory exit/report is degraded.
+# Declared exception (internal hook): Hook: run_tool stub; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary. Contradictory exit/report is degraded.
 def test_d_t2d_report_findings_and_exit_code_cannot_contradict(
         orchb, tmp_path, monkeypatch):
     # The vulnerable payload was emitted by pip-audit 2.10.1's JsonFormat from
@@ -2130,7 +2137,7 @@ def test_d_t2d_report_findings_and_exit_code_cannot_contradict(
 
     def _run(code, report):
         monkeypatch.setattr(
-            orchb, "_run_tool",
+            orchb, "run_tool",
             lambda *a, **k: orchb.ToolRun(code, "ran", report, ""))
         return orchb.run_pip_audit_pass(tmp_path, allow_egress=True)
 
@@ -2456,7 +2463,7 @@ def _reach_run(orchb, tmp_path, monkeypatch, capsys, *, closure_value,
     ``(status, tier, stdout+stderr)``."""
     _only_child_reported_unknowns(orchb, monkeypatch)
     monkeypatch.setattr(orchb.shutil, "which", lambda _n: "/usr/bin/pip-audit")
-    monkeypatch.setattr(orchb, "_run_tool",
+    monkeypatch.setattr(orchb, "run_tool",
                         lambda *a, **k: orchb.ToolRun(1, "ran", report, ""))
 
     def _closure(_pkg):
@@ -2471,7 +2478,7 @@ def _reach_run(orchb, tmp_path, monkeypatch, capsys, *, closure_value,
     return status, tier, captured.out + captured.err
 
 
-# Declared exception (internal hook): Hook: _reach_run stubs _run_tool; integrity: the annotation never moves the tier or counts.
+# Declared exception (internal hook): Hook: _reach_run stubs run_tool; integrity: the annotation never moves the tier or counts.
 def test_the_established_coverage_fields_are_unchanged_by_the_annotation(
         orchb, tmp_path, monkeypatch, capsys):
     """The bright line. A reachability walk is approximate by admission; that
@@ -2497,7 +2504,7 @@ def test_the_established_coverage_fields_are_unchanged_by_the_annotation(
     _only_child_reported_unknowns(orchb, monkeypatch)
     monkeypatch.setattr(orchb.shutil, "which", lambda _n: "/usr/bin/pip-audit")
     monkeypatch.setattr(
-        orchb, "_run_tool",
+        orchb, "run_tool",
         lambda *a, **k: orchb.ToolRun(1, "ran", _PA_THREE_REACH_CLASSES, ""))
     without = orchb.run_pip_audit_pass(tmp_path, allow_egress=True)
     capsys.readouterr()

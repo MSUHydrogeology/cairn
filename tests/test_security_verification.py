@@ -18,13 +18,13 @@ Guards:
 - templates.skills._lib._bounded.process.run
 - templates.skills._lib._bounded.process.jobs.WindowsJob.stop
 - templates.skills._lib._bounded.inspection.group_empty
-- templates/modules/team-gated/_security/verify/__init__.py::RegistryEntry
-- templates/modules/team-gated/_security/verify/__init__.py::_Degraded
-- templates/modules/team-gated/_security/verify/__init__.py::_build_child_env
+- templates/modules/team-gated/_security/verify/registry.py::RegistryEntry
+- templates/modules/team-gated/_security/verify/registry.py::Degraded
+- templates/modules/team-gated/_security/verify/child.py::_build_child_env
 - templates/modules/team-gated/_security/verify/__init__.py::_evaluate_capability
-- templates/modules/team-gated/_security/verify/__init__.py::_load_api_local_credential_names
-- templates/modules/team-gated/_security/verify/__init__.py::_not_applicable_report
-- templates/modules/team-gated/_security/verify/__init__.py::_selected_capability_ids
+- templates/modules/team-gated/_security/verify/binding.py::load_api_local_credential_names
+- templates/modules/team-gated/_security/verify/results.py::_not_applicable_report
+- templates/modules/team-gated/_security/verify/registry.py::selected_capability_ids
 - install._scaffold.config.expand_preset
 - install._scaffold.config.format_profile_summary
 - install._scaffold.slotmerge.check_slot_fidelity
@@ -32,6 +32,7 @@ Guards:
 - templates/modules/team-gated/_security/network/web.py
 - dev/modules/security.md
 - templates/modules/team-gated/_security/verify/__init__.py
+- templates/modules/team-gated/_security/verify/registry.py
 - templates/modules/team-gated/security.md
 - install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.config._MODULE_MAPPINGS
@@ -39,6 +40,15 @@ Guards:
 - install._scaffold.upgrade._cmd_adopt_module
 - install.verify_integrity.verify
 - templates/modules/team-gated/_security/verify/__init__.py::main
+- templates/modules/team-gated/_security/verify/binding.py::load_lockfile
+- templates/modules/team-gated/_security/verify/binding.py::records_by_dst
+- templates/modules/team-gated/_security/verify/binding.py::bind_runner
+- templates/modules/team-gated/_security/verify/binding.py::bind_policy
+- templates/modules/team-gated/_security/verify/child.py::run_child
+- templates/modules/team-gated/_security/verify/results.py::validate_reply
+- templates/modules/team-gated/_security/verify/results.py::build_report
+- templates/modules/team-gated/_security/verify/results.py::print_result
+- templates/modules/team-gated/_security/verify/results.py::print_not_applicable
 - templates/modules/team-gated/_security/content/__init__.py
 - templates/modules/team-gated/_security/content/text.py
 - templates/modules/team-gated/_security/core/loading.py
@@ -48,6 +58,7 @@ templates/modules/team-gated/_security/network/api.py — program
 templates/modules/team-gated/_security/network/web.py — program
 dev/modules/security.md — copy
 templates/modules/team-gated/_security/verify/__init__.py — computed-load
+templates/modules/team-gated/_security/verify/registry.py — copy
 templates/modules/team-gated/security.md — copy
 templates/modules/team-gated/_security/content/__init__.py — document
 templates/modules/team-gated/_security/content/text.py — copy
@@ -76,6 +87,7 @@ import json
 import os
 import py_compile
 import re
+import subprocess
 import sys
 import textwrap
 from pathlib import Path
@@ -206,9 +218,9 @@ def _admit_fixture(monkeypatch, root, entry, records):
         f"exec(compile(__cairn_security_sources__[{child!r}], {child!r}, 'exec'))\n"
     )
     records[launcher] = _write_file(root, launcher, body.encode())
-    monkeypatch.setattr(mod, "_REGISTRY", {entry.module_id: entry})
-    monkeypatch.setattr(mod, "_CHECK_COMMANDS", {entry.module_id: "fixture"})
-    monkeypatch.setattr(mod, "command_source_paths", lambda _command: (child, launcher))
+    monkeypatch.setattr(mod.registry, "_REGISTRY", {entry.module_id: entry})
+    monkeypatch.setattr(mod.registry, "_CHECK_COMMANDS", {entry.module_id: "fixture"})
+    monkeypatch.setattr(mod.binding, "command_source_paths", lambda _command: (child, launcher))
 
 
 def _setup_clean_leg(tmp_path: Path, *, module_id: str = "widget-security",
@@ -272,12 +284,12 @@ class TestRegistryIntegrity:
         _admit_fixture(monkeypatch, tmp_path, entry, records)
 
         calls = []
-        real_popen = mod.subprocess.Popen
+        real_popen = subprocess.Popen
 
         def spy(argv, **kwargs):
             calls.append(list(argv))
             return real_popen(argv, **kwargs)
-        monkeypatch.setattr(mod.subprocess, "Popen", spy)
+        monkeypatch.setattr(subprocess, "Popen", spy)
 
         leg = mod._evaluate_capability(module_id, tmp_path, records)
         assert leg["aggregate"] == mod.CLEAN, leg
@@ -295,7 +307,7 @@ class TestRegistryIntegrity:
     executing an unknown capability is how a typo becomes an exec."""
         def boom(*a, **k):
             raise AssertionError("subprocess must never launch")
-        monkeypatch.setattr(mod.subprocess, "Popen", boom)
+        monkeypatch.setattr(subprocess, "Popen", boom)
         leg = mod._evaluate_capability("made-up-security", Path("/nonexistent"), {})
         assert leg["aggregate"] == mod.INCOMPLETE
         assert leg["child_launched"] is False
@@ -350,7 +362,7 @@ class TestDispatchBehavior:
         ("print('x' * 100000, flush=True); time.sleep(15)", "byte cap"),
     ])
     def test_verify_stops_ready_descendant(self, tmp_path, monkeypatch, action, detail):
-        monkeypatch.setattr(mod, "_CHILD_TIMEOUT_S", 2)
+        monkeypatch.setattr(mod.child, "_CHILD_TIMEOUT_S", 2)
         entry = _entry()
         path = entry.runner_repository_path
         records = {path: _write_file(tmp_path, path, descendant_probe(tmp_path, action).encode())}
@@ -375,7 +387,7 @@ class TestDispatchBehavior:
         entry, records = _setup_clean_leg(tmp_path, module_id=module_id)
         _admit_fixture(monkeypatch, tmp_path, entry, records)
         calls = []
-        real_popen = mod.subprocess.Popen
+        real_popen = subprocess.Popen
 
         marker = tmp_path / "changed-source-ran"
 
@@ -385,7 +397,7 @@ class TestDispatchBehavior:
                 "from pathlib import Path\n"
                 f"Path({str(marker)!r}).write_text('ran')\n")
             return real_popen(argv, **kwargs)
-        monkeypatch.setattr(mod.subprocess, "Popen", spy)
+        monkeypatch.setattr(subprocess, "Popen", spy)
 
         leg = mod._evaluate_capability(module_id, tmp_path, records)
         assert leg["aggregate"] == mod.CLEAN, leg
@@ -429,12 +441,12 @@ class TestParentComputedBinding:
         _admit_fixture(monkeypatch, tmp_path, entry, records)
 
         calls = []
-        real_popen = mod.subprocess.Popen
+        real_popen = subprocess.Popen
 
         def spy(argv, **kwargs):
             calls.append(argv)
             return real_popen(argv, **kwargs)
-        monkeypatch.setattr(mod.subprocess, "Popen", spy)
+        monkeypatch.setattr(subprocess, "Popen", spy)
 
         leg = mod._evaluate_capability(module_id, tmp_path, records)
         assert leg["aggregate"] == mod.DEGRADED
@@ -458,9 +470,9 @@ class TestNoCapabilityContract:
     def test_no_capability_reports_not_applicable_and_exits_0(
             self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
             capsys: pytest.CaptureFixture) -> None:
-        monkeypatch.setattr(mod, "_REGISTRY", {})
+        monkeypatch.setattr(mod.registry, "_REGISTRY", {})
         monkeypatch.setattr(mod, "_REPO_ROOT", tmp_path)
-        monkeypatch.setattr(mod, "_LOCKFILE",
+        monkeypatch.setattr(mod.binding, "_LOCKFILE",
                              tmp_path / "dev" / ".cairn" / "cairn-lock.yml")
         _write_lockfile(tmp_path, modules=["claim-check"], files=[])
 
@@ -470,7 +482,7 @@ class TestNoCapabilityContract:
         lines = out.splitlines()
         assert lines[0].startswith("NOT APPLICABLE")
         obj = json.loads(lines[1])
-        assert obj["schema"] == mod._SCHEMA
+        assert obj["schema"] == mod.results._SCHEMA
         assert obj["status"] == "not_applicable"
         assert obj["ok"] is True
         assert obj["aggregate"] == "NOT_APPLICABLE"
@@ -480,7 +492,7 @@ class TestNoCapabilityContract:
 
         # Second perturbation target (recorded in the ledger): dropping
         # evidence_count from the report is asserted directly here too.
-        report = mod._not_applicable_report("x")
+        report = mod.results._not_applicable_report("x")
         assert set(report) == {
             "schema", "status", "ok", "aggregate", "evidence_count", "legs",
             "reason"}
@@ -488,21 +500,21 @@ class TestNoCapabilityContract:
     def test_no_capability_output_uses_no_security_coverage_wording(
             self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
             capsys: pytest.CaptureFixture) -> None:
-        monkeypatch.setattr(mod, "_REGISTRY", {})
+        monkeypatch.setattr(mod.registry, "_REGISTRY", {})
         monkeypatch.setattr(mod, "_REPO_ROOT", tmp_path)
-        monkeypatch.setattr(mod, "_LOCKFILE",
+        monkeypatch.setattr(mod.binding, "_LOCKFILE",
                              tmp_path / "dev" / ".cairn" / "cairn-lock.yml")
         _write_lockfile(tmp_path, modules=[], files=[])
         mod.main(["local"])
         out = capsys.readouterr().out
-        for word in mod._FORBIDDEN_COVERAGE_WORDS:
+        for word in mod.results._FORBIDDEN_COVERAGE_WORDS:
             assert word not in out, word
 
     def test_no_capability_opens_no_socket_and_does_no_dns(
             self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(mod, "_REGISTRY", {})
+        monkeypatch.setattr(mod.registry, "_REGISTRY", {})
         monkeypatch.setattr(mod, "_REPO_ROOT", tmp_path)
-        monkeypatch.setattr(mod, "_LOCKFILE",
+        monkeypatch.setattr(mod.binding, "_LOCKFILE",
                              tmp_path / "dev" / ".cairn" / "cairn-lock.yml")
         _write_lockfile(tmp_path, modules=[], files=[])
 
@@ -532,7 +544,7 @@ class TestNoCapabilityContract:
 
         def boom(*a, **k):
             raise AssertionError("subprocess must never launch (a)")
-        monkeypatch.setattr(mod.subprocess, "Popen", boom)
+        monkeypatch.setattr(subprocess, "Popen", boom)
         leg_a = mod._evaluate_capability(module_id, tmp_path, {})
         assert leg_a["aggregate"] == mod.INCOMPLETE
         assert leg_a["child_launched"] is False
@@ -638,12 +650,12 @@ class TestUnrecognizedKeyRefusal:
         _admit_fixture(monkeypatch, tmp_path, entry, records)
 
         calls = []
-        real_popen = mod.subprocess.Popen
+        real_popen = subprocess.Popen
 
         def spy(argv, **kwargs):
             calls.append(argv)
             return real_popen(argv, **kwargs)
-        monkeypatch.setattr(mod.subprocess, "Popen", spy)
+        monkeypatch.setattr(subprocess, "Popen", spy)
 
         leg = mod._evaluate_capability(module_id, tmp_path, records)
         assert leg["aggregate"] == mod.DEGRADED
@@ -1061,6 +1073,7 @@ class TestTheHighRiskDesignationChannels:
         channels = (
             (DOCTRINE_DST, DOCTRINE_SRC),
             (DISPATCHER_DST, DISPATCHER_SRC),
+            ("dev/tools/_security/verify/registry.py", DISPATCHER_SRC.with_name("registry.py")),
         )
         for rel, src in channels:
             if rel == DOCTRINE_DST:
@@ -1215,7 +1228,7 @@ class TestTheNonSilentInstall:
 # TestTheDeclaredCapabilitySetReplacesTheNameSuffixHeuristic drives the REAL two capability facades
 # through the REAL dispatcher: a real scaffold install, the shipped,
 # un-monkeypatched ``_REGISTRY``, and
-# ``python dev/tools/_security/verify/__init__.py local`` run as an actual
+# ``python dev/tools/security.py verify local`` run as an actual
 # subprocess (a real one, not a synthetic fixture child).
 #
 # This is deliberate, not decoration. The activation-side unit tests above
@@ -1349,7 +1362,7 @@ class TestEveryRegistryFieldIsExplicitAndATwelfthIsRefused:
         fresh = _load_fresh(
             "cairn_security_verification_g2_construct_fresh")
         for module_id in ("content-security", _API_MODULE, _WEB_MODULE):
-            entry = fresh._REGISTRY[module_id]
+            entry = fresh.registry._REGISTRY[module_id]
             kwargs = {
                 f: getattr(entry, f)
                 for f in fresh.RegistryEntry.__dataclass_fields__
@@ -1368,7 +1381,7 @@ class TestEveryRegistryFieldIsExplicitAndATwelfthIsRefused:
         fresh = _load_fresh(
             "cairn_security_verification_g2_twelfth_field_fresh")
         for module_id in ("content-security", _API_MODULE, _WEB_MODULE):
-            entry = fresh._REGISTRY[module_id]
+            entry = fresh.registry._REGISTRY[module_id]
             base = {
                 f: getattr(entry, f)
                 for f in fresh.RegistryEntry.__dataclass_fields__
@@ -1388,7 +1401,7 @@ class TestUnreachableTransportsAreRefusedAtRegistryConstruction:
         """G-1 hazard perturbation, run against the SOURCE-OWNED
         constructor directly: patching a registry entry's ``argv_mode`` to
         the ``deployed-passive`` shape is refused by ``__post_init__``, so
-        it never reaches ``_run_child`` / the child process. The plan's own
+        it never reaches ``child.run_child`` / the child process. The plan's own
         perturbation ("patch the registry entry's argv_mode in a tmp_path
         copy") is exercised here at the unit the validation actually lives
         in; TestRealFacadesDrivenByTheRealDispatcher's tests below cover
@@ -1430,20 +1443,20 @@ class TestTheDeclaredCapabilitySetReplacesTheNameSuffixHeuristic:
         `_DECLARED_CAPABILITY_MODULES`, IS selected by the lockfile, and
         has NO admitted `_REGISTRY` entry must still be SELECTED and still
         report INCOMPLETE -- never silently dropped.
-        *Deletion mutant:* narrow `_selected_capability_ids` to
+        *Deletion mutant:* narrow `registry.selected_capability_ids` to
         `installed & set(_REGISTRY)` instead of
         `installed & _DECLARED_CAPABILITY_MODULES`; this node goes red
         because the module vanishes from the selected roster entirely
         (`ids == []`) rather than reporting INCOMPLETE."""
         monkeypatch.setattr(
-            mod, "_DECLARED_CAPABILITY_MODULES",
+            mod.registry, "_DECLARED_CAPABILITY_MODULES",
             frozenset({"made-up-declared-security"}))
-        monkeypatch.setattr(mod, "_LEGACY_SECURITY_IDS",
-                            mod._LEGACY_SECURITY_IDS | {"made-up-declared-security"})
+        monkeypatch.setattr(mod.registry, "_LEGACY_SECURITY_IDS",
+                            mod.registry._LEGACY_SECURITY_IDS | {"made-up-declared-security"})
         lock = {"modules": ["security"], "security": {"checks": ["made-up-declared-security"]}}
-        ids = mod._selected_capability_ids(lock)
+        ids = mod.registry.selected_capability_ids(lock)
         assert ids == ["made-up-declared-security"]
-        assert "made-up-declared-security" not in mod._REGISTRY
+        assert "made-up-declared-security" not in mod.registry._REGISTRY
         leg = mod._evaluate_capability(ids[0], Path("/nonexistent"), {})
         assert leg["aggregate"] == mod.INCOMPLETE
         assert leg["child_launched"] is False
@@ -1458,7 +1471,7 @@ class TestRealFacadesDrivenByTheRealDispatcher:
     guarding a working seam: `_security/network/report.py`'s
     `child_document(..., details: dict, ...)` and both facades' `_emit`
     built `details` as a JSON OBJECT, while
-    `_security/verify/__init__.py`'s `_evaluate_capability` requires
+    `_security/verify/results.py`'s `validate_reply` requires
     `isinstance(details, str)` and DEGRADES otherwise -- so every real leg
     that reached child-launch degraded, regardless of the capability's own
     evidence. That contract mismatch is now fixed: both facades render
@@ -1649,8 +1662,8 @@ class TestRealFacadesDrivenByTheRealDispatcher:
             py_compile.compile(str(poison), cfile=str(cached), doraise=True)
 
             # Missing verified source cannot fall back to on-disk code.
-            with pytest.raises(installed._Degraded):
-                installed._load_api_local_credential_names(
+            with pytest.raises(installed.Degraded):
+                installed.binding.load_api_local_credential_names(
                     target, {name: data for name, data in engine_paths.items()
                              if name != policy_source})
             for name, value in {
@@ -1667,11 +1680,11 @@ class TestRealFacadesDrivenByTheRealDispatcher:
             source_path.write_bytes(engine_paths[policy_source] + (
                 "\nfrom pathlib import Path\n"
                 f"Path({str(marker_path)!r}).write_text('ran')\n").encode())
-            selected_names = installed._load_api_local_credential_names(
+            selected_names = installed.binding.load_api_local_credential_names(
                 target, engine_paths)
             assert not marker_path.exists()
             source_path.write_bytes(engine_paths[policy_source])
-            selected_env = installed._build_child_env(selected_names)
+            selected_env = installed.child._build_child_env(selected_names)
             assert set(selected_names) == {
                 "CAIRN_API_P1_CREDENTIAL", "CAIRN_API_P2_CREDENTIAL"}
             assert {name for name in selected_env
@@ -1700,7 +1713,7 @@ class TestRealFacadesDrivenByTheRealDispatcher:
         finally:
             fixture.close()
 
-    @pytest.mark.parametrize("member_name", ["__init__.py", "policy.py"])
+    @pytest.mark.parametrize("member_name", ["__init__.py", "engine.py", "policy.py"])
     def test_api_engine_member_tampering_refuses_before_child_or_credentials(
             self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
             member_name: str) -> None:
@@ -1952,7 +1965,7 @@ class TestInstalledGitReadBindingThroughDispatcher:
 # Each builds a real install, swaps the module's runner for a script the test
 # controls, rewrites that runner's lockfile hash (so the parent's digest check
 # passes and the child is genuinely launched), and runs the shipped
-# ``dev/tools/_security/verify/__init__.py local`` as a subprocess.
+# ``dev/tools/security.py verify local`` as a subprocess.
 
 _HOSTILE_RUNNER_DST = {
     _WEB_MODULE: _WEB_RUNNER_DST,

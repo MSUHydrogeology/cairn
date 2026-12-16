@@ -11,7 +11,7 @@ This record is the **ledger of declared exceptions** to that default: the places
 * **Module:** `security`. Only the Python audit needs these tools.
 * **Executable dependencies:** `bandit` (static analysis) and `pip-audit` (dependency CVE check) — invoked as subprocesses by the orchestrator `security.py audit` (installed in the adopter's `dev/tools/`).
 * **Why the exception is justified:** a Python static-analysis gate and a dependency-CVE check cannot be reimplemented stdlib-only without rebuilding two mature tools. The value (a real Python self-audit gate) requires them.
-* **Architecture.** The Python plugin owns the scanner dependencies. Content scanning and independent review require neither executable.
+* **Architecture.** The Python plugin uses `bandit.py` for source scanning, `packages.py` for package analysis, and `dependencies.py` for pip-audit. Content scanning and independent review require neither executable.
 * **Capability gate.** Configure `python_package` for the audit. A legacy explicit Python selection still requires a package before any write. At run time a missing tool reports degraded evidence.
 
 ### Network-egress contract (pip-audit)
@@ -91,7 +91,7 @@ What *is* new is network egress from an installed runner, which is a safety boun
 
 Shipping any one of them as an *adapter* would make it an external-tool dependency of Exception 3's category — an executable the scaffold neither installs nor ships, whose `PATH` resolution is execution authority. That would be a new declared exception and a Security Review, not a flag.
 
-**Licence disposition of the ten shipped template sources** (six `.py`, two `.md`, two `.json` — installed to fourteen destinations, because one engine tree is installed once per capability), on the same footing as Exception 3's table:
+**Licence disposition of the network commands, shared engine, guide, and policies.** Both commands use the same installed engine. The verifier uses the same checked engine files to read local API policy.
 
 | File | Family |
 |---|---|

@@ -555,7 +555,7 @@ def test_e2_configured_true_over_an_empty_matrix_is_a_schema_refusal(tmp_path):
     assert "no_operations" in proc.stdout.decode()
 
 
-@pytest.mark.parametrize("member", ("net.py", "policy.py", "report.py"))
+@pytest.mark.parametrize("member", ("engine.py", "net.py", "policy.py", "report.py"))
 def test_a10_a_missing_engine_member_exits_twenty_with_no_policy_read(
     tmp_path, member
 ):

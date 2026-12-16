@@ -24,8 +24,8 @@ The distinction matters and the plan insists on it: those two establish the
 obeyed it with nothing in the path substituted at all.
 
 Guards:
-- templates/modules/team-gated/_security/network/__init__.py::EngineIncomplete
-- templates/modules/team-gated/_security/network/__init__.py::verify_engine_complete
+- templates/modules/team-gated/_security/network/engine.py::EngineIncomplete
+- templates/modules/team-gated/_security/network/engine.py::verify_engine_complete
 - templates/modules/team-gated/_security/network/net.py::canonical_ip
 - templates/modules/team-gated/_security/network/net.py::classify_address
 - templates/modules/team-gated/_security/network/net.py::classify_redirect
@@ -37,12 +37,14 @@ Guards:
 - templates/modules/team-gated/_security/network/report.py::create_report_dir
 - templates/modules/team-gated/_security/network/report.py::write_report
 - templates/modules/team-gated/_security/network/__init__.py
+- templates/modules/team-gated/_security/network/engine.py
 - templates/modules/team-gated/_security/network/net.py
 - templates/modules/team-gated/_security/network/policy.py
 - templates/modules/team-gated/_security/network/report.py
 
 Whole-file guard reasons:
 templates/modules/team-gated/_security/network/__init__.py — computed-load
+templates/modules/team-gated/_security/network/engine.py — computed-load
 templates/modules/team-gated/_security/network/net.py — computed-load
 templates/modules/team-gated/_security/network/policy.py — computed-load
 templates/modules/team-gated/_security/network/report.py — computed-load
@@ -123,7 +125,7 @@ def install_network_command(root: Path, command: str, *, drop_member=None) -> Pa
                     ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(kernel / "tool_startup.py", tools)
     shutil.copytree(kernel / "_session", tools / "_session")
-    for name in ("__init__.py", "net.py", "policy.py", "report.py", f"{command}.py"):
+    for name in ("__init__.py", "engine.py", "net.py", "policy.py", "report.py", f"{command}.py"):
         if name != drop_member:
             shutil.copy(ENGINE_SRC / name, engine)
     return engine

@@ -39,10 +39,20 @@ Guards:
 - templates/modules/team-gated/_prose/replace.py
 - templates/modules/team-gated/_security/sweep/*.py
 - templates/modules/team-gated/_security/audit/__init__.py
+- templates/modules/team-gated/_security/audit/preflight.py
+- templates/modules/team-gated/_security/audit/tools.py
 - templates/modules/team-gated/_security/verify/__init__.py
+- templates/modules/team-gated/_security/verify/registry.py
+- templates/modules/team-gated/_security/verify/binding.py
+- templates/modules/team-gated/_security/verify/child.py
+- templates/modules/team-gated/_security/verify/results.py
 - templates/modules/team-gated/_security/languages/__init__.py
 - templates/modules/team-gated/_security/languages/python/__init__.py
+- templates/modules/team-gated/_security/languages/python/packages.py
+- templates/modules/team-gated/_security/languages/python/bandit.py
+- templates/modules/team-gated/_security/languages/python/dependencies.py
 - templates/modules/team-gated/_security/network/__init__.py
+- templates/modules/team-gated/_security/network/engine.py
 - templates/modules/team-gated/_security/network/net.py
 - templates/modules/team-gated/_security/network/policy.py
 - templates/modules/team-gated/_security/network/report.py
@@ -81,10 +91,20 @@ templates/modules/team-gated/_prose/diff.py — copy
 templates/modules/team-gated/_prose/replace.py — copy
 templates/modules/team-gated/_security/sweep/*.py — copy
 templates/modules/team-gated/_security/audit/__init__.py — copy
+templates/modules/team-gated/_security/audit/preflight.py — copy
+templates/modules/team-gated/_security/audit/tools.py — copy
 templates/modules/team-gated/_security/verify/__init__.py — copy
+templates/modules/team-gated/_security/verify/registry.py — copy
+templates/modules/team-gated/_security/verify/binding.py — copy
+templates/modules/team-gated/_security/verify/child.py — copy
+templates/modules/team-gated/_security/verify/results.py — copy
 templates/modules/team-gated/_security/languages/__init__.py — copy
 templates/modules/team-gated/_security/languages/python/__init__.py — copy
+templates/modules/team-gated/_security/languages/python/packages.py — copy
+templates/modules/team-gated/_security/languages/python/bandit.py — copy
+templates/modules/team-gated/_security/languages/python/dependencies.py — copy
 templates/modules/team-gated/_security/network/__init__.py — copy
+templates/modules/team-gated/_security/network/engine.py — copy
 templates/modules/team-gated/_security/network/net.py — copy
 templates/modules/team-gated/_security/network/policy.py — copy
 templates/modules/team-gated/_security/network/report.py — copy
@@ -194,10 +214,20 @@ _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
         ("team-gated/_security/sweep/results.py", "dev/tools/_security/sweep/results.py"),
         ("team-gated/_security/sweep/compatibility.py", "dev/tools/_security/sweep/compatibility.py"),
         ("team-gated/_security/audit/__init__.py", "dev/tools/_security/audit/__init__.py"),
+        ("team-gated/_security/audit/preflight.py", "dev/tools/_security/audit/preflight.py"),
+        ("team-gated/_security/audit/tools.py", "dev/tools/_security/audit/tools.py"),
         ("team-gated/_security/verify/__init__.py", "dev/tools/_security/verify/__init__.py"),
+        ("team-gated/_security/verify/registry.py", "dev/tools/_security/verify/registry.py"),
+        ("team-gated/_security/verify/binding.py", "dev/tools/_security/verify/binding.py"),
+        ("team-gated/_security/verify/child.py", "dev/tools/_security/verify/child.py"),
+        ("team-gated/_security/verify/results.py", "dev/tools/_security/verify/results.py"),
         ("team-gated/_security/languages/__init__.py", "dev/tools/_security/languages/__init__.py"),
         ("team-gated/_security/languages/python/__init__.py", "dev/tools/_security/languages/python/__init__.py"),
+        ("team-gated/_security/languages/python/packages.py", "dev/tools/_security/languages/python/packages.py"),
+        ("team-gated/_security/languages/python/bandit.py", "dev/tools/_security/languages/python/bandit.py"),
+        ("team-gated/_security/languages/python/dependencies.py", "dev/tools/_security/languages/python/dependencies.py"),
         ("team-gated/_security/network/__init__.py", "dev/tools/_security/network/__init__.py"),
+        ("team-gated/_security/network/engine.py", "dev/tools/_security/network/engine.py"),
         ("team-gated/_security/network/net.py", "dev/tools/_security/network/net.py"),
         ("team-gated/_security/network/policy.py", "dev/tools/_security/network/policy.py"),
         ("team-gated/_security/network/report.py", "dev/tools/_security/network/report.py"),

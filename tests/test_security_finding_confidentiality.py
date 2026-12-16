@@ -77,6 +77,11 @@ Guards:
 - templates/modules/team-gated/_security/network/api.py
 - templates/modules/team-gated/_security/network/web.py
 - templates/modules/team-gated/_security/verify/__init__.py
+- templates/modules/team-gated/_security/verify/child.py::_build_child_env
+- templates/modules/team-gated/_security/verify/child.py::run_child
+- templates/modules/team-gated/_security/verify/binding.py::load_api_local_credential_names
+- templates/modules/team-gated/_security/verify/results.py::validate_reply
+- templates/modules/team-gated/_security/verify/results.py::print_result
 - templates/modules/team-gated/_security/network/policy.py::credential_env_name
 - templates/modules/team-gated/_security/network/report.py::Fingerprinter
 - templates/modules/team-gated/_security/network/report.py::SecurityRefusal
@@ -1202,7 +1207,7 @@ def test_d7_absent_randomness_is_degraded_before_the_first_request(
 # follows: `_security_net/report.py`'s `child_document(..., details: dict,
 # ...)` and both facades' `_emit` always built it as `{"capability",
 # "findings", "notes", ...}`, while `security.py verify`'s own
-# `_evaluate_capability` requires `isinstance(details, str)` and DEGRADES
+# `results.validate_reply` requires `isinstance(details, str)` and DEGRADES
 # otherwise -- so `_safe_render(details)` was NEVER reached by a real leg,
 # and the dispatcher's own aggregate report was not a sink anything could
 # leak into. With `details` now a single string built by this engine's
@@ -1279,7 +1284,7 @@ def install_dispatcher(root: Path, *, capability_dst: str, policy_dst: str,
     real activation seam end to end.
 
     Hand-assembled to the dispatcher's own documented lockfile contract (a
-    JSON body -- ``_load_lockfile`` strips ``#``-prefixed lines and then
+    JSON body -- ``binding.load_lockfile`` strips ``#``-prefixed lines and then
     calls ``json.loads`` -- shaped ``{"modules": [...], "files": [...]}``)
     rather than run through the scaffold engine, for the same reason
     ``install()`` above is: a facade OR dispatcher defect must not be
@@ -1291,12 +1296,12 @@ def install_dispatcher(root: Path, *, capability_dst: str, policy_dst: str,
     """
     tools = root / "dev/tools"
     verifier = tools / "_security/verify"
-    verifier.mkdir()
-    shutil.copy(DISPATCHER_SRC, verifier)
+    shutil.copytree(DISPATCHER_SRC.parent, verifier, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(REPO_ROOT / "templates/skills/_lib/_bounded", tools / "_bounded",
                     ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
     members = ("security.py", "tool_startup.py", "_security/core/__init__.py", "_security/core/loading.py",
-               "_security/network/__init__.py", "_security/network/policy.py",
+               "_security/network/__init__.py", "_security/network/engine.py",
+               "_security/network/policy.py",
                "_security/network/net.py", "_security/network/report.py")
     paths = [*(f"dev/tools/{name}" for name in members), capability_dst]
     lock = {

@@ -18,8 +18,16 @@ _PROCESS = ("_bounded/inspection.py", *("_bounded/process/" + name for name in (
     "__init__.py", "supervision.py", "jobs.py", "posix.py", "windows.py")))
 _FILES = tuple("_bounded/files/" + name for name in (
     "__init__.py", "windows.py", "checked.py", "regular.py"))
+_AUDIT = tuple("_security/audit/" + name for name in (
+    "__init__.py", "preflight.py", "tools.py"))
+_LANGUAGES = tuple("_security/languages/" + name for name in (
+    "__init__.py", "python/__init__.py", "python/packages.py",
+    "python/bandit.py", "python/dependencies.py"))
+_VERIFY = tuple("_security/verify/" + name for name in (
+    "__init__.py", "registry.py", "binding.py", "child.py", "results.py"))
 _NETWORK = (
     "_security/network/__init__.py",
+    "_security/network/engine.py",
     "_security/network/report.py",
     "_security/network/net.py",
     "_security/network/policy.py",
@@ -32,11 +40,8 @@ _KERNEL = (*_PROCESS, *_FILES, *_GIT_READ)
 _COMMAND_FILES = {
     "content": (*_KERNEL, *_CONTENT),
     "sweep": (*_KERNEL, *_SWEEP),
-    "audit": (
-        *_KERNEL, *_CONTENT, "_security/languages/__init__.py",
-        "_security/languages/python/__init__.py", "_security/audit/__init__.py",
-    ),
-    "verify": (*_PROCESS, "_security/verify/__init__.py"),
+    "audit": (*_KERNEL, *_CONTENT, *_LANGUAGES, *_AUDIT),
+    "verify": (*_PROCESS, *_VERIFY),
     "api": (*_NETWORK, "_security/network/api.py"),
     "web": (*_NETWORK, "_security/network/web.py"),
 }

@@ -17,7 +17,7 @@ Guards:
 - install._scaffold.upgrade._cmd_adopt_module
 - install._scaffold.upgrade._print_upgrade_report
 - install.verify_integrity.verify
-- templates/modules/team-gated/_security/network/__init__.py::verify_engine_complete
+- templates/modules/team-gated/_security/network/engine.py::verify_engine_complete
 
 Whole-file guard reasons:
 templates/modules/team-gated/security.py — program
@@ -218,7 +218,7 @@ def test_hazard_a_renamed_engine_source_degrades_the_facade_at_runtime(
 def test_manifest_carries_one_shared_engine_and_both_policies() -> None:
     rows = s.install_manifest(modules=None)
     destinations = [dst for _src, dst, _verbatim in rows]
-    members = {"__init__", "net", "report", "policy", "api", "web"}
+    members = {"__init__", "engine", "net", "report", "policy", "api", "web"}
     expected = {f"dev/tools/_security/network/{name}.py" for name in members}
     expected.update(_POLICY_DESTINATIONS)
     expected.update(_ALL_CAPABILITY_DESTINATIONS)

@@ -1,15 +1,15 @@
 """The Bandit pass reads an optional adopter-set threshold (arc C4, issue #101).
 
 Permanent cases from Detail D7, driven through `run_bandit_pass`. Stubbed
-cases replace `_run_tool` with hand-written JSON and record the argv. The
+cases replace `run_tool` with hand-written JSON and record the argv. The
 real-Bandit case runs only where Bandit is installed.
 
 Guards:
 - templates/modules/team-gated/_security/languages/__init__.py::AuditDegraded
-- templates/modules/team-gated/_security/languages/python/__init__.py::run_bandit_pass
+- templates/modules/team-gated/_security/languages/python/bandit.py::run_bandit_pass
 - templates/modules/team-gated/_security/languages/python/__init__.py
-- templates/modules/team-gated/_security/languages/python/__init__.py::_run_bandit_default
-- templates/modules/team-gated/_security/languages/python/__init__.py::load_bandit_policy
+- templates/modules/team-gated/_security/languages/python/bandit.py::_run_bandit_default
+- templates/modules/team-gated/_security/languages/python/bandit.py::load_bandit_policy
 
 Whole-file guard reasons:
 templates/modules/team-gated/_security/languages/python/__init__.py — computed-load
@@ -68,13 +68,13 @@ def bandit_json(*findings):
 
 
 def stub_tool(monkeypatch, orch, code, stdout="", status="ran"):
-    """Replace `_run_tool` with a fixed answer; return the list of argvs seen."""
+    """Replace `run_tool` with a fixed answer; return the list of argvs seen."""
     seen = []
 
     def fake(argv, **kwargs):
         seen.append(argv)
         return orch.ToolRun(code, status, stdout, "")
-    monkeypatch.setattr(orch, "_run_tool", fake)
+    monkeypatch.setattr(orch, "run_tool", fake)
     return seen
 
 
@@ -83,7 +83,7 @@ def first_bandit_line(capsys):
     return next(line for line in out.splitlines() if line.startswith("[bandit]"))
 
 
-# Declared exception (internal hook): Hook: _run_tool stub with hand-written JSON; the stub records argv. Bandit presence is faked through shutil.which.
+# Declared exception (internal hook): Hook: run_tool stub with hand-written JSON; the stub records argv. Bandit presence is faked through shutil.which.
 def test_no_file_keeps_today_argv_and_verdict(orch, repo, bandit_present,
                                               monkeypatch, capsys):
     seen = stub_tool(monkeypatch, orch, 0)
@@ -95,14 +95,14 @@ def test_no_file_keeps_today_argv_and_verdict(orch, repo, bandit_present,
     assert not (repo / POLICY_REL).exists()
 
 
-# Declared exception (internal hook): Hook: _run_tool stub with hand-written JSON; the stub records argv.
+# Declared exception (internal hook): Hook: run_tool stub with hand-written JSON; the stub records argv.
 def test_no_file_one_low_finding_still_fails(orch, repo, bandit_present, monkeypatch):
     stub_tool(monkeypatch, orch, 1)
     status, tier = orch.run_bandit_pass(repo / "python_package", repo)
     assert status == "bandit:findings" and tier == orch._AGG_FINDINGS
 
 
-# Declared exception (internal hook): Hook: _run_tool stub; a file that sets both minimums to low changes nothing.
+# Declared exception (internal hook): Hook: run_tool stub; a file that sets both minimums to low changes nothing.
 def test_file_with_both_minimums_low_changes_nothing(orch, repo, bandit_present,
                                                      monkeypatch, capsys):
     write_policy(repo, policy("low", "low"))
@@ -113,7 +113,7 @@ def test_file_with_both_minimums_low_changes_nothing(orch, repo, bandit_present,
     assert POLICY_REL.as_posix() in first_bandit_line(capsys)
 
 
-# Declared exception (internal hook): Hook: _run_tool stub with hand-written JSON; the stub records argv.
+# Declared exception (internal hook): Hook: run_tool stub with hand-written JSON; the stub records argv.
 def test_medium_low_one_low_and_one_medium_fails_with_count_one(
         orch, repo, bandit_present, monkeypatch, capsys):
     write_policy(repo, policy("medium", "low"))
@@ -128,7 +128,7 @@ def test_medium_low_one_low_and_one_medium_fails_with_count_one(
                for line in out.splitlines() if line.startswith("[bandit]"))
 
 
-# Declared exception (internal hook): Hook: _run_tool stub with hand-written JSON.
+# Declared exception (internal hook): Hook: run_tool stub with hand-written JSON.
 def test_high_low_passes_below_threshold_and_carries_suffix(
         orch, repo, bandit_present, monkeypatch, capsys):
     write_policy(repo, policy("high", "low"))
@@ -140,7 +140,7 @@ def test_high_low_passes_below_threshold_and_carries_suffix(
     assert POLICY_REL.as_posix() in first_bandit_line(capsys)
 
 
-# Declared exception (internal hook): Hook: _run_tool stub with hand-written JSON.
+# Declared exception (internal hook): Hook: run_tool stub with hand-written JSON.
 def test_medium_high_needs_both_levels(orch, repo, bandit_present, monkeypatch):
     write_policy(repo, policy("medium", "high"))
     stub_tool(monkeypatch, orch, 1, bandit_json(("MEDIUM", "LOW")))
@@ -154,7 +154,7 @@ def test_medium_high_needs_both_levels(orch, repo, bandit_present, monkeypatch):
     assert tier == orch._AGG_FINDINGS
 
 
-# Declared exception (internal hook): Hook: _run_tool stub with hand-written JSON.
+# Declared exception (internal hook): Hook: run_tool stub with hand-written JSON.
 def test_undefined_severity_fails(orch, repo, bandit_present, monkeypatch):
     write_policy(repo, policy("medium", "low"))
     stub_tool(monkeypatch, orch, 1, bandit_json(("UNDEFINED", "LOW")))
@@ -205,7 +205,7 @@ def test_policy_that_is_a_link_degrades(orch, repo, bandit_present):
     assert (repo / POLICY_REL).is_symlink() and target.read_bytes() == before
 
 
-# Declared exception (internal hook): Hook: _run_tool stub with hand-written output.
+# Declared exception (internal hook): Hook: run_tool stub with hand-written output.
 @pytest.mark.parametrize("code, stdout, status, expected", [
     (1, "[" * 4000, "ran", "bandit:unparseable"),
     (1, "[]", "ran", "bandit:unparseable"),
