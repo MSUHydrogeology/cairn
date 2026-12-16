@@ -2,10 +2,10 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
-**Reviews**: plan usual 32f4dd00f (Terra, 2026-12-16), plan security a1fa33e38 (Sol, 2026-12-16)
+**Reviews**: plan usual 32f4dd00f (Terra, 2026-12-16), plan security a1fa33e38 (Sol, 2026-12-16), code usual b52ee1d0d (Sol, 2026-12-16)
 **Rules that apply**: dev/rules/testing.md, dev/rules/conventions.md, dev/rules/protected-surfaces.md
 
 ## Build summary
@@ -56,6 +56,9 @@ Exercise `prose.py counts` and `prose.py check` through their public entries on 
 2. Taken. Step 2 routes malformed markers to the same reader and keeps skips from hiding failed checks.
 3. Taken. Steps 1 and 4 retain the existing Git and removal controls. Check them through the installed entry and the upgrade command.
 
+4. Taken. Recognize attempted count markers even when the colon is misplaced or missing. Both prose commands and Cairn’s checker use the same parser.
+5. Taken. Describe count results, invariants, and dated snapshots on the public records. Keep path containment on the operations that use it.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
@@ -63,12 +66,3 @@ Exercise `prose.py counts` and `prose.py check` through their public entries on 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review -- Sol (Reviewer) -- 2026-12-16
-
-Reviewed `2cb194c87` against `37df17fd0` and the accepted proposal. The shipped counts command still uses the shared bounded reader and the trusted Git reader. The installed tests cover a history count with only claim-check selected, the exact worktree requirement, and refusal of project-supplied Git. The retirement test checks that a copy restored to known release bytes survives when the committed file differs, including its lock entry.
-
-1. **A malformed count marker can disappear from both commands.** On macOS with Python 3.13.13, I installed claim-check and doc-drift-prevention into a scratch project, registered a snapshot of 1, and wrote a claim of 2. `prose.py counts` and `prose.py check` both returned 1 for the correctly formed marker. Changing the marker to &lt;!-- verify : key --&gt; or &lt;!-- verify key --&gt; made both return 0. `dev/tools/prose.py` at line 22 detects only literal `verify:`, and `dev/tools/_prose/counts.py` only validates comments admitted by that detection. Recognize attempts at the `verify` keyword and validate the full syntax in the existing reader. Extend the installed command test with one malformed marker from this class and exercise both routes. Keep the distinct Quickstart preset marker separate.
-2. **The three public result and registry types lack their own promises.** `Result` in `dev/tools/_prose/counts.py` and `Invariant` and `Snapshot` in `dev/tools/_prose/measurements.py` are public records returned across the new interface. Their files have module-level blocks, while `dev/rules/testing.md` puts a promise on each public class. Put the existing outward commitments on the records in both copies. Their behavior is already exercised through the commands.
-
-**planned symbols checked:** result, annotation parser, verifier, command, registry records and reader, measurement dispatch, and all four counters. The word and Code Map searches led to the existing bounded file and Git services. I compared the shipped copies byte for byte, read the graph handoff, and ran the scratch CLI probe. I did not run the graph or repeat the upgrade and platform checks.

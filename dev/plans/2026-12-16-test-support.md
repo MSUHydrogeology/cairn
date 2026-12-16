@@ -2,10 +2,10 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
-**Reviews**: plan usual 2b9522626 (Terra, 2026-12-16), plan security fa54ec107 (Sol, 2026-12-16)
+**Reviews**: plan usual 2b9522626 (Terra, 2026-12-16), plan security fa54ec107 (Sol, 2026-12-16), code usual 2f1027bc7 (Sol, 2026-12-16)
 **Rules that apply**: [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Protected surfaces](../rules/protected-surfaces.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -52,6 +52,9 @@ Hold every graph run until all six plans are implemented. Use the shared handoff
 2. Taken. Step 2 names the per-case evidence and the eight expected passes. Reuse the same run without changing graph storage.
 3. Taken. Preserve the independent lock observation in Step 5 and verify both compiler callers on Windows.
 
+4. Taken. Report captured diagnostics when the compiler times out, keeping the caller’s time limit.
+5. Taken. Read the Windows plugin’s per-case results during the combined run and check all eight source and installed variants.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
@@ -59,12 +62,3 @@ Hold every graph run until all six plans are implemented. Use the shared handoff
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review -- Sol -- 2026-12-16
-
-1. A compiler timeout drops the diagnostic the helper promises to show. `compile_stand_in_source` captures both streams, but `subprocess.run` raises before the assertion can display them. A disposable compiler stand-in printed a line and timed out after one second on Mac Python 3.13.13. Its message was captured in the exception and absent from the traceback. Keep both callers’ time limits and show the available compiler output in the timeout error. The same disposable case can confirm the message is visible and the build still refuses. [Compiler helper](../../tests/_windows_programs.py)
-2. The required Windows binding evidence is pending. The supplied native probe checks one junction, while `test_windows_reparse_points_refuse_binding_access` requires four locations for each of the two binding copies. The plan and development rules call for eight named passes. Capture those per-case outcomes, the committed revision and the Windows interpreter from the authorized graph run before its temporary reports are cleaned up. [Windows binding tests](../../tests/security/test_git_interpreter_binding_portable.py) · [Evidence rule](../rules/development-environment.md#interpreter-binding-evidence)
-
-Planned symbols checked: `compile_stand_in_source` has a Promises block, and `_lock_payload` uses the existing `read_lockfile`. The specialized relay and embedded-script launchers retain their own source, compiler paths, cache and cleanup. `test_a_retired_owner_with_a_changed_src_is_still_unproved` still compares the lock and target bytes before and after refusal. The remaining fixture callers inspect structured fields, and the retired audit cases exercised only their removed parser. Sweep G still checks lifecycle closeout. The removed-command search found the intentional historical layout mapping and the live floor check as a positive control. [Retired-owner refusal](../../tests/release/test_upgrade.py) · [Sweep G](../release/RELEASE_PROCESS.md#124-sweep-g-lifecycle-closeout)
-
-The Mac environment reports Python 3.13.13, Vermin 1.9.2, Bandit 1.9.4 and pip-audit 2.10.1. The implementation reports Mac lock-reader parity and Windows Python 3.13.17 compiler refusal, embedded-script bytes and output, and Git relay streams and exit status. I ran no permanent test file and did not independently run the Windows programs.

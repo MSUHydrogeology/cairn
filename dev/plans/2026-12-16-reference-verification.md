@@ -2,10 +2,10 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
-**Reviews**: plan usual bcf81ac15 (Terra, 2026-12-16), plan security 3a6f4598b (Sol, 2026-12-16)
+**Reviews**: plan usual bcf81ac15 (Terra, 2026-12-16), plan security 3a6f4598b (Sol, 2026-12-16), code usual 705be55d9 (Sol, 2026-12-16)
 **Rules that apply**: [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Protected surfaces](../rules/protected-surfaces.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -25,6 +25,7 @@ Give the reference command a verify action that checks one or more translations 
 | _test_graph, _check_states | Reuse the exported graph command and its report to compare file states. |
 | _commit_edit | Move the single-site edit and commit inside the disposable export. |
 | _check_skips | Move the saved skip and platform checks. Use the host plan’s declaration once available. |
+| _check_native_fault | Observe the compiled runner’s accepted case rows in the disposable process without changing selection or saved results. |
 | _check_breaks | Move the two planted solver faults and check the affected file fails for each. |
 | _check_julia_manifest, _check_rust_crates, _check_r_packages | Move the existing package checks for these languages. |
 | _rows, _check_tables | Move table reading and comparison against the Python result using the specification tolerances. |
@@ -54,6 +55,8 @@ At the combined handoff, use the graph-selected reference component and CLI chec
 2. Taken. Step 3 requires the intended test to fail on each edit. The setup control checks that a broken run cannot stand in for a detected fault.
 3. Taken. Check both tables for finite values before the numerical comparison and reject a planted NaN.
 
+4. Taken. During a compiled fault probe, require the named test case to report failure at the edit commit. A missing or truncated report can fail the file without showing that its test detected the fault.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
@@ -61,11 +64,3 @@ At the combined handoff, use the graph-selected reference component and CLI chec
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review -- Sol -- 2026-12-16
-
-1. An aborted native test can count as a detected solver fault. `_check_breaks` requires a failed file at the edit commit and looks for individual failure evidence only for Python. `read_report` accepts an empty report or closes a truncated one. `validate_report` turns a missing file report or case outcome into failure evidence for the graph. In a disposable Python 3.13.13 probe using the committed report reader and classifier, the C verifier accepted two modeled fresh file failures with zero completed native cases. Require an explicit failed outcome for the intended case from each native run, tied to the edit commit. Show that an aborted run without the case outcome is refused, alongside a planted solver fault the case detects. [Reference command](../../reference-model/reference_cli.py) · [Native build](../tools/_test_graph/languages/build.py) · [Native report validation](../tools/_test_graph/languages/launch.py)
-
-Planned symbols checked: `main`, `verify`, `_test_graph`, `_check_states`, `_commit_edit`, `_check_skips`, `_check_breaks`, the three package checks, `_rows`, `_check_tables`, and the planned fault, skip and package data. The comparison shares the existing run command and its build path. The new `_TABLES` constant groups the existing tolerance tuples with their required headers. The changed public command and run interfaces have Promises blocks. The old symbol guards in the coverage handoff were unresolved under the listed root. `7139e06ae` points the component and release tests at their actual file loading and execution routes.
-
-The implementer’s standalone Python check at `16f80378e` records three passing files and case selection and reuse. The before and after persistent repository revisions match. The supplied controls show that Python fixture setup alone cannot qualify and that either table producer can trigger a NaN refusal. The Mac release roster contains the production caller. I ran no permanent test file, release caller or native translation.

@@ -1,10 +1,10 @@
 # Plan: Cairn quality check
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
-**Reviews**: plan usual 29880f5cf (Terra, 2026-12-16), plan security 13da2eae1 (Sol, 2026-12-16)
+**Reviews**: plan usual 29880f5cf (Terra, 2026-12-16), plan security 13da2eae1 (Sol, 2026-12-16), code usual 112b2f275 (Sol, 2026-12-16)
 **Rules that apply**: [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Build summary
@@ -90,6 +90,9 @@ Use the standing prose checks on this plan.
 2. Taken. Check the supplied path and all parents before a file-scoped read. Use a linked parent as the refusal control.
 3. Taken. Full integrity must report an incomplete read as failure. A rename advisory remains specific to the author’s file check.
 
+4. Taken. Check that every tracked tool under installer or local ownership exists as a regular file. An optional module that Cairn has not installed creates no such expectation.
+5. Taken. The development environment guide gives the file and layout checks their pre-review triggers. The file check also applies before commit.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
@@ -97,12 +100,3 @@ Use the standing prose checks on this plan.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review -- Sol (Reviewer) -- 2026-12-16
-
-Reviewed `2cb194c87` against `37df17fd0` and the accepted proposal. The document checks reuse the prose and content readers. The release Bandit inventory now includes the launcher and its package, with a separate on-disk enumeration in `tests/test_security_lint.py`. The moved allowlist controls in `tests/release/test_security_check.py` still check absent entries, low-severity findings, and incomplete scans.
-
-1. **Layout accepts a missing installer-owned tool.** In a disposable committed Git tree on macOS with Python 3.13.13, I ran `python dev/tools/quality_check.py --sub layout --root FIXTURE` and got exit 0. After deleting the fixture’s tracked `dev/tools/prose.py` from disk, the same command still returned 0. In `dev/tools/_quality_check/layout.py` at lines 390–405, the disk check covers local checker files only. A tracked installer-owned file passes on the strength of its destination string. Check that each tracked installer-owned tool is present as a regular file, and add the deletion to the existing layout test alongside its missing local tool case.
-2. **The local run instructions omit part of the accepted trigger.** The Doctrine paragraph names the implementer’s pre-review layout check for inventory, installer mappings, or root discovery, and the pre-review or pre-commit file check for templates, shipped guidance, and Quickstart. `dev/rules/development-environment.md` gives layout as a diagnosis, while `install/fidelity-check.md` gives the file trigger only for templates. Put both triggers in the Cairn developer rules so an implementer can follow them from the developer entry independently of the release cut.
-
-**planned symbols checked:** dispatcher, report records, layout and root readers, document adapters and records, source bindings, neutrality, and redundancy. The word and Code Map searches led to the existing link and bounded file readers used here. I read the graph handoff and ran the isolated layout probe. Host-specific junctions, the graph suite, and release packaging were outside my direct checks.
