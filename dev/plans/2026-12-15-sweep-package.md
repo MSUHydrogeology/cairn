@@ -93,3 +93,18 @@ Preserved for sweep. No doctrine change, new admission, network permission, expa
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (usual) -- 2026-12-15
+
+Check the generated Windows calls and the lifetime of the invocation log across commands. I compared the proposal at `70def62fd` with `d5be34fe9`, ran Code Map, and traced references in both Python definitions and generated source. I read saved Mac graph records. I ran no permanent tests or native relay.
+
+**Foundations**
+
+1. **What already exists?** The Git worker supplies the service loader. The sweep’s `_leg_argv` and `_adapter_seam` already pair each scan with its report. Keep that path for ordinary scans and preserve the trial’s per-scenario checks.
+2. **Is the arc complete?** The plan covers the fixed source lists and late policy binding. The Windows program is itself a caller of the moved operations.
+3. **Is there a simpler set of changes, including fewer tests?** Reuse the existing native relay check and the trial’s `runner:config` assertion. A disposable repeat call can check cleanup.
+
+**Findings**
+
+1. The worker string at sweep lines 2667–2700 calls `runner._WindowsInvocation`, `runner._WindowsFrozenHistory`, and `runner._windows_shim_operation`. Keeping public imports does not preserve these private names. Generate calls to their new owners, including the optional history expression. Check that branch with a disposable fixture carrying trial history. The relay check at `tests/release/test_portable_security_sweeps.py` lines 3091–3105 passes no history.
+2. The sweep writes `_ACTIVE_INVOCATION` in both commands. At line 2076 the reader silently skips recording when the binding is empty. Copying the variable into the Git module would leave it empty even as the command assigns its own global. Use one module attribute for every assignment, lookup, and reset. On one loaded package, check that a refusal followed by another run uses a fresh record and retains its own runner operations.
