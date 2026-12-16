@@ -55,3 +55,11 @@ Preserved.
 **ACCEPTED.** The Maintainer directed the shared reader change after the Windows comparison.
 
 > Please do so that Windows can take a short period of time to test
+
+## Implementation verification -- Codex -- 2026-12-15
+
+At `2852df7f7` the original 24-file Windows sample took 0.040 seconds under the unchanged limit, down from 6.09 seconds at `4e6538ce6`. Both runs hashed 410,257 bytes with Python 3.13.17. Peak Python allocation for a 4,615-byte file fell from 256 MiB to about 16 KiB. A separate checkout check verified 1,877 files in 30.3 seconds and repeated in 1.8 seconds.
+
+Disposable probes on Mac Python 3.13.13 and Windows Python 3.13.17 checked empty, exact, oversized, missing, shrinking, and growing files. Only growth past the limit raised `RegularFileTooLarge`. Mac also refused a linked file. The two copies matched and installer integrity verified 239 records. I corrected the timing script after it first tried the removed probe folder for checkout verification.
+
+The selector named five development files. I left their graph refresh for the approved module move and the cut so the same files run against their final definitions. I ran no permanent test for this measurement.
