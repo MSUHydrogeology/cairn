@@ -20,7 +20,7 @@ The Maintainer directly approved exceeding ten on each platform. I had to ask ag
 
 Align help, refusal messages, and resume instructions with the new rule. For example, when a preview shows 78 files on Linux, an agent with direct permission to exceed ten for that work on Linux can use `--maintainer-approved 78`. If the count changes, check what changed and use the new count within the same permission. Ask before going outside it. A request to finish a task alone grants no such permission.
 
-Leave the existing flag, exact comparison, saved scopes, host checks, canary accounting, and whole-graph requirements alone. Keep the saved count in the resume hint. Use `run --resume --preview` to check it. A resumed run includes earlier launches, even a canary that the first preview counted separately. The runner checks numbers. The agent must check the Maintainer’s words.
+Leave the existing flag, exact comparison, saved scopes, host checks, canary accounting, and whole-graph requirements alone. Show the count from the saved scope in the resume hint. A named run saves only launches on its original list. Its hint must exclude an automatic canary outside that list, just as `run --resume --preview` does. The runner checks numbers. The agent must check the Maintainer’s words.
 
 ## Rationale
 
@@ -38,14 +38,18 @@ The testing rules, graph guide, and human instructions carry the Maintainer’s 
 
 Read command help. Use a disposable project to preview a run above ten and check refusal without the flag and on a mismatch. Compare the resume instruction with `run --resume --preview` on the saved scope after a graph-added canary. Compare both pairs, and run prose checks and `quality_check.py --sub neutrality`.
 
+On Mac with Python 3.13.13 I used a disposable project with a one-file limit. A failing test brought a second named file into scope. With no extra canary, the hint and resume preview both gave 2. With an automatic canary, the hint gave 3 and the resume preview gave 2. The saved record kept only the first named launch. This corrects the assumption in the first review outcome. No change to saved results is needed.
+
 ## Signals the change is wrong
 
 An agent treats a routine task request as permission, asks for new numbers inside the approved work, or launches more than the preview covered.
 
 ## Scope delta
 
-Preserved.
+Preserved. The correction changes only what the resume message reports.
 
 ## Review outcomes
 
 1. Taken. Keep the existing saved total and compare the hint with the resume preview. Applying the interrupted run’s canary deduction a second time would give the wrong number.
+
+The disposable run above showed that the current hint differs from the saved total. Follow the saved total as the review asked.
