@@ -6,6 +6,8 @@ This is Cairn's current architecture record, using the selected module's five le
 
 ## Current Shape
 
+At the next scheduled or release review, follow the [Architecture guide](../../templates/modules/team-gated/architecture-review.md#find-a-design-problem-before-someone-names-it). Predict where a change and its tests belong. Update this account from the files and checks through their directories to the project’s results. Cite evidence, surprising dependencies, and gaps. Record recommendations separately after comparing the actual paths with the prediction.
+
 The scaffold engine installs and upgrades the template tree. Installed tools coordinate work through project records. The test graph records which checks apply to the current code. Architecture runs Code Map and the Consumer. They share the source walk and Python parser. Only the map saves facts. The Consumer and link checker share Markdown parsing. Release-only checks live under `dev/release/`. Published documentation explains the method, and adopter templates carry its operative instructions.
 
 ## Critical Helper Homes

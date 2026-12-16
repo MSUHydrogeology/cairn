@@ -42,7 +42,7 @@ Cairn 0.12 is about doing more with less. More selective testing, faster code an
 
 ### Finding and sharing code
 
-- **Architecture reviews.** The optional Architecture Review module asks agents to look for ways to simplify a project as they work and schedule the next review. Run Code Map with `python -I dev/tools/architecture.py map`. It follows caller and export links without a fixed link count. Its time limit still applies.
+- **Architecture reviews.** The optional Architecture Review module asks agents to look for ways to simplify a project as they work and schedule the next review. Agents predict where a contributor would make a change and find its tests, then read from individual files up through folders to explain how the project works. Routine edits focus on the affected workflow and its closest relative. Run Code Map with `python -I dev/tools/architecture.py map`. It follows caller and export links without a fixed link count. Its time limit still applies.
 - **Repeat scans.** In Git checkouts on Mac, Linux, and Windows, Code Map reuses its saved analysis automatically. The test graph refreshes its file analysis when the file or reader format changes.
 - **Removal trials.** The Consumer works in its own worktree. It reports any changes it notices in the main checkout and leaves them alone. [#125](https://github.com/MSUHydrogeology/cairn/issues/125)
 

@@ -41,15 +41,35 @@ Replace the trigger on the same row. Prefer an existing milestone. Otherwise cho
 
 Start with what people do. During an architecture or release review, survey the whole project, including unchanged code, notebooks, commands, background jobs and tests. Group the work by the results users need. On an ordinary change, even one without a plan, start with the affected workflow and its closest relative.
 
-1. **Trace two paths.** Follow each entry point to its result. Identify who reads, interprets, decides, calculates and reports. Look for the same decision in two places and for unrelated decisions that have accumulated in one file. Check both a flat group of scripts and the code inside existing packages.
+### Where would someone look?
+
+Choose a real change someone might request. Browse the tree before searching for a symbol. Predict where a newcomer would make the change and find its tests.
+
+- Can you see the main capabilities and where to start each one? Does each package entry point show how the work proceeds?
+- Can you find a job by name within a folder? Would an edit require reading unrelated jobs in one file or chasing one decision through many tiny files?
+- Who appears to own each decision? Where would other callers look for it? Which public Promise would you expect a small test to check?
+
+Use size and file counts as clues. A long table can be easy to navigate. A short dispatcher can hide several unrelated jobs.
+
+### What does the project do today?
+
+Start in the lowest relevant directories. Read the source, public Promises, and checks. Explain each file’s contribution, inputs, outputs, callers, and failure paths. Follow calls across folders, especially when they contradict the names. Use existing READMEs, Code Map’s outline, and caller evidence as leads. Verify them against the source and flag missing or unresolved paths.
+
+Combine those explanations into a short account of each directory’s job. At a scheduled or release review, work up to the root until you can explain how the project delivers its results. Record that account and its evidence in the existing assessment, separate from recommendations. Reuse descriptions that still hold. For ordinary work, stop once the affected paths and shared decisions are clear. Use the current plan or proposal if available. A light edit needs no extra record.
+
+For tests, start with the capability a contributor wants to check. Trace assertions, fixtures, and any declared Guards back to the public Promises each file protects. What else runs, and why? If changing an installer table reruns unrelated launcher checks, find which tests use the table. Consider grouping inventory checks separately. Keep the end-to-end checks that show the installed command works.
+
+### Compare the two views
+
+1. **Trace two related paths.** Follow each entry point to its result. Identify who reads, interprets, decides, calculates, and reports. Compare the actual homes of the change and its tests with your predictions. A surprise may reveal a misleading name, a misplaced decision, or a mistaken assumption. Check both a flat group of scripts and the code inside existing packages. With only one path or no earlier edit, trace what exists, look for a check of its result, and try the next variation under both designs. Skip any replay that needs missing history.
 2. **Find the cost.** Read a recent change and the tests that protect it. Where did the author edit the same rule twice? Where did an unrelated option have to change? Which test needs a whole application to check one calculation? Follow callers across folders and look for a shared tool elsewhere in the project. Use the map commands below for leads. Different names and implementations can hide the same job.
 3. **Compare two designs.** Sketch the current path and the smallest useful change. Identify the inputs, units, outputs, failure behavior, permissions and installation needs of each caller. Share a decision when these agree. Keep each genuine difference with the component that understands it. Split a file when its responsibilities change independently. A long file doing one coherent job can stay together.
 4. **Try the next change on paper.** Retrace the recent change under both designs. Try one credible new variation. Name the files each change would touch and the public Promise a small test could guard. Which end-to-end checks still matter? Check whether a move strands an old command, helper or instruction. If authorized, use the Consumer for leads on obsolete work.
-5. **Bring the strongest finding to the Maintainer.** Show the observed cost, proposed owners, effect on a real change and test, migration cost and reason to leave the design alone. Label estimates. Use the assessment, plan or proposal already in play. On a light change, raise a wider problem directly while continuing the assigned work. Get a Decision before widening scope. Keep a working design when there is no demonstrated gain.
+5. **Bring the strongest finding to the Maintainer.** Show the observed cost, proposed owners, effect on the change and its tests, migration cost, uncertainties, and what should stay together and why. Label estimates. Raise wider findings directly, continue the assignment, and get a Decision before widening scope. Keep a working design when there is no demonstrated gain.
 
 ### Example — adding a third weather station
 
-A project has a notebook for plotting observations, a batch model comparison and a directory of station readers. The request is to add a station that records local time. Start at the plot and the batch result. Both turn station times into model hours, but they do so in different places. The last timestamp correction touched both paths. The only way to check a missing hour is to run a model. These are the problems to explain before proposing folders.
+The station folder suggests that adding a station that records local time will change one reader and its tests. Read the readers first. They return raw fields. Follow those fields up to the plotting notebook and batch model comparison. Both set the time zone and match observations to model hours. The last timestamp correction touched both callers. Each needs a full model run to check a missing hour.
 
 | Decision | Current paths | Proposed owner |
 |---|---|---|

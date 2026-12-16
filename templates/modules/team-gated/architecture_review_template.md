@@ -20,7 +20,9 @@ When future architecture reviews run, they cite back to this document for the le
 
 ## Current architectural shape
 
-Trace two related workflows from entry to result. Where did a recent change require duplicate edits or an expensive test? Compare the smallest useful change with keeping the design. Replay the change and one new variation. Name what each caller would still need to test. Record your recommendation, the cost of moving and any uncertainty.
+Browse the tree before searching. Where would a newcomer change a capability and check it? Use the installed guide to describe the present system here, separately from recommendations. Work from files to directories to the whole project. Show how inputs become results, where calls cross folders, what can fail, which Promises the tests protect, and what you could not verify. Cite the source and checks.
+
+Compare your predictions with two related workflows from entry to result. Replay a recent edit and one new variation with and without the smallest useful change. With one path or no history, use the available path, its result checks if any, and the next variation. Name affected files, callers, duplicate edits, and expensive tests. What should move or stay together, why, at what cost, and with what uncertainty?
 
 *(Fill: a short map of how the system is organized today — the major components / packages and what each owns. State why the shape is the way it is, and the single question the review most needs to answer about it.)*
 
