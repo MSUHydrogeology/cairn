@@ -14,7 +14,7 @@ Of the 23 support files at the top of `tests/`, fold four into existing tools, r
 
 | File in `tests/` | Action | Where the work belongs |
 |---|---|---|
-| `check_cairn.py` | Fold in | `dev/tools/quality_gate.py` and `dev/tools/_quality_gate/` take over Cairn’s document and layout checks. |
+| `check_cairn.py` | Fold in | `dev/tools/quality_check.py` and `dev/tools/_quality_check/` take over Cairn’s document and layout checks. |
 | `verify_counts.py` | Fold in | `dev/tools/prose.py counts` checks numbers in documents through `dev/tools/_prose/counts.py`. |
 | `measurements.py` | Fold in | `dev/tools/_prose/measurements.py` reads the project’s registered counters from `dev/.cairn/measurements.json`. |
 | `verify_reference_graph.py` | Fold in | Add `verify` to [`reference-model/reference_cli.py`](../../reference-model/reference_cli.py) for checks across ten languages. |
@@ -39,8 +39,9 @@ Of the 23 support files at the top of `tests/`, fold four into existing tools, r
 | [`README.md`](../../tests/README.md) | Keep | Explain how to run tests. Move count instructions to the `claim-check` guide. |
 
 Proposed paths:
-- `dev/tools/quality_gate.py`
-- `dev/tools/_quality_gate/`
+- `dev/tools/quality_check.py`
+- `dev/tools/_quality_check/`
+- `dev/release/quality_check_exceptions.json`
 - `dev/tools/_prose/counts.py`
 - `dev/tools/_prose/measurements.py`
 - `templates/modules/team-gated/_prose/counts.py`
@@ -57,25 +58,25 @@ A template can link to a page that exists in Cairn but never reaches an adopter.
 
 ### Put Cairn’s checks behind one command
 
-Move `dev/release/quality_gate.py` to `dev/tools/quality_gate.py`. It dispatches checks and reports results. Keep its [exceptions](../release/quality_gate_exceptions.json) as Cairn policy. The gate and self-check total 1,708 lines at `eb918cace`. Group their work under `dev/tools/_quality_gate/`.
+Move `dev/release/quality_gate.py` to `dev/tools/quality_check.py`. It dispatches checks and reports results. Rename its [exceptions file](../release/quality_gate_exceptions.json) to `dev/release/quality_check_exceptions.json` and keep the same Cairn policy. The two existing scripts total 1,708 lines at `eb918cace`. Group their work under `dev/tools/_quality_check/`.
 
 - **Layout** rejects tracked and local symlinks, Windows junctions, guessed roots, and incomplete inspections. Check installer destinations and exact paths for Cairn’s own tools. Refuse missing, unused, unowned, or doubly owned files.
 - **Documents** uses the packaged link, claim, count, and content readers. Preserve their source paths, file-specific rules, exceptions, and diagnostics. Full integrity starts with layout and checks home paths across tracked files, including archives. External links remain opt-in.
 - **Neutrality** checks public text and templates and can run alone.
 - **Redundancy** follows moved sources. Keep document comparisons, Python reference checks, and callback exceptions.
 
-Keep the gate out of the installer and [release ZIP](../release/keep.json). [The v0.13 board](../PLANNING.md) separately considers which checks to offer adopters.
+Keep `quality_check.py` and its package out of the installer and [release ZIP](../release/keep.json). [The v0.13 board](../PLANNING.md) separately considers which checks to offer adopters.
 
 ### When agents run the checks
 
 | When | Who runs what |
 |---|---|
 | Before committing prose | The author checks claims, links, snippets, and neutrality. With `claim-check` installed, `prose.py check FILE` also checks registered counts. |
-| Templates, shipped guidance, or Quickstart change | Before review or commit, the implementer runs `quality_gate.py FILE …` for internal references, content, home paths, and the preset count. Review IDs stay advisory. |
-| Tool or template inventory, install mappings, or root discovery change | The implementer runs `quality_gate.py --sub layout` before review. Use this command to diagnose checkout problems, too. |
-| Sweep A | The release agent compares copies and reads the advisory boundary report. A known dangling template link still fails the gate. |
-| Cut Step 3 | The assigned reader runs `quality_gate.py --sub integrity` on the verified candidate. Keep the separate content audit and reading of shipped instructions. |
-| Cut Step 5 | After the Mac graph passes, the release agent runs `quality_gate.py` once for integrity, neutrality, and redundancy. |
+| Templates, shipped guidance, or Quickstart change | Before review or commit, the implementer runs `quality_check.py FILE …` for internal references, content, home paths, and the preset count. Review IDs stay advisory. |
+| Tool or template inventory, install mappings, or root discovery change | The implementer runs `quality_check.py --sub layout` before review. Use this command to diagnose checkout problems, too. |
+| Sweep A | The release agent compares copies and reads the advisory boundary report. A broken template link still fails the check. |
+| Cut Step 3 | The assigned reader runs `quality_check.py --sub integrity` on the verified candidate. Keep the separate content audit and reading of shipped instructions. |
+| Cut Step 5 | After the Mac graph passes, the release agent runs `quality_check.py` once for integrity, neutrality, and redundancy. |
 
 ### Check numerical claims with the prose tool
 
@@ -84,7 +85,7 @@ Use `python dev/tools/prose.py counts FILE …`. The existing [prose loader](../
 - `counts.py` compares the number before each &lt;!-- verify: key --&gt; marker with a live count or dated snapshot. Reject malformed markers and unknown keys. In `check`, load counters only for marked text and report unavailable checks. Keep registry validation and exit codes for `counts`.
 - `measurements.py` validates the registry and counts lines, files, Python definitions, and Git commits. A document can choose only a registered key. Preserve path limits and report an absent measurement root as a skip. Give Cairn the empty starter registry. Preserve adopters’ entries.
 
-The [Quickstart](../../docs/quickstart.md) counts modules in an installation preset. Give that count a distinct marker. Cairn’s gate uses the shared reader and the installer’s preset expansion. Other projects can check their prose without importing Cairn’s installer. Drop the old line-count example.
+The [Quickstart](../../docs/quickstart.md) counts modules in an installation preset. Give that count a distinct marker. `quality_check.py` uses the shared reader and the installer’s preset expansion. Other projects can check their prose without importing Cairn’s installer. Drop the old line-count example.
 
 ### Verify reference models in disposable exports
 
@@ -128,8 +129,8 @@ I simulated host declarations on Mac with Python 3.13.13 using the graph’s hos
 
 Update public Promises and give the affected tests narrow Guards. Use existing tests selected by the graph and disposable probes. Remove checks specific to the retired audit, estimator, and exception reader. Drop the obsolete reader stub in the project trust test.
 
-- **Placement and installation.** Check layout ownership separately from resolved mappings, installs with and without `claim-check`, and ZIP contents. Confirm the gate and estimator stay out. Exercise all five retirements, edited copies, and a populated registry.
-- **Documents.** Plant a stray tool and a broken template link. Check both prose commands with a changed count, dated snapshot, and malformed marker. Reject missing readers and escaping roots. Check the Quickstart against a real install. A wrong preset count must fail Cairn’s gate.
+- **Placement and installation.** Check layout ownership separately from resolved mappings, installs with and without `claim-check`, and ZIP contents. Confirm the quality checker and estimator stay out. Exercise all five retirements, edited copies, and a populated registry.
+- **Documents.** Plant a stray tool and a broken template link. Check both prose commands with a changed count, dated snapshot, and malformed marker. Reject missing readers and escaping roots. Check the Quickstart against a real install. A wrong preset count must fail `quality_check.py`.
 - **Graph.** Check both host directions with and without a roster. Reject conflicting declarations. Keep the plain-skip control. Missing results and required failures must leave the release check open even with a legacy entry.
 - **Test support.** Exercise reference verification directly and through its graph caller on disposable exports. Keep each Windows fixture’s compiler choice, timeout, and cleanup when sharing the compiler call.
 
@@ -165,3 +166,5 @@ A required test disappears on its own host, a one-page edit requires a full layo
 > Yeah, let's do that. Please revise the proposal to fold both into prose.py and _prose/ as you suggest.
 
 > Yeah, go ahead and investigate retiring graph_accepted.txt entirely. If we can, fold that into the proposal as well.
+
+> Quick edit: let's go with `quality_check` instead of quality_gate?
