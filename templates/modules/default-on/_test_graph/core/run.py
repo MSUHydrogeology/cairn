@@ -850,7 +850,22 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
             print(notice, file=err)
             return None, 3
     tree, ids = pluginInputs
-    config = test_graph_status.with_skip_mark_leftout(tree, config)
+    # A preview follows the working tree. A real run must not omit a committed
+    # test just because a local edit points it at a different host.
+    excluded = config['ordinaryLeftOut']
+    if named is not None:
+        excluded = excluded.intersection(named)
+    if commit and excluded:
+        entries = trees.list_revision(root, commit)
+        changed = {path: entries[path][0] for path in excluded
+                   if path in entries and entries[path][0] != ids.get(path)}
+        if changed:
+            blobs = trees.read_local_blobs(root, changed.values())
+            saved = {path: blobs[oid] for path, oid in changed.items() if blobs.get(oid) is not None}
+            prior = test_graph_status.with_skip_mark_leftout(saved, config)['ordinaryLeftOut']
+            for path in sorted(changed.keys() - prior):
+                print(f'nothing recorded: commit the host change in {test_graph_paths.display(path)} first', file=err)
+                return None, 4
     eligible = _ordinary_paths(root, tree, config, named)
     applicable = eligible
     selections = {}
@@ -1419,7 +1434,8 @@ def run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=Non
       confirmed with ``--new-environment``; the message names the environment change, the canaries it will add and
       the count and approval at once.
     - Return 4, recording nothing, when a required canary file is missing on this host, the run is outside its
-      approved scope, the tests are not committed, or the private checkout fails.
+      approved scope, the tests are not committed, a local edit would exclude a committed test from this host,
+      or the private checkout fails.
     - Otherwise run the plan in a private checkout of HEAD and return the run's status after publishing the evidence
       it admits.
     """

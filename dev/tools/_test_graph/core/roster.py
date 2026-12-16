@@ -26,14 +26,14 @@ The ``roster`` verb of ``test_graph.py`` passes these verbs to this module.
 ``release-files`` prints the test files Linux and Windows run at the release check:
 every test file except the
 release-only files without that host and the files the ``system_independent`` list in
-``[tool.test_graph_roster]`` names. A file on none of these lists runs on every
-host. A release-only file is one that exists only to protect Cairn's own
+``[tool.test_graph_roster]`` names. A source declaration can further
+restrict the hosts for a file. A release-only file exists only to protect Cairn's own
 release cut; the ``release_only`` groups in ``[tool.test_graph_roster]``
 name each one with the hosts that run it and a reason. With no ``--host`` the
 output uses the Linux selection. Use ``--host windows`` to include release-only
 files listed for Windows.
-``--host mac`` selects every committed test file, including the Mac-only
-security and system-independent files. ``check`` also refuses a
+``--host mac`` includes the Mac-only security and system-independent files
+and excludes files declared for a different host. ``check`` also refuses a
 ``system_independent`` pattern that places no file, matches a security-tier file.
 
 ``release-only`` prints those files, one path per line, with the counts on
@@ -453,17 +453,17 @@ def release_files(files: list[Path], *, host: str = "linux",
 
 
 def files_for_host(root: Path, host: str) -> set[str]:
-    """The test paths one host runs at the release check, as ``release-files`` prints them.
+    """Select candidates from the project roster before reading source declarations.
 
     Promises:
-    - Intersect the configured roster with source declarations for the requested host.
-    - Refuse an invalid declaration or unreadable test source.
+    - Return the test paths assigned to the requested host by the roster.
+      Each command then applies host declarations from the sources it checks.
+    - Refuse unknown hosts and invalid roster settings.
     """
     root = Path(root)
-    files = find_test_files(root / "tests")
-    return set(_declared_hosts(root, files, host, release_files(
-        files, host=host, config=root / "pyproject.toml",
-        test_dir=root / "tests", root=root)))
+    return set(release_files(
+        find_test_files(root / "tests"), host=host, config=root / "pyproject.toml",
+        test_dir=root / "tests", root=root))
 
 
 def _declared_hosts(root, files, host, chosen):
