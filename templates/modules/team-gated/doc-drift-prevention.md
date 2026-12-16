@@ -1,4 +1,4 @@
-<!-- claim-check-allow: docs/methodology/, tests/check_cairn.py, docs/methodology/proposals.md, docs/methodology/plans.md -->
+<!-- claim-check-allow: docs/methodology/, docs/methodology/proposals.md, docs/methodology/plans.md -->
 # Module: doc-drift-prevention
 
 <!-- promises: Is installed only when selected, never by default. Keeps its link to the further-reading page after install. -->
@@ -7,7 +7,7 @@
 
 Documentation that restates what the code does will drift the moment the code moves -- and stale docs are worse than none, because a reader trusts them. Cairn requires a change to **absorb its docs**, but hand-written docs that *duplicate* a source of truth defeat that: the doc and the source diverge silently. This module names the **authoring-time gates** that make drift a build failure instead of a latent surprise.
 
-Cairn **embodies** this discipline -- its own `check_cairn` self-check runs over its tree, and Cairn's reference content is kept in lockstep with its source -- and **points** at the reproducibility craft (Cairn's own [cairn/docs/further-reading.md], the Turing Way entry); it does **not** teach documentation writing.
+Cairn **embodies** this discipline -- its own quality checker runs over its tree, and Cairn's reference content is kept in lockstep with its source -- and **points** at the reproducibility craft (Cairn's own [cairn/docs/further-reading.md], the Turing Way entry); it does **not** teach documentation writing.
 
 ## Template content
 
@@ -70,7 +70,7 @@ An absent config keeps existing `link-check-allow` comments working. With a vali
 
 ### Cairn's review-ID advisory
 
-When Cairn runs `tests/check_cairn.py`, it also looks for explicit, temporary finding references in tracked Markdown under `docs/` and `templates/modules/`, in `CHANGELOG.md`, and in Python files under `templates/modules/`. It recognizes `R`, `F`, and `N` tokens with one or two digits (optionally followed by a round suffix), plus observed `CR` and `SR` forms including `SR-C1` and `SR-5`. Tokens must appear inside square-bracketed or parenthesized text, including a mixed reference such as `(Imp #5 / SR-5)`, or after `finding <ID>` or `review <ID>`. Bare identifiers such as `R1`, `N1.r2`, `(II3)`, lint code `(F401)`, and ordinary gate or method numbers are not warnings. This is a narrow lexical check; it does not interpret prose and may miss other spellings. Warnings name the source and line and do not change `check_cairn.py`'s exit status.
+Cairn’s local quality checker also looks for explicit, temporary finding references in tracked Markdown under `docs/` and `templates/modules/`, in `CHANGELOG.md`, and in Python files under `templates/modules/`. It recognizes `R`, `F`, and `N` tokens with one or two digits (optionally followed by a round suffix), plus observed `CR` and `SR` forms including `SR-C1` and `SR-5`. Tokens must appear inside square-bracketed or parenthesized text, including a mixed reference such as `(Imp #5 / SR-5)`, or after `finding <ID>` or `review <ID>`. Bare identifiers such as `R1`, `N1.r2`, `(II3)`, lint code `(F401)`, and ordinary gate or method numbers are not warnings. This is a narrow lexical check; it does not interpret prose and may miss other spellings. Warnings name the source and line and do not change the checker’s exit status.
 
 The optional `review_ids` settings are used only by Cairn's own self-check; adopter `prose.py links` does not scan these IDs. An exception needs the exact source, recognized ID, a one-line literal `context` containing that ID once, and a nonempty reason. The context must occur once in the source and cover the specific occurrence, so a later stray occurrence elsewhere still warns. Cairn keeps narrow exceptions for the numbered teaching examples in `docs/methodology/proposals.md` and `docs/methodology/plans.md`, and for the single historical `(R5)` explanation in `CHANGELOG.md`. The team-gated security runner retains three parenthesized criterion labels in its hash-pinned source; each exception names only its exact line and reason.
 

@@ -2,9 +2,9 @@
 
 <!-- promises: Points to Cairn's release procedure and indexes retained release evidence, its Consumer results and release scan policy, and the exact Git snapshot for historical measurement records. -->
 
-Use the [release procedure](RELEASE_PROCESS.md) to cut a release. Its tools live beside it. The [evidence index](evidence/graph-evidence/README.md) points to retained test-run records.
+Use the [release procedure](RELEASE_PROCESS.md) to cut a release. Its release-specific tools live beside it. The [evidence index](evidence/graph-evidence/README.md) points to retained test-run records.
 
-The [quality gate](quality_gate.py) checks neutrality and redundancy. The [consolidation review](../measurement/consolidation-review.md) records the decisions on its findings.
+Cairn’s [quality checker](../tools/quality_check.py) checks layout, documents, neutrality, and redundancy. The [consolidation review](../measurement/consolidation-review.md) records the decisions on its findings.
 
 ## Retained records
 

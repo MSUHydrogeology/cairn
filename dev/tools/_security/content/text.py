@@ -181,7 +181,7 @@ _HTML_COMMENT_RE = re.compile(r"<!--(.*?)-->", re.S)
 _CAIRN_MARKER_RE = re.compile(
     r"^\s*(?:"
     r"cairn(?::slot|:end|-accept)"
-    # The quality_gate.py neutrality-lint exemption family.  All are
+    # The quality checker’s neutrality exemptions.  All are
     # Cairn-owned directive syntax intended to live in prose; they are
     # parsed by the neutrality check and must not trip the
     # instruction-bearing-HTML-comment heuristic.

@@ -1,7 +1,7 @@
 """Neutrality scans every nonempty file type in the installer manifest.
 
 Guards:
-- dev.release.quality_check.main
+- dev.tools.quality_check.main
 - dev.tools.quality_check.run_gates
 - dev.tools._quality_check.neutrality.run_neutrality
 - dev.tools._quality_check.report.GateReport

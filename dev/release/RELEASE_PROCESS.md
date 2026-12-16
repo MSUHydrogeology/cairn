@@ -48,7 +48,7 @@ The lenses overlap slightly by design, but each **owns** a distinct question so 
 
 **Read the docs against the release.** For each entry under `## Unreleased` in `CHANGELOG.md`, and each rule whose wording changed since the last release, find every page that describes it: the README, `docs/`, the install guides, the shipped modules and templates, the glossary and each changed tool's `--help` text. Read each against what the release now does and bring it into line. A new feature is described on a page reachable from `docs/README.md`; a retired one appears only in `install/UPGRADE.md` and the changelog. Rewrite, do not patch, a passage that describes a retired procedure. Then read the adopter path once, from start to finish, as a newcomer would: the README, `install/on-ramp/README.md`, `docs/quickstart.md` and `docs/getting-started.md`.
 
-**Cheap checks before slow ones.** For each template changed since the last release, compare its local and shipped copies byte for byte. Run the prose gates on the changed text: `python dev/tools/prose.py claims <file>`, `python dev/tools/prose.py links <file>`, `python dev/tools/prose.py snippets --check <file>` and `python dev/release/quality_gate.py --sub neutrality`. Run `python -B -m dev.release.report_boundary` from the Cairn checkout. It reads the release keep list and reports checkout references, possible adopter destinations and paths that need review. Add `--details` for individual locations and spellings. The report is advisory. Bring new checkout references and unresolved review findings to the Maintainer. Use the findings to bring the docs into line before the cut. The whole-tree `python tests/check_cairn.py` runs during the cut.
+**Cheap checks before slow ones.** For each template changed since the last release, compare its local and shipped copies byte for byte. Run the prose gates on the changed text: `python dev/tools/prose.py claims <file>`, `python dev/tools/prose.py links <file>`, `python dev/tools/prose.py snippets --check <file>`, and `python dev/tools/quality_check.py --sub neutrality`. Run `python dev/tools/quality_check.py FILE ...` on changed templates, shipped instructions, and Quickstart. Fix broken template links before proceeding. Run `python -B -m dev.release.report_boundary` from the Cairn checkout. It reads the release keep list and reports checkout references, possible adopter destinations and paths that need review. Add `--details` for individual locations and spellings. The report is advisory. Bring new checkout references and unresolved review findings to the Maintainer. Use the findings to bring the docs into line before the cut. The assigned reader checks the full tree in Step 3.
 
 #### 1.2.2 Sweep C: promises and guards
 
@@ -145,7 +145,7 @@ Reconcile that list with the install registries and the candidate's scaffold man
 Run both scanners from a fresh detached checkout of that candidate, using its scanner code and policy inputs:
 
 ```bash
-python tests/check_cairn.py
+python dev/tools/quality_check.py --sub integrity
 python dev/tools/security.py content --audit
 ```
 
@@ -173,16 +173,15 @@ Run these checks against the release candidate.
 
 **All green on each host.** On each required host, in a `git worktree` of the host's main checkout at the candidate (or the main checkout when it has no uncommitted changes), with Python 3.13 and Git history, every applicable test file is green in the graph. The graph is green when `python -B dev/tools/test_graph.py status` exits 0 ([what green means](../modules/test-graph.md#what-green-means)), and `python -B dev/tools/test_graph.py run --release` must exit 0 in a clean worktree at the candidate. It refuses a Python other than the release policy's `release_python` (3.13), verifies the exact committed checkout, runs that host's release-only files whose saved results are stale, and records them as ordinary results. It then gives the verdict from the graph's saved results. A saved result is keyed by the file's inputs, not by the interpreter that ran it, so a green result from an earlier run counts at the cut; the Python check covers the release-check process only. Each skip in a no-skip tier must match the release policy, read from the skipped cases saved with the file's result. The release check does not run a failed, skipped or stale ordinary file; it names it. To fill that gap, run `python -B dev/tools/test_graph.py run --files <path>` and run the release check again. Step 3 checks the candidate's commit and bytes independently in the cut clone. Keep each host's verdict for the release notes.
 
-On the Mac, after the verdict succeeds, run the independent gates:
+After the Mac verdict succeeds, run the full quality check once for integrity, neutrality, and redundancy.
 
 ```bash
-python dev/release/quality_gate.py
-python tests/check_cairn.py
+python dev/tools/quality_check.py
 ```
 
-The existing whole-tree layout check refuses symlinks recorded in Git and symlinks or Windows junctions in Cairn's own checkout. For local layout-only verification, run `python tests/check_cairn.py --layout-only`.
+The existing whole-tree layout check refuses symlinks recorded in Git and symlinks or Windows junctions in Cairn's own checkout. For local layout-only verification, run `python dev/tools/quality_check.py --sub layout`.
 
-The graph checks the independent platform roster. The Mac additionally requires the `SECURITY_FAMILY` files and `tests/test_security_marker.py`, with at least one passing case in each. On the Mac, the graph accepts a skip in that family only when the test's committed `native` mark names the other host; it reads each skipped case from the details saved with the file's result. The reviewed family pin still runs through the marker test. Each separate safety, security and release check remains due at its existing trigger.
+A test file runs where the platform roster and its source declaration both allow it. A whole-file declaration cannot waive a required failure, a missing result, or a case skip. The Mac additionally requires the files in `tests/security_manifest.json` and `tests/test_security_marker.py`, with at least one passing case in each. On the Mac, the graph accepts a skip in that family only when the test's committed `native` mark names the other host; it reads each skipped case from the details saved with the file's result. The reviewed family pin still runs through the marker test. Each separate safety, security and release check remains due at its existing trigger.
 
 Name the interpreter alongside every suite figure — see `install/DEPENDENCY_BUDGET.md` for the canonical one. Security-capability sweeps are run through their own module runners rather than this list; see `install/SAFETY.md` for which surfaces carry which gate.
 
@@ -211,7 +210,7 @@ If it fails, fix the cause and rerun on that host before proceeding. Use `--seed
 
 ### 2.6 Step 6. Read what changed in the checks
 
-Before signing, review changes to release and security checks. Ask what the previous release would reject or detect that the candidate could now accept or miss. For test weakening, review only tests on the previous release’s security lists: read its security family from `tests/security_manifest.py` and its security tier from `pyproject.toml` at the previous tag. Follow those tests across moves, replacements and removals.
+Before signing, review changes to release and security checks. Ask what the previous release would reject or detect that the candidate could now accept or miss. For test weakening, review only tests on the previous release’s security lists. At that tag, read its security tier from `pyproject.toml` and its family from `tests/security_manifest.json` or, for older tags, the literal table in `security_manifest.py` in that same directory. Read the old table as data without executing it. Follow those tests across moves, replacements, and removals.
 
 With `T` set to the previous release tag and `C` set to the fixed full candidate commit ID, use these commands to find places to inspect:
 

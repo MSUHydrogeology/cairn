@@ -18,7 +18,7 @@ evades any fixed pattern set.  So the scanner **forces human review**
 file safe.
 
 **Dual role (single-sourced).**  This package serves two callers: Cairn
-composes it via ``tests/check_cairn.py`` over its **own** source prose
+composes it via its local quality checker over its **own** source prose
 (Layer 2) and scaffolded generated output (Layer 3); and the
 required content command ships it **verbatim to adopters**, so an adopter's agents can scan
 working-tree files / incoming PRs for these patterns before ingesting

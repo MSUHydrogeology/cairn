@@ -2,7 +2,7 @@
 
 <!-- promises: Explains how adopters verify the origin of the Cairn release they install. -->
 
-The first-order question an adopter should be able to answer is **"which Cairn did I install, and where did it come from?"** A content scanner inspects *what is present*; provenance proves *where it came from*. Provenance is the foundation the other security layers rest on — [`SAFETY.md`](SAFETY.md) Rules 7-8 (templates are agent-executed instructions; the profile is operationally-trusted input), the executable hardening in [`scaffold.py`](scaffold.py), and the content-integrity scanner run by [`check_cairn.py`](https://github.com/MSUHydrogeology/cairn/blob/master/tests/check_cairn.py).
+The first-order question an adopter should be able to answer is **"which Cairn did I install, and where did it come from?"** A content scanner inspects *what is present*; provenance proves *where it came from*. Provenance is the foundation the other security layers rest on — [`SAFETY.md`](SAFETY.md) Rules 7-8 (templates are agent-executed instructions; the profile is operationally-trusted input), the executable hardening in [`scaffold.py`](scaffold.py), and the content-integrity scanner run by [Cairn’s quality checker](https://github.com/MSUHydrogeology/cairn/blob/master/dev/tools/quality_check.py).
 
 This is **Layer 1** of the four-layer agent-instruction-supply-chain model. The blast radius is the reason it matters: Cairn's templates become an adopter's `AGENTS.md` + `dev/` tree, auto-loaded by the adopter's agents as governing instructions, so an upstream compromise reaches every adopter at once. Provenance is how an adopter pins what they are trusting.
 

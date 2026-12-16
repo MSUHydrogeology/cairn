@@ -11,7 +11,7 @@ Cairn guards several protected contracts — a change touching any of these open
 
 * **Invariant-kernel or doctrine change** — anything under `docs/methodology/`, the dimension matrix / module gate-table (`install/dimensions/`, `install/BOOTSTRAP.md`), or the framework anchors in `docs/methodology/rationale.md`. The kernel is what makes a thing Cairn at all. A doctrine proposal explains the recurrence, the handoff synthesis, or the Maintainer’s recorded high-risk classification that warrants it under `docs/methodology/rationale.md` > "How the doctrine evolves under evidence".
 * **Bootstrap fidelity / install contract** — the scaffold's install set, the fidelity manifest (`install/fidelity-check.md`), the gate manifest, the lockfile schema, or the published install manifest (`scaffold.py --manifest`). Adopters depend on these.
-* **Vendor-neutrality boundary** — introducing a model / vendor name into doctrine or a template (the `quality_gate.py --sub neutrality` surface). The deliberation record may name reviewers; shipped doctrine may not.
+* **Vendor-neutrality boundary** — introducing a model / vendor name into doctrine or a template (the `python dev/tools/quality_check.py --sub neutrality` surface). The deliberation record may name reviewers; shipped doctrine may not.
 * **Bootstrap safety / security stack** — `install/SAFETY.md` (R-I), `dev/release/security_check.py`, or the content scanner; a change here is also a Security Review trigger.
 * **Licensing / provenance** — the by-file license split or `install/PROVENANCE.md`.
 <!-- cairn:end triage-extra-triggers -->
@@ -77,14 +77,14 @@ Cairn's behavioral **test homes** are:
 * **`tests/`** — the engine suite (the scaffold, the module merge, the upgrade path, the security stack, the gates). Fast, offline, `pytest` + standard library only (`vermin` is the one dev-only floor-check dep). The full suite is a separate whole-tree run at the authorized points, not the default for each change.
 * **The example self-tests** — `examples/minimal/test_greet.py` and `examples/scientific-minimal/test_water_budget.py`, which prove the shipped runnable examples still run.
 
-**Speed alone does not establish affected coverage**. Unknown dependencies are not claimed as covered: name the uncertainty and keep work open if known required evidence remains unmet. A whole-tree run is a separate authorized integration run. Prose-integrity and quality gates (below) are not pytest tests; name them under *Examples / smoke checks* and the plan's verification commands. Maintainers set high-level needs and material exceptions; routine test choice is the agent's.
+**Speed alone does not establish affected coverage**. Unknown dependencies are not claimed as covered: name the uncertainty and keep work open if known required evidence remains unmet. A whole-tree run is a separate authorized integration run. List the prose and quality checks below under *Examples / smoke checks* and the plan’s verification commands. Maintainers set high-level needs and material exceptions; routine test choice is the agent's.
 <!-- cairn:end tests-tier-home -->
 <!-- cairn:slot examples-smoke-home -->
 End-to-end surfaces a change can exercise:
 
 * **The example gallery** — `examples/minimal/` and `examples/scientific-minimal/` run their own `greet.py` / `water_budget.py` under `pytest`.
 * **The scaffold, without writing** — `python install/scaffold.py --summary --config <profile>`, `--dry-run`, and `--manifest` exercise the install path end-to-end with no side effects.
-* **The prose-integrity gate** — `python tests/check_cairn.py` (internal link resolution + claim-path check) is the doc smoke for any Markdown / doctrine change.
+* **Cairn checks** — keep the standing prose checks. For changes to templates, shipped guidance, Quickstart, or tool layout, use the [plan template](../plans/_template.md#shown-working) to name the applicable `quality_check.py` command.
 <!-- cairn:end examples-smoke-home -->
 <!-- cairn:slot assurance-path-triggers -->
 Cairn's own mandatory high-assurance surfaces, each named in `AGENTS.md` > "High-risk surfaces" and each a Security-Review trigger when a change alters what it does or accepts (when in doubt, take the lighter lane and say why; `dev/agent_collaboration.md` > "Review rules"):

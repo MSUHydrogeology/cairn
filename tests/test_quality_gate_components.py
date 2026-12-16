@@ -2,7 +2,7 @@
 
 Guards:
 - dev.tools._quality_check.redundancy.run_redundancy
-- dev.release.quality_check.main
+- dev.tools.quality_check.main
 - dev.tools.quality_check.run_gates
 - dev/release/quality_check_exceptions.json
 - dev.tools._quality_check.report.Finding

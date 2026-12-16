@@ -15,7 +15,7 @@ Written in [Cairn Plain Language 1.1](agent_collaboration.md).
 | `README.md` (this file) | The entry point to `dev/`. |
 | `agent_collaboration.md` | The role roster, review and revision, and the coordination doctrine. |
 | `PLANNING.md` | The roadmap board — queued and active work (a current-state index; completed work migrates out to archived plans, not a "completed" section). |
-| `.cairn/` | Configuration the team shares, such as model assignments and access policies, plus installer records and cached copies used during upgrades. |
+| `.cairn/` | Shared settings and installer records. When claim-check is installed, `measurements.json` registers the counts used in project documents. |
 | Worktree environment | An untracked record in each worktree's Git directory holds declarations and confirmed values for tests. |
 | `tools/` | Installed development tools and support. |
 | `scratch/` | Ignored temporary notes; see its README. |

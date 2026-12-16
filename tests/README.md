@@ -32,32 +32,9 @@ A **release-only** file protects Cairn's own release cut. This includes release 
 
 Keep checks of one component in the development suite. A test that drives a whole product through its public command can run at release. Put Cairn's release-only files in `tests/release/` and place each one in a `release_only` group. `roster check` refuses a test in that folder that no group places. When the folder exists, it also refuses a release-only test outside it. An adopter without the folder can keep its existing layout. The `select` command lists development files.
 
-**The skip mark.** A test file whose own module-level `pytestmark` skips the whole file on this operating system is left out of ordinary `run` and `status`. The mark must be a `pytest.mark.skipif` on a literal `os.name` or `sys.platform` comparison that is true on this host. Only a project with no `[tool.test_graph_roster]` table, or on a host the roster does not cover, uses this exclusion; a roster decides instead. `status` prints each left-out path and adds the count to its verdict line. The check reads the file's syntax only. A file is kept in the run when another statement comes before the mark, or when it names a routine that could rebind what the check reads (for example `globals`, `setattr` or `sys.modules`). The check cannot see a `conftest.py` hook, a plugin, or code that a file runs or imports at load; any of these can change skipping. `status` lists every left-out path so a reader can check them. Release paths never use this exclusion.
+**Platform-specific files.** Put `# Test host: posix` or `# Test host: nt` in the opening comments of a Python test file, followed by a blank line. The file must belong to that host’s roster where one exists. A file declaration determines where the file runs. Keep `native` decorators for specific cases and variants. A failed required file or a missing result still leaves a gap.
 
-**`tests/graph_accepted.txt`.** Each line has a platform (for example `win32`), a test path, and a reason. Only `status` and `run --release` read this file; `run` never does. An entry lets `status` count a file that is skipped or failed on that platform as accepted. It never makes a file green. The archived plan `dev/plans/archive/2026-11-24-graph-release-certification.md` records that this file cannot clear Cairn release failures.
+For undeclared Python files outside a roster, ordinary runs and status can recognize a module-level `pytest.mark.skipif` on a literal `os.name` or `sys.platform` comparison. Check the paths that status leaves out. Release checks never use this inference. See the [test graph guide](../dev/modules/test-graph.md) for the exact rules.
 
-**What the host roster does not do.** The roster names whole files; it never names cases inside one file. It does not read skip marks. If the roster places a file on a host where the file's own mark skips it, the file runs, every case is skipped, and the graph records it as skipped, not green. Only the skip mark above reads marks.
-
-## Re-measure registered counts
-
-*This script is for Cairn's own maintainers. It is not installed in your project, so skip this section unless you work on Cairn itself.*
-
-**What it does.** Checks that numbers cited as current facts in Cairn's own documentation still match the repository. Each checked number is registered in `tests/measurements.py` and followed in the Markdown file by an HTML comment naming its registry key: `<!-- verify: <key> -->` placed immediately after the number on the same line. The comment holds only a registry key—never a file path or shell command—so checking a document never runs arbitrary commands.
-
-```bash
-python tests/verify_counts.py docs/tool-usage.md
-```
-
-The registry supports two entry types:
-
-* **`Invariant`** — re-measured against the live tree every time `verify_counts.py` runs. If the number in the document no longer matches the measured value, the script exits non-zero. If an entry depends on a sibling checkout that is not present on disk, the script reports `SKIPPED (root absent: …)` with a distinct non-zero exit code rather than passing silently.
-* **`Snapshot`** — a historical measurement tied to an ISO `as_of` date on the same line (placed before the number or after the comment, not between them). The script checks that the number and date match the recorded snapshot without re-measuring the live tree.
-
-Worked example (the number and its comment share one line):
-
-> Cairn's `claims.py` watch file is currently 1770 lines `<!-- verify: claim_check_watch_file_lines -->`.
-
-`verify_counts.py` re-measures that file and flags the line above if the line count changes.
-
-**What to do.** Keep `tests/measurements.py` small (around 10 keys or fewer) and each measurement fast. Most numbers in prose do not need a registered check: use approximate wording or a dated snapshot unless a number must stay exact as the tree changes.
+For checks of numbers in prose, see [claim-check](../dev/modules/claim-check.md).
 

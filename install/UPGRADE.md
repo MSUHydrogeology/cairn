@@ -200,6 +200,7 @@ If you use the graph, work from the upgraded project root.
 5. **Check the roots.** Before replacing folder guards in tests, check that the intended tracked files are in scope under `[tool.test_graph]`. Inspect `roots`, `unread_folders` and `unread_files`. A pattern cannot add a missing root or override an exclusion.
 6. **Replace each trailing slash** in `Guards:` and its matching `Whole-file guard reasons:` line. For all Markdown under `templates/`, use `templates/**/*.md` and `templates/**/*.md — document`. For direct children only, use `templates/*.md`. Reserve `templates/**` for the entire collection and `inventory` for checks of which paths exist.
 7. **Count matches.** Run `python dev/tools/test_graph.py coverage --current`. Check each `glob-guard` count against the files the test should cover. A successful command can report zero. Check the root, exclusions and pattern for unexpected counts. Fix invalid declarations before relying on saved passes.
+8. **Review old waivers.** Check `graph_accepted.txt` and `board_accepted.txt` under the configured test root. Neither list excuses a failure or skip. For a Python file that genuinely requires one platform, put `# Test host: posix` or `# Test host: nt` in its opening comments, followed by a blank line. Keep individual case marks. Check the roster and report remaining gaps. Leave both files for the project to remove.
 
 Update scripts and test helpers too.
 
@@ -239,7 +240,8 @@ python install/scaffold.py upgrade --target <repo> --plan --full-list
 
 ### Other commands and records to migrate
 
-- For prose automation use `python dev/tools/prose.py` with `claims`, `links`, `snippets`, `diff` or `replace`. Run preserved custom claim checks separately when the combined check reports them. Use `python dev/tools/session.py check-models` for model choices.
+- For prose automation use `python dev/tools/prose.py` with `claims`, `links`, `snippets`, `diff`, or `replace`. Run preserved custom claim checks separately when the combined check reports them. Use `python dev/tools/session.py check-models` for model choices.
+- Before `--remove-retired`, replace `verify_counts.py` calls with `python dev/tools/prose.py counts FILE ...` from `claim-check`. Review direct imports of `verify_counts.py` and `measurements.py`. Move project counters to `dev/.cairn/measurements.json` and preserve existing entries. Remove calls to `token_budget.py`. The Meter and word limits are unchanged.
 - For `issue-capture`, keep project forms and the label manifest. Copy missing starters from the release as the module guide describes. Follow that guide to manage labels with `install/labels.py` from the release, targeting the project. Its preview reads remote labels without changing them.
 - For an old collaboration agreement, find its references and carry local rules and the roster into `dev/agent_collaboration.md`. Delete any obsolete local next-session note under `dev/reflections/`. Identify loose files from the original onboarding helper with the [v0.9.1 guide](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/install/UPGRADE.md#files-cairn-stopped-shipping) before removing anything.
 - Replace `prune_intents.py` with `python dev/tools/intent.py prune --dry-run`, then omit `--dry-run`. Released pairs now stay 30 days instead of 24 hours. Unreleased claims stay. Read the output because refusal for a recent unreleased claim exits 0. Replace `prune_reflections.py` with `session-end --handoff` (14 days, no minimum kept, `--dry-run` to preview). An edited copy retains its old rule.
@@ -366,7 +368,7 @@ Follow [the retirement procedure](#retire-unchanged-copies) for an unchanged sta
 
 After manual deletion, the same retirement procedure clears any remaining record. Cairn removes the cached template only if it is a regular file, no other record uses it, it matches your last commit and its digest matches a released template. A bare `upgrade --finalize` clears the deleted file's record but leaves the cache.
 
-The project run rules slot at the end of `OPERATOR.md` has no size limit. Cairn's fresh-install test checks that `AGENTS.md`, `VENDOR.md`, and `OPERATOR.md` ship with at most 1,500 words combined. You can run `python dev/tools/token_budget.py --cap <tokens>` from your project root. The tool warns if its estimated token count exceeds the cap you choose.
+The project run rules slot at the end of `OPERATOR.md` has no size limit. Cairn's fresh-install test checks that `AGENTS.md`, `VENDOR.md`, and `OPERATOR.md` ship with at most 1,500 words combined.
 
 | Edit | `--verify` before recording | `--finalize OPERATOR.md` | Upgrade merge |
 |---|---|---|---|

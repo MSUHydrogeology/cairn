@@ -169,7 +169,7 @@ A count is not one thing.  Before writing a number into a durable artifact, deci
 
 * **Decision-irrelevant** — the number is colour, not the point ("the largest file by far", "a few hundred tests").  **Approximate it** (`~4900 lines`).  An exact count here is a maintenance liability with no upside: it drifts, and nothing depended on its precision.
 * **Dated snapshot** — a measurement true *at a moment* the artifact records as evidence ("the suite had N tests when this proposal was written").  **Date it** (`N tests, as_of YYYY-MM-DD`) and **never re-measure it** — re-running *erases* the evidence the snapshot is.
-* **Live invariant** — a current size cited as present fact, prone to drift.  This is the one number worth an exact value *and* worth machine verification: register it and re-measure it (the code-side `verify_counts` registry, where the project ships one).
+* **Live invariant** — a current size cited as present fact, prone to drift.  This is the one number worth an exact value *and* worth machine verification: register it and re-measure it (`prose.py counts` uses the project’s `dev/.cairn/measurements.json` registry when claim-check is installed).
 
 "The safest stale count is the one prose did not need."  Most numbers are decision-irrelevant; approximating them is the cheapest and most durable fix.  Reserve exact counts for snapshots (dated) and invariants (registered).
 

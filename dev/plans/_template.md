@@ -62,7 +62,7 @@ The names of the tests, temporary or permanent, that show it does what it should
 <!-- cairn:slot acceptance-doc-tooling -->
   Cairn's doc surface is mostly hand-authored Markdown read on GitHub; the doc tooling is drift-prevention, not generation:
   - **Snippet-sync** — `python dev/tools/prose.py snippets` pulls fenced blocks from runnable example sources into docs; update the source, then run the sync (never hand-edit a synced block).
-  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves every internal Markdown link / anchor and every claim-path; it is the doc smoke for any Markdown change.
+  - **Cairn checks** — run `python dev/tools/quality_check.py FILE ...` before review or commit of templates, shipped guidance, or Quickstart. For inventory, mapping, or root discovery changes, also run `python dev/tools/quality_check.py --sub layout` before review.
   - **Link check** — `python dev/tools/prose.py links` for the broader cross-reference sweep. There is no schema-render generator; a plan that introduces one names its source + render command here.
   <!-- cairn:end acceptance-doc-tooling -->
 

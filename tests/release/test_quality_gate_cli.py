@@ -1,7 +1,7 @@
 """The command preserves one machine-readable row per finding.
 
 Guards:
-- dev.release.quality_check.main
+- dev.tools.quality_check.main
 - dev.tools._quality_check.report.Finding
 - dev.tools._quality_check.report.GateReport
 """

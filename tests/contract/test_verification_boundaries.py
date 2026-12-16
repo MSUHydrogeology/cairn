@@ -1,7 +1,7 @@
 """The quality gate defaults to integrity and both static checks.
 
 Guards:
-- dev.release.quality_check.main
+- dev.tools.quality_check.main
 - dev.tools.quality_check.run_gates
 """
 from dev.tools import quality_check

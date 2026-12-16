@@ -110,7 +110,7 @@ The default-ignorable range table is a pinned snapshot of UCD 15.1.0, not a live
 
 ### Single-sourced with Cairn's own self-check
 
-Cairn runs this **exact** scanner on its own tree: `cairn/tests/check_cairn.py` composes `security.py content` from this same module file, so the methodology's own content gate and the tool it hands an adopter are one source — no drift between what Cairn preaches and what it ships.
+Cairn runs this **exact** scanner on its own tree: Cairn’s local quality checker composes `security.py content` from this same module file, so the methodology's own content gate and the tool it hands an adopter are one source — no drift between what Cairn preaches and what it ships.
 
 ### Learn it deeply
 
@@ -201,7 +201,7 @@ Cairn governs its **own** instruction supply chain with a four-layer model — a
 
 * **Layer 1 — release provenance.** `cairn/install/PROVENANCE.md`: named releases, an ordinary stable-release route that trusts the fixed official distribution channel and records the exact selected commit, plus an optional route that verifies a signed, name-bound tag against independently checked fingerprints. The guide also covers the derived install manifest (`scaffold.py --manifest`) and "scaffold from releases, not arbitrary branches" (with a tool-side provenance warning).
 * **Layer 4 — executable hardening.** The scaffold engine — the thin launcher + facade `cairn/install/scaffold.py` over a private `_scaffold/` engine package under `cairn/install/` (loaded **file-relative and fail-closed** against import hijack): a symlink/containment guard that refuses to write through a symlink or outside the target on **every** write, plus a Cairn-dev Bandit gate that scans the **whole engine package recursively**.
-* **Layers 2/3 — content integrity.** The `dev/tools/security.py content` scanner, run over Cairn's source prose and over scaffolded generated output by `cairn/tests/check_cairn.py` — a **tripwire that forces human review, not a safety proof**.
+* **Layers 2/3 — content integrity.** The `dev/tools/security.py content` scanner, run over Cairn's source prose and over scaffolded generated output by Cairn’s local quality checker — a **tripwire that forces human review, not a safety proof**.
 * **Doctrine.** `cairn/install/SAFETY.md` Rules 7-8 name the property: templates are agent-executed instructions (reviewed by file class), and the bootstrap profile is operationally-trusted input.
 
 An adopter inherits this posture for *their own* repository: the same trust-boundary discipline applies wherever they ship agent-loaded instruction files.
