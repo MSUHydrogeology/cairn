@@ -75,3 +75,21 @@ An agent can complete the review by listing files, ranking similar functions, or
 ## Scope delta
 
 Preserved.
+
+## Review -- Codex -- 2026-12-15
+
+**Tier**: usual
+
+Predicting where a change belongs before reading the code lets a reviewer discover a hidden responsibility even if nobody duplicated it. I checked the guide, assessment frame, and prior Decision against `a9a15bcb1`. At `5ed98c181` I counted 3,831 lines in the sweep initializer and found the Windows worker source and compatibility command there. I did not run an install or measure navigation time.
+
+1. **Keep ordinary edits local.** Lines 25 and 43–45 can send an agent up to the project root and into the assessment on every edit. The [accepted guidance](archive/2026-12-14-codex-architecture-guidance.md#proposal), step 5, allows a light change without a separate record. Reserve the project-wide account and assessment update for scheduled and release reviews. For an ordinary change, stop when the affected paths and relevant shared decisions are explained. Use the existing work record or raise a wider finding directly.
+2. **Allow the first working path to stand alone.** The guide triggers review at that point (line 25). Line 49 assumes two workflows and a prior edit. When either is absent, trace the available path and its test, then try the proposed variation. Check this case in the small-project walkthrough.
+
+**Foundations**
+
+1. **Should this happen as framed?** A prediction makes discoverability testable. Include test organization itself. At `5ed98c181`, `tests/release/test_portable_security_sweeps.py` houses both candidate checks (line 2837) and Windows timeouts (line 3130).
+2. **How does it fit the project?** The existing five lenses and editable assessment can hold the comparison.
+3. **Best alternative.** Add only the prediction to the existing workflow replay. It costs less reading but may miss unrelated jobs.
+4. **What would show it wrong.** An agent can list every file yet cannot name the check protecting a requested change.
+
+**Does any rule weaken or disappear?** None proposed. Preserve the light-change exception above.
