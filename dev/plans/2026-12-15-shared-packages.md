@@ -95,3 +95,18 @@ First of four plans. This plan carries proposal costs. Security loading and cont
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (usual) -- 2026-12-15
+
+Keep the process imports acyclic and preserve the starter profile’s exclusion of Meter. I checked the proposal at `70def62fd` against `d5be34fe9`. I ran Code Map on the table and traced imports and install checks. I ran no permanent tests. Installed behavior remains unverified.
+
+**Foundations**
+
+1. **What already exists?** I found the supervision code in `_run_files`, the cancellation query in the Git reader, and the two distinct scopes in `source_fact` and the graph’s `FactCache`. These moves need no second implementation.
+2. **Is the arc complete?** The plan covers both service inventories, copies, and the lock. One release test keeps a separate inventory.
+3. **Is there a simpler set of changes, including fewer tests?** Use the existing exclusions and a fresh import in the planned capture probe. Neither needs another test file.
+
+**Findings**
+
+1. `_bounded/process/jobs.py` imports `CLEANUP_SECONDS` and `ProcessError` from the package. The platform modules also import `ProcessResult`, and Windows imports `WindowsJob`. If `supervision.py` loads those modules before returning the types to the initializer, even a definition above its imports is unavailable at the package root. Have the helpers import the types directly from their owner after it defines them, or defer helper imports until the root binds the types. Check a fresh captured load including both platform modules.
+2. Add the new Meter provider registry to `USAGE_TOOLS` in `tests/release/test_scientific_starter.py`. Line 110 subtracts that set from the manifest. An unchanged list would expect the new member in a profile that omits Meter and leave its absence unchecked after upgrade. Retain the release trigger.
