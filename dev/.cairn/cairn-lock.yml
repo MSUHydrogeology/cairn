@@ -48,7 +48,7 @@
     },
     {
       "dst": "CHANGELOG.md",
-      "hash": "sha256:c5d3c22cece100cf5ab993ee4ba8276e430e162766a3ac49361cf10aff512393",
+      "hash": "sha256:b55015497c58e70ba26107ade8cd201c131ca3954d13b390fdab280d9fa58871",
       "living_state": true,
       "src": "core/CHANGELOG.md",
       "unrecoverable_base": true,
@@ -138,7 +138,7 @@
     },
     {
       "dst": "dev/PLANNING.md",
-      "hash": "sha256:f3dd1bee109c4a28cdc237abf4b32b0437f2312b5e5695de092fc4007e9977ba",
+      "hash": "sha256:f6028391ecd4395613545dc0df3903e04156ad7fbbd919cf3d7d4ca9bf6c93e1",
       "living_state": true,
       "src": "core/dev/PLANNING.md",
       "unrecoverable_base": true,
@@ -445,31 +445,37 @@
     },
     {
       "dst": "dev/tools/_bounded/process/__init__.py",
-      "hash": "sha256:8ded0074f4d6ff84a8b6adb671b6ba1658c6560a0d04a253c927e1969e330f5a",
+      "hash": "sha256:2f44b9b333a1a1de20d32dda22d2ed50f1d46cadf3ec9f675c0b266f413db65c",
       "src": "skills/_lib/_bounded/process/__init__.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_bounded/process/jobs.py",
-      "hash": "sha256:8932c28f55f2f621360a462e9fee6b2021447def07b76f98ebc2bfaef280c103",
+      "hash": "sha256:e9c0ce26a20d54d7699f253573cfa0ebae06bd044e1be6081ea4d9914e41469e",
       "src": "skills/_lib/_bounded/process/jobs.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_bounded/process/posix.py",
-      "hash": "sha256:f4ae40c682b7220868a56cabab7a3633fe8ee6c2390da8a8e0a1d29a596c7e97",
+      "hash": "sha256:79b884b12dfb36c32f735fa88ec864b631f87d8b420d609c161e82e824cc1821",
       "src": "skills/_lib/_bounded/process/posix.py",
       "verbatim": true
     },
     {
+      "dst": "dev/tools/_bounded/process/supervision.py",
+      "hash": "sha256:905483c70f4ab046c8093f0d87d907ec5d8aa53fad11568629ba075456f726f6",
+      "src": "skills/_lib/_bounded/process/supervision.py",
+      "verbatim": true
+    },
+    {
       "dst": "dev/tools/_bounded/process/windows.py",
-      "hash": "sha256:7fd73ee8e3d8f6d051ded00a23fa92575ba089e082ce098dd20c405f27e10d03",
+      "hash": "sha256:9867f59fff1ea9424f2e10d815e1f5917f3d51c0c9eae4842d7ae59d8e15ab4f",
       "src": "skills/_lib/_bounded/process/windows.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_git_read/__init__.py",
-      "hash": "sha256:50ffc9b8fa871ce2b777cc9a5327b5c0fbbda294278e530eb0004276f8273aca",
+      "hash": "sha256:273b4f869caaa9b0ab0b097876f59c3a429a2bb75f8aec24c132d340c0d4afa3",
       "src": "skills/_lib/_git_read/__init__.py",
       "verbatim": true
     },
@@ -489,6 +495,12 @@
       "dst": "dev/tools/_git_read/reads.py",
       "hash": "sha256:caa0205c777c4886a4dd644362a8d108e9ab277a80a1e05e96edabb7a43ac7ab",
       "src": "skills/_lib/_git_read/reads.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_git_read/state.py",
+      "hash": "sha256:ea479e9793ff45579334593741ecc894b14328503ea439b3a8dea8af51f00f91",
+      "src": "skills/_lib/_git_read/state.py",
       "verbatim": true
     },
     {
@@ -631,7 +643,7 @@
     },
     {
       "dst": "dev/tools/_meter/providers/__init__.py",
-      "hash": "sha256:cfbcdf0a8537dae17486d257e79c95f0ab75e28a14049b37bc6586640cd70da0",
+      "hash": "sha256:fac412e091139faa0ce89329d6da44a501af7fc99ad221fc9d6518cc28da2c36",
       "src": "skills/_lib/_meter/providers/__init__.py",
       "verbatim": true
     },
@@ -696,6 +708,12 @@
       "verbatim": true
     },
     {
+      "dst": "dev/tools/_meter/providers/registry.py",
+      "hash": "sha256:cfbcdf0a8537dae17486d257e79c95f0ab75e28a14049b37bc6586640cd70da0",
+      "src": "skills/_lib/_meter/providers/registry.py",
+      "verbatim": true
+    },
+    {
       "dst": "dev/tools/_prose/__init__.py",
       "hash": "sha256:1614e583a4ce57943e71382380b4df3103e33ae6db0e8fd58c8ac71f82b10c87",
       "src": "modules/team-gated/_prose/__init__.py",
@@ -757,7 +775,7 @@
     },
     {
       "dst": "dev/tools/_security/core/__init__.py",
-      "hash": "sha256:e7600152720b78e752b3071414d431d36fcfd0d8646b02cda09514f5614e6f36",
+      "hash": "sha256:0ee109d1b7fa266fb50f30a059caef5e2e8c71c26438bf5435921708e2b02b75",
       "src": "modules/team-gated/_security/core/__init__.py",
       "verbatim": true
     },
@@ -901,13 +919,13 @@
     },
     {
       "dst": "dev/tools/_source_analysis/__init__.py",
-      "hash": "sha256:c28f5a36ae053665a086a3c673a64d4f5618170d76906fad52ca616460a23e9a",
+      "hash": "sha256:7b6cfdf2cafcfe89eb0aac007d88fb1ff1e156ffd8b63b32892456cb686aaf2d",
       "src": "modules/default-on/_source_analysis/__init__.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_source_analysis/facts.py",
-      "hash": "sha256:6f05e0b610245ddf423163faaa1f6085db6485f3accb48e73871efb596550119",
+      "hash": "sha256:fc8f93530cd9a7b1bb7d33cd80c165341880530a3e42be7541bfbc08825dbb3e",
       "src": "modules/default-on/_source_analysis/facts.py",
       "verbatim": true
     },
@@ -1147,7 +1165,7 @@
     },
     {
       "dst": "dev/tools/_test_graph/languages/__init__.py",
-      "hash": "sha256:84eb8ad1a6e7b8eaefb69dae45f8887aa6170bfbc3d2844b8ce7acc800c7fb65",
+      "hash": "sha256:c7d603105f1ec059fe2da76e19e9e3fd1c29bb0e370bf64ebf9fcf0cb55ec672",
       "src": "modules/default-on/_test_graph/languages/__init__.py",
       "verbatim": true
     },
@@ -1191,6 +1209,12 @@
       "dst": "dev/tools/_test_graph/languages/cpp/runner.py",
       "hash": "sha256:777e1775385087432907652b9c07d811d78c87d61433b863fa2c3933a39c173a",
       "src": "modules/default-on/_test_graph/languages/cpp/runner.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_test_graph/languages/fact_cache.py",
+      "hash": "sha256:dfefda1444a20a0e9dce6b2d941e0468f9c23b4b6a39551142f918c821e83601",
+      "src": "modules/default-on/_test_graph/languages/fact_cache.py",
       "verbatim": true
     },
     {
@@ -1419,6 +1443,12 @@
       "dst": "dev/tools/_test_graph/languages/r/test_graph_r_runner.R",
       "hash": "sha256:cc630cc0e1b4ec4940646b7d3deaf3e5210cfa67a9f2a3b53d1cfff57b92636f",
       "src": "modules/default-on/_test_graph/languages/r/test_graph_r_runner.R",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_test_graph/languages/registry.py",
+      "hash": "sha256:05f9d886a2df4bbc8daa6405cb17b1ce93690378ec299395e5bdb5f23f1376b2",
+      "src": "modules/default-on/_test_graph/languages/registry.py",
       "verbatim": true
     },
     {

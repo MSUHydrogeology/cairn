@@ -56,6 +56,7 @@ USAGE_TOOLS = {
     "dev/tools/_meter/core/summary.py",
     "dev/tools/_meter/core/validation.py",
     "dev/tools/_meter/providers/__init__.py",
+    "dev/tools/_meter/providers/registry.py",
     "dev/tools/_meter/providers/antigravity/__init__.py",
     "dev/tools/_meter/providers/antigravity/attribution.py",
     "dev/tools/_meter/providers/antigravity/reader.py",

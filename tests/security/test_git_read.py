@@ -1,8 +1,8 @@
 """Component controls for the mirrored bounded Git read implementation.
 
 Guards:
-- templates.skills._lib._git_read.BLOB_BATCH_MAX_IDS
-- templates.skills._lib._git_read.BLOB_LIMIT_MAX_BYTES
+- templates.skills._lib._git_read.state.BLOB_BATCH_MAX_IDS
+- templates.skills._lib._git_read.state.BLOB_LIMIT_MAX_BYTES
 - templates.skills._lib._bounded.files.checked.FileError
 - templates.skills._lib._bounded.process.windows.capture
 - templates.skills._lib._bounded.process.jobs.WindowsJob.enroll
@@ -10,9 +10,9 @@ Guards:
 - templates.skills._lib._git_read.worker.service_payload
 - templates.skills._lib._git_read.reads.read_release
 - templates.skills._lib._git_read.reads.release_command
-- templates.skills._lib._git_read.ORIGIN_CONFIG_MAX_BYTES
-- templates.skills._lib._git_read.ReadResult
-- templates.skills._lib._git_read._HOOK_INDEX_READS
+- templates.skills._lib._git_read.state.ORIGIN_CONFIG_MAX_BYTES
+- templates.skills._lib._git_read.state.ReadResult
+- templates.skills._lib._git_read.state._HOOK_INDEX_READS
 - templates.skills._lib._git_read.worker._WINDOWS_BOOTSTRAP
 - templates.skills._lib._git_read.worker._WORKER_REASONS
 - templates.skills._lib._git_read.reads.argv

@@ -52,7 +52,7 @@ Guards:
 - dev.tools._source_analysis.scan.Reader.summarize_parsed
 - dev.tools._test_graph.core.scan.case_pattern
 - dev.tools._test_graph.languages.matlab.reader._CASES
-- dev.tools._test_graph.languages.test_files
+- dev.tools._test_graph.languages.registry.test_files
 - dev.tools._test_graph.core.status.classify_file
 - dev.tools._test_graph.languages.julia.runner._REFUSED_NAMES
 - dev.tools._test_graph.languages.julia.runner.check_manifest

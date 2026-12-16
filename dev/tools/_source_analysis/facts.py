@@ -39,6 +39,10 @@ Promises:
 """
 
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import cache, wraps
+
 
 # The unit key of a file's own promise block, and the suffix of a definition's.
 MODULE_PROMISE_UNIT = '@__promises__'
@@ -58,3 +62,36 @@ OPAQUE_ERRORS = (
     RecursionError,
     MemoryError,
 )
+
+_SOURCE_ANALYSIS = ContextVar('source_analysis', default=None)
+
+
+@contextmanager
+def reuse_source_analysis():
+    """Promises:
+    - Share parsed source within one operation, including nested lookups, then discard it.
+    """
+    if _SOURCE_ANALYSIS.get() is not None:
+        yield
+        return
+    token = _SOURCE_ANALYSIS.set({})
+    try:
+        yield
+    finally:
+        _SOURCE_ANALYSIS.reset(token)
+
+
+def source_fact(function):
+    """Promises:
+    - Reuse a read-only source fact for equal arguments only inside an active analysis.
+    """
+    @wraps(function)
+    def read(*args, **kwargs):
+        analysis = _SOURCE_ANALYSIS.get()
+        if analysis is None:
+            return function(*args, **kwargs)
+        cached = analysis.get(function)
+        if cached is None:
+            cached = analysis[function] = cache(function)
+        return cached(*args, **kwargs)
+    return read

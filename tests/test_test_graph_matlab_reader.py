@@ -18,8 +18,8 @@ Guards:
 - dev.tools._test_graph.core.select.select_tests
 - dev.tools._test_graph.core.coverage._drift_rows
 - dev.tools._test_graph.core.guards.index_guards
-- dev.tools._test_graph.languages.reuse_source_analysis
-- dev.tools._test_graph.languages.summarize
+- dev.tools._test_graph.languages.fact_cache.reuse_source_analysis
+- dev.tools._test_graph.languages.fact_cache.summarize
 - dev.tools._source_analysis.languages.matlab._parsed
 - dev.tools._source_analysis.languages.matlab._scan
 - dev.tools._source_analysis.languages.matlab.complete_snapshot

@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Source facts shared by independent tools. Readers inspect bytes without executing them."""
-from contextlib import contextmanager
-from contextvars import ContextVar
-from functools import cache, wraps
+from .facts import reuse_source_analysis, source_fact
 
 PACKAGE_FILES = (
     '__init__.py', 'facts.py', 'scan.py', 'resolver.py', 'languages/__init__.py',
@@ -14,38 +12,6 @@ PACKAGE_FILES = (
 # Raise when a reader changes what it stores for an unchanged file; Code Map and the test graph
 # discard saved facts on a mismatch.
 FACTS_FORMAT = 11
-_SOURCE_ANALYSIS = ContextVar('source_analysis', default=None)
-
-
-@contextmanager
-def reuse_source_analysis():
-    """Promises:
-    - Share parsed source within one operation, including nested lookups, then discard it.
-    """
-    if _SOURCE_ANALYSIS.get() is not None:
-        yield
-        return
-    token = _SOURCE_ANALYSIS.set({})
-    try:
-        yield
-    finally:
-        _SOURCE_ANALYSIS.reset(token)
-
-
-def source_fact(function):
-    """Promises:
-    - Reuse a read-only source fact for equal arguments only inside an active analysis.
-    """
-    @wraps(function)
-    def read(*args, **kwargs):
-        analysis = _SOURCE_ANALYSIS.get()
-        if analysis is None:
-            return function(*args, **kwargs)
-        cached = analysis.get(function)
-        if cached is None:
-            cached = analysis[function] = cache(function)
-        return cached(*args, **kwargs)
-    return read
 
 
 def reader_for(path):

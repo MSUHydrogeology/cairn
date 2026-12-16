@@ -7,7 +7,8 @@ import threading
 import time
 from contextlib import nullcontext
 
-from . import CLEANUP_SECONDS, ProcessError, ProcessResult, WindowsJob
+from .supervision import CLEANUP_SECONDS, ProcessError, ProcessResult
+from .jobs import WindowsJob
 
 
 class _Collector:

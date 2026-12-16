@@ -967,6 +967,7 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch, 
     monkeypatch.setattr(security_check, "_load_portable_sweeps_runner", load_for_cut)
     marker = tmp_path / "unexpected-source-ran"
     for rel in ("dev/tools/tool_startup.py", "dev/tools/_git_read/reads.py",
+                "dev/tools/_git_read/state.py", "dev/tools/_bounded/process/supervision.py",
                 "dev/tools/_bounded/files/__init__.py", "dev/tools/_bounded/files/regular.py"):
         helper = repo / rel
         original = helper.read_bytes()

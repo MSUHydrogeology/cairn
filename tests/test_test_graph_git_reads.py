@@ -6,7 +6,7 @@ Guards:
 - dev.tools._test_graph.core.run.run_ordinary
 - dev.tools._test_graph.core.status.board_report
 - dev.tools._test_graph.core.scan.Reader.file_digest
-- dev.tools._test_graph.languages.reader_for
+- dev.tools._test_graph.languages.registry.reader_for
 - dev.tools._test_graph.core.trees.list_revision
 - dev.tools._test_graph.core.trees._read_blobs
 - dev.tools._test_graph.core.trees.read_local_blob

@@ -11,7 +11,7 @@ Guards:
 - dev.tools._test_graph.core.keys.key_mismatch
 - dev.tools._test_graph.core.status.board_report
 - dev.tools._test_graph.core.store.persisted_facts
-- dev.tools._test_graph.languages.summarize
+- dev.tools._test_graph.languages.fact_cache.summarize
 - dev.tools._test_graph.core.scan.Reader.source_layout
 - dev.tools._test_graph.core.scan.Reader.line_groups
 - dev.tools._test_graph.core.environment.environment_fingerprint
@@ -29,21 +29,21 @@ Guards:
 - dev.tools._source_analysis.resolver.resolve_member
 - dev.tools._source_analysis.resolver.resolve_references
 - dev.tools._source_analysis.languages.python.summarize_tree
-- dev.tools._test_graph.languages.FactCache
-- dev.tools._test_graph.languages.attach_fact_cache
-- dev.tools._test_graph.languages.interpreter_version
-- dev.tools._test_graph.languages.definition_digests
-- dev.tools._test_graph.languages.block_digests
-- dev.tools._test_graph.languages.file_digest
-- dev.tools._test_graph.languages.guard_declaration
-- dev.tools._test_graph.languages.test_hash
-- dev.tools._test_graph.languages.owner_hash
+- dev.tools._test_graph.languages.fact_cache.FactCache
+- dev.tools._test_graph.languages.fact_cache.attach_fact_cache
+- dev.tools._test_graph.languages.fact_cache.interpreter_version
+- dev.tools._test_graph.languages.fact_cache.definition_digests
+- dev.tools._test_graph.languages.fact_cache.block_digests
+- dev.tools._test_graph.languages.fact_cache.file_digest
+- dev.tools._test_graph.languages.fact_cache.guard_declaration
+- dev.tools._test_graph.languages.fact_cache.test_hash
+- dev.tools._test_graph.languages.fact_cache.owner_hash
 - dev.tools._test_graph.core.run._print_preview
 - dev.tools._test_graph.core.run._scope_refusal
-- dev.tools._test_graph.languages.reader_for
+- dev.tools._test_graph.languages.registry.reader_for
 - dev.tools._source_analysis.reader_for
-- dev.tools._source_analysis.reuse_source_analysis
-- dev.tools._test_graph.languages.reuse_source_analysis
+- dev.tools._source_analysis.facts.reuse_source_analysis
+- dev.tools._test_graph.languages.fact_cache.reuse_source_analysis
 - dev.tools._test_graph.core.scan.Reader.summarize
 - tests/**/*.py
 - dev.tools._test_graph.core.config.plugin_inputs
@@ -1402,10 +1402,10 @@ def test_the_interpreter_version_names_every_part_of_the_running_python(monkeypa
     from types import SimpleNamespace
 
     base = dict(major=3, minor=13, micro=1, releaselevel="final", serial=0)
-    monkeypatch.setattr(languages, "sys", SimpleNamespace(version_info=SimpleNamespace(**base)))
+    monkeypatch.setattr(languages.fact_cache, "sys", SimpleNamespace(version_info=SimpleNamespace(**base)))
     first = languages.interpreter_version()
     for part, other in (("major", 4), ("minor", 14), ("micro", 2), ("releaselevel", "candidate"), ("serial", 1)):
-        monkeypatch.setattr(languages, "sys", SimpleNamespace(version_info=SimpleNamespace(**{**base, part: other})))
+        monkeypatch.setattr(languages.fact_cache, "sys", SimpleNamespace(version_info=SimpleNamespace(**{**base, part: other})))
         assert languages.interpreter_version() != first, part
 
 

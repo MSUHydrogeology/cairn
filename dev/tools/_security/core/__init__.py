@@ -16,7 +16,7 @@ _SOURCE_LIMIT = 1024 * 1024
 _CONTENT = "_security/content/__init__.py"
 _SWEEP = "_security/sweep/__init__.py"
 _PROCESS = ("_bounded/inspection.py", *("_bounded/process/" + name for name in (
-    "__init__.py", "jobs.py", "posix.py", "windows.py")))
+    "__init__.py", "supervision.py", "jobs.py", "posix.py", "windows.py")))
 _FILES = tuple("_bounded/files/" + name for name in (
     "__init__.py", "windows.py", "checked.py", "regular.py"))
 _NETWORK = (
@@ -28,7 +28,7 @@ _NETWORK = (
 # The Git reader's package files, as its PACKAGE_FILES names them; the loader
 # refuses a set that differs.
 _GIT_READ = tuple("_git_read/" + name for name in (
-    "__init__.py", "paths.py", "worker.py", "reads.py", "hook_index.py"))
+    "__init__.py", "state.py", "paths.py", "worker.py", "reads.py", "hook_index.py"))
 _KERNEL = (*_PROCESS, *_FILES, *_GIT_READ)
 _COMMAND_FILES = {
     "content": (*_KERNEL, _CONTENT),

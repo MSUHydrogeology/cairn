@@ -9,7 +9,8 @@ import subprocess
 import sys
 import time
 
-from . import CLEANUP_SECONDS, ProcessError, ProcessResult, inspection
+from .supervision import CLEANUP_SECONDS, ProcessError, ProcessResult
+from . import inspection
 
 _TERM_GRACE_SECONDS = 0.1
 

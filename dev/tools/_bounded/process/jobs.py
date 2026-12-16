@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 import time
 
-from . import CLEANUP_SECONDS, ProcessError
+from .supervision import CLEANUP_SECONDS, ProcessError
 
 
 class WindowsJob:
