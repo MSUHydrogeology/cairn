@@ -59,3 +59,17 @@ Run the graph selector and coverage report on the committed implementation. Use 
 I found no plan finding. The accepted proposal requires removal of the launcher and exception, preservation of native marks, collision checks and release fixture assertions; the work and verification sections account for those outcomes. I checked the current `tests/conftest.py` option and refusal, the release fixture's option and argument, and the graph runner and plugin's separate shuffle path. The temporary marker check would expose execution through the retired option or an ordinary plain run. The plan keeps the release stopped.
 
 I read the plan against the accepted proposal and inspected the named paths. I searched the quality gate, shuffle, control and fixture references; historical release evidence also contains old commands and is not a current instruction. I did not run permanent tests or a release check. I did not independently verify the static move's in-progress changes, and the separate Security Review addresses the protected control.
+
+## Plan review -- Sol (Security Review) -- 2026-12-16
+
+The disposable-suite evidence should distinguish removing the old flag from tightening the plain-run guard. I read the committed plan and controls at `05c226dff`, traced both seed options to their uses, and compared the proposed hook and fixture edits with the existing checks. Runtime behavior remains to be checked on the implementation. I ran no permanent tests or release checks.
+
+**Foundations**
+
+1. **What already exists?** The graph runner supplies its own seed and the graph plugin uses it to shuffle collection. The conftest wrapper already applies native marks before yielding. Neither duty needs another helper.
+2. **Is the arc complete?** The old launcher, parser registration, collection shuffle, and guard exception are separate removal points. The release-members contract uses a fixture-local flag registration and a matching argument, so those fixtures can lose both while retaining their real XML assertions.
+3. **Is there a simpler set of changes?** Keep the existing multi-hook and decorated-collision checks. The early `pytest_addhooks` check reads recorded hook identities, so the two-hook case can target `pytest_configure` and `pytest_sessionfinish` without changing the check itself. The scratch results option is sufficient for a positive fixture, while the real graph launch supplies the evidence for result handling.
+
+**Finding**
+
+1. In “Shown working,” both denied runs can leave no marker even if the obsolete option is still registered. With only the exception removed, the retained `pytest_configure` guard would reject either plain invocation. Use the existing collection-only positive control as the comparison for the old option. It should collect successfully by itself, then report an unrecognized argument and leave no marker with the retired flag added. Check the plain run separately for the guard’s specific refusal as well as the absent marker. Record the commands and results from the real conftest in the disposable suite.
