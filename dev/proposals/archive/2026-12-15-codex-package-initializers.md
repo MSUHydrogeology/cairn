@@ -6,7 +6,7 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual 127bd095a (Codex, 2026-12-15)
-**Rules that apply**: [Conventions](../rules/conventions.md), [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Development environments](../rules/development-environment.md)
+**Rules that apply**: [Conventions](../../rules/conventions.md), [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Development environments](../../rules/development-environment.md)
 
 ## Decision summary
 
@@ -16,9 +16,9 @@ Keep a small coordinating function in `__init__.py` where it helps a reader foll
 
 ## Context
 
-At `5ed98c181` I inspected all 39 tracked tool initializers, their 39 byte-identical template copies, and the [installer initializer](../../install/_scaffold/__init__.py). Python’s syntax tree shows 270 top-level functions and classes in 13 tool initializers. Those files total 9,968 lines including comments and documentation. Eight Security initializers account for 8,922 lines. The [sweep](../tools/_security/sweep/__init__.py) alone takes 3,831 lines. A person looking for the Windows worker or the scanner compatibility trial sees neither job in the directory.
+At `5ed98c181` I inspected all 39 tracked tool initializers, their 39 byte-identical template copies, and the [installer initializer](../../../install/_scaffold/__init__.py). Python’s syntax tree shows 270 top-level functions and classes in 13 tool initializers. Those files total 9,968 lines including comments and documentation. Eight Security initializers account for 8,922 lines. The [sweep](../../tools/_security/sweep/__init__.py) alone takes 3,831 lines. A person looking for the Windows worker or the scanner compatibility trial sees neither job in the directory.
 
-The [file package](../tools/_bounded/files/__init__.py) already shows how to keep public imports while moving operations. A command package can go further and show its sequence of work.
+The [file package](../../tools/_bounded/files/__init__.py) already shows how to keep public imports while moving operations. A command package can go further and show its sequence of work.
 
 ## Proposal
 
@@ -53,9 +53,9 @@ Retain the other 26 tool initializers where they already provide imports, packag
 
 ### Deliver complete packages
 
-Organize plans around changes that can ship together. Start with shared services, then content and security loading, then the sweep and remaining commands. Keep each commit runnable. Register new members in the installer, layout catalog, lock, and every applicable fixed source list. Keep content available without optional Security. Check the separate content loaders in [archive](../tools/archive.py), [commit checks](../tools/_intent/conflict.py), and [documentation checks](../../tests/check_cairn.py).
+Organize plans around changes that can ship together. Start with shared services, then content and security loading, then the sweep and remaining commands. Keep each commit runnable. Register new members in the installer, layout catalog, lock, and every applicable fixed source list. Keep content available without optional Security. Check the separate content loaders in [archive](../../tools/archive.py), [commit checks](../../tools/_intent/conflict.py), and [documentation checks](../../../tests/check_cairn.py).
 
-Reuse [startup’s package loader](../tools/tool_startup.py) where it fits. Select the command entry by name, independent of which member loads last. Before the initializer runs, restrict relative imports to the captured sources. Pass the needed services explicitly. The [release checker](../release/security_check.py) must independently verify every executable member. Bind the approved policy to the code that reads it. Pass checked sources and hashes to both worker paths without rereading disk. Preserve limits, command identities, and the meaning of reported digests.
+Reuse [startup’s package loader](../../tools/tool_startup.py) where it fits. Select the command entry by name, independent of which member loads last. Before the initializer runs, restrict relative imports to the captured sources. Pass the needed services explicitly. The [release checker](../../release/security_check.py) must independently verify every executable member. Bind the approved policy to the code that reads it. Pass checked sources and hashes to both worker paths without rereading disk. Preserve limits, command identities, and the meaning of reported digests.
 
 ## Rationale
 
@@ -67,13 +67,13 @@ Leaving the packages alone avoids cut delays. Moving each large file intact to a
 
 ## Documentation / doctrine surface
 
-Update affected tool descriptions, package contracts, and path references in [installer safety guidance](../../install/SAFETY.md). Preserve its verification designation and independent checks. Keep shipped copies aligned. No new doctrine, dependency, or size gate.
+Update affected tool descriptions, package contracts, and path references in [installer safety guidance](../../../install/SAFETY.md). Preserve its verification designation and independent checks. Keep shipped copies aligned. No new doctrine, dependency, or size gate.
 
 ## Evidence / verification plan
 
 Compare public names, exception identities, command results, and refusal order. Move Promises and narrow Guards with definitions. Fill missing public Promises, including the graph’s test naming and runner lookup. Compare saved facts, selections, and results on unchanged inputs. Use existing graph-selected checks and retain host and release coverage.
 
-In disposable installs and upgrades, check content alone and full Security. An occupied destination must leave the upgrade unapplied. Show that a complete capture calls the intended entry with disk sources absent or conflicting, an omitted member and digest fail even with a good disk copy, and altered bytes fail before execution. Exercise both worker paths. Keep the [release checks](../release/RELEASE_PROCESS.md) and [installer checks](../../install/SAFETY.md) at their existing triggers.
+In disposable installs and upgrades, check content alone and full Security. An occupied destination must leave the upgrade unapplied. Show that a complete capture calls the intended entry with disk sources absent or conflicting, an omitted member and digest fail even with a good disk copy, and altered bytes fail before execution. Exercise both worker paths. Keep the [release checks](../../release/RELEASE_PROCESS.md) and [installer checks](../../../install/SAFETY.md) at their existing triggers.
 
 ## Signals the change is wrong
 
