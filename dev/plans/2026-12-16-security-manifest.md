@@ -63,3 +63,11 @@ The JSON conversion can preserve the independent release check. Require exact pa
 3. **Is there a simpler set of changes?** Reuse the scratch startup pattern that copies the real `conftest.py`. For each parallel mode, check the strict-start refusal and the absence of a collection sentinel. Run the same disposable body once with default serial options and check the sentinel. This distinguishes the protected refusal from a suite that failed to load. [Existing parallel cases](../../tests/release/test_test_graph_port.py) · [scratch suite](../../tests/release/test_security_check.py)
 
 I traced these paths in `e557c94d1`. I ran no graph command or pytest case under the Maintainer's hold.
+
+## Plan review -- Terra (Reviewer) -- 2026-12-16
+
+The representation change retains an independent family, but the planned adopter-tree check needs to name the new file.
+
+1. **What already exists?** I read the release reader, marker test and Consumer entry, and searched current references to `security_manifest.py`. The reader resolves paths and rejects duplicate identities; the marker keeps a separate reviewed set and policy digest. Consumer selects protection by the starting tree's manifest name. [Release reader](../release/check_release_test_members.py) · [marker](../../tests/test_security_marker.py) · [Consumer](../tools/_architecture/consumer/checks.py)
+2. **Is the arc complete?** Step 2 says to keep the adopter-tree check and Step 4 keeps the manifest out of the installer and ZIP. The existing check in `test_test_graph_port.py` asserts only that `tests/security_manifest.py` is absent. It would pass if the new JSON manifest accidentally shipped. Retarget that assertion to the JSON path, retaining the old-name assertion if useful, and check the ZIP as well as the installed tree. [Port test](../../tests/release/test_test_graph_port.py)
+3. **Is there a simpler set of changes?** The existing JSON reader and origin check are suitable reuse points. I checked the old-name search against the known release reader and found the release procedure and Consumer documentation, which the plans assign. I did not execute graph commands under the Maintainer's hold; actual installation and ZIP contents remain unverified.
