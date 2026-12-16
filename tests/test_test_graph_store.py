@@ -919,7 +919,7 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, mo
     assert protected.accepts_skip(node, reason, 'setup', marker)
     declared_source = f'# Test host: {os.name}\n'.encode('utf-8') + path.read_bytes()
     path.write_bytes(declared_source)
-    marks = languages.reader_for(TARGET).file_marks(TARGET, declared_source, config={})['marks']
+    marks = languages.reader_for(TARGET).file_marks(TARGET, declared_source, config={'root': None})['marks']
     declared = replace(protected, marks=marks)
     assert declared.accepts_skip(node, reason, 'setup', marker)
     assert not declared.accepts_skip(node, 'requires native nt test host', 'setup', marker)
