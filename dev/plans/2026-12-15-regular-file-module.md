@@ -1,7 +1,7 @@
 # Plan: Give ordinary file operations their own module
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-regular-file-module.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual ee939f5b8 (Codex, 2026-12-15); plan security 67efc3c9e (Codex, 2026-12-15)
@@ -14,10 +14,6 @@ Move ordinary file operations into `regular.py` while keeping the same public na
 ## What exists
 
 At `2852df7f7`, [the initializer](../tools/_bounded/files/__init__.py) declares the package and implements the ordinary checks. The [startup loader](../tools/tool_startup.py) reads the literal member list before running any member. It loads relative imports from the supplied bytes. The installer uses the downloaded package before the project has tools. Security commands and the release sweep supply their own fixed sets of sources. The [Git worker](../tools/_git_read/worker.py) and both generated sweep programs already carry every captured member and its digest.
-
-Proposed paths:
-- `templates/skills/_lib/_bounded/files/regular.py`
-- `dev/tools/_bounded/files/regular.py`
 
 **Planned symbols.** Reuse every definition below unchanged from the initializer, including each entire `Promises:` block. The jobs summarize those promises. Keeping these together preserves the shared identity and link checks. No new helper or public operation.
 
@@ -60,6 +56,18 @@ Preserved. No doctrine surface. No caller, loader protocol, permission, dependen
 - In disposable projects, install fresh and upgrade a clean installation from `2852df7f7` through stage and apply. Run `install/verify_integrity.py` and exercise an installed read and replacement in both. In a separate baseline install, put unrelated bytes at the new destination. Stage and attempt apply. Require refusal for that collision and compare the member, initializer and lock with their original bytes or absence. No partial activation is safe.
 - Exercise content, audit and sweep loads in `tests/test_security_stack.py`, the isolated Git worker in `tests/security/test_git_read.py` and the sweep workers in `tests/release/test_portable_security_sweeps.py`. Check the complete capture works with disk sources unavailable and a member missing along with its digest fails despite a good disk copy. In `tests/release/test_security_check.py` retain the initializer case and include the new member in the same altered-source loop. Require refusal before the planted marker executes and success after restoration.
 - Use the test graph for the affected files on applicable hosts. Check coverage against the committed change, resolve missing promises and record the planted case, commands, interpreters, results and any gaps. Run the standing prose gates.
+
+## Implementation evidence
+
+At `9f2202c6f`, I compared the moved definitions against `2852df7f7` byte for byte. Mac Cairn Python 3.13.13 confirmed the 14 public functions and classes kept their Promises, identities within each load, and function signatures. All three shipped pairs matched. The upstream lock rebuild refreshed two living records and dropped the old initializer base. It warned about the absent vendor wrapper. `install/verify_integrity.py --target .` matched all 240 records in scope.
+
+In a disposable Python probe I passed the real service payload to the isolated Git worker with `python -I -B -c` and its bootstrap. A complete capture worked from an empty folder. Removing regular.py and its digest produced worker-source-mismatch even from a folder containing the good source. A changed member with its old digest failed before execution. Content and sweep loaded. Audit reached its preflight and refused the unset python_package token in Cairn's own profile. I counted no audit pass.
+
+The installation agent ran `install/scaffold.py` with the solo-greenfield profile and `upgrade --stage` and `--apply` in disposable projects on Mac with the same interpreter. Both baseline installs verified 229 files. Fresh installation and upgrade each verified 230 files and passed an installed read, replace, and reread. With an occupied destination, stage reported the collision and apply exited 1. The planted file, both initializers, and lock remained byte-identical after each step. These projects had no Git history. The cut trials cover committed projects.
+
+`test_graph.py coverage 4e6538ce6 9f2202c6f` completed with exit 1. It named 11 uncovered definitions in the local copy, no missing Promises, and no incomplete comparison. The six test files moved 22 symbol guards with their definitions, mostly on the shipped copy. The guard set and selector rules stayed the same.
+
+The Maintainer approved “Approve 16 on Mac and 15 each on Linux and Windows”. I used `test_graph.py select 4e6538ce6 9f2202c6f` and each host's status and preview. The only difference was the Mac reference scripts check. The named graph runs are in progress. The cut runs stale release-only checks.
 
 ## Plan costs
 
