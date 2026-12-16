@@ -1,10 +1,10 @@
 # Plan: Remove the old pytest shuffle exception
 
 **Source proposal**: [Retire the quality gate’s exception to the pytest rule](../proposals/2026-12-16-codex-retire-pytest-shuffle-bypass.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
-**Reviews**: none yet
+**Reviews**: plan usual c71c53c8a (Terra, 2026-12-16), plan security a9bbfb419 (Sol, 2026-12-16)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md)
 
 ## Build summary
@@ -29,7 +29,7 @@ The graph plugin supplies its own shuffle and results options. The quality gate�
 
 ## The work
 
-1. **Static checks first.** Finish the requested move of the quality gate to `dev/release/` and its review log to `dev/measurement/`. Retain neutrality and redundancy by default and by name. Drop the pytest subprocess, seed options, and test directory option. Convert the Python exception table to JSON beside the tool. Retain live callbacks and explain their use. Replace the old program and table guards. Drop only the dedicated shuffle suite and its release-only entry. Keep command selection, report formatting, and failure checks on static inputs. No rule in the methodology changes. The internal log and its index entry leave the published docs.
+1. **Static checks first.** Move the gate to `dev/release/` and the dated findings to `dev/measurement/`. Keep the checklists and their index entry in the published methodology. No rule changes there. Keep neutrality and redundancy by default and by name. Remove the pytest subprocess, seed and test directory options, and the unused similarity tuning options. Keep the comparison defaults. Convert the Python exception table to JSON beside the tool. Retain live callbacks and explain their use. Replace the old program and table guards. Drop the dedicated shuffle suite and its release-only entry. Keep command selection, report formatting, and failure checks on static inputs.
 2. **Protected controls.** In `tests/conftest.py` drop the option registration and the old shuffle code. Keep the native marker call in the same collection wrapper before its yield. In `_refuse_plain_run` allow only the existing graph results option or collection only. Keep the existing hook ownership checks, release outcome checks, graph scope limits, and host rules. Update the affected promises and `tests/README.md`.
 3. **Existing checks.** In `tests/test_broad_run_guard.py` keep the two-hook shadow test. Replace its obsolete option hook with `pytest_configure` and retain `pytest_sessionfinish`. Check both names and the refusal. Preserve the separate decorated collision and plain-run cases. In `tests/release/test_release_members_contract.py` drop the temporary option and its command argument together. Keep every omission, failure, and success assertion.
 4. **Verify and close.** Perform the checks below, take one code review, resolve its findings, and archive. Keep the release paused.
@@ -42,7 +42,7 @@ Same as the accepted proposal. The heavy review covers the protected controls an
 
 Run the existing static commands on Cairn and on a disposable project with a planted neutrality failure and a live callback beside an unused definition. Check that the retired options are rejected. Check the Markdown changes with the prose tools and `check_cairn.py`.
 
-Use a temporary suite with the real pytest controls and a test that leaves a marker. The old option and an ordinary plain run must not execute it. Collection alone must succeed without a marker. Use the existing graph helper for temporary positive controls only. Check the separate graph shuffle by reading its runner and plugin. Inspect the XML fixture change against its assertions.
+Use a temporary suite with the real pytest controls and a test that leaves a marker. Collection alone must succeed. Adding the retired flag must produce an unrecognized argument error. A plain run must reach the graph-only refusal. None may leave a marker. Use the existing graph helper for a positive control on the temporary suite only. Check the separate graph shuffle by reading its runner and plugin. Inspect the XML fixture change against its assertions.
 
 Run the graph selector and coverage report on the committed implementation. Use the selected ordinary files that directly check the changed controls and tool, including `test_broad_run_guard.py` and `test_native_marks_collection.py` where applicable. Rely on the normal graph launch for the positive run. A common setup change may make unrelated passes stale. Leave those and release-only files to the next authorized refresh.
 
@@ -54,22 +54,15 @@ Run the graph selector and coverage report on the committed implementation. Use 
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
 
-## Plan review -- Terra (Reviewer) -- 2026-12-16
+## Review outcomes
 
-I found no plan finding. The accepted proposal requires removal of the launcher and exception, preservation of native marks, collision checks and release fixture assertions; the work and verification sections account for those outcomes. I checked the current `tests/conftest.py` option and refusal, the release fixture's option and argument, and the graph runner and plugin's separate shuffle path. The temporary marker check would expose execution through the retired option or an ordinary plain run. The plan keeps the release stopped.
+1. Usual review found no change needed.
+2. Security review taken. Compare collection with and without the old flag, then check the plain-run refusal separately.
 
-I read the plan against the accepted proposal and inspected the named paths. I searched the quality gate, shuffle, control and fixture references; historical release evidence also contains old commands and is not a current instruction. I did not run permanent tests or a release check. I did not independently verify the static move's in-progress changes, and the separate Security Review addresses the protected control.
+## Plan change -- Maintainer -- 2026-12-16
 
-## Plan review -- Sol (Security Review) -- 2026-12-16
+> Some of that consolidation_review.md was docs
 
-The disposable-suite evidence should distinguish removing the old flag from tightening the plain-run guard. I read the committed plan and controls at `05c226dff`, traced both seed options to their uses, and compared the proposed hook and fixture edits with the existing checks. Runtime behavior remains to be checked on the implementation. I ran no permanent tests or release checks.
+> And strip the various unneeded flags
 
-**Foundations**
-
-1. **What already exists?** The graph runner supplies its own seed and the graph plugin uses it to shuffle collection. The conftest wrapper already applies native marks before yielding. Neither duty needs another helper.
-2. **Is the arc complete?** The old launcher, parser registration, collection shuffle, and guard exception are separate removal points. The release-members contract uses a fixture-local flag registration and a matching argument, so those fixtures can lose both while retaining their real XML assertions.
-3. **Is there a simpler set of changes?** Keep the existing multi-hook and decorated-collision checks. The early `pytest_addhooks` check reads recorded hook identities, so the two-hook case can target `pytest_configure` and `pytest_sessionfinish` without changing the check itself. The scratch results option is sufficient for a positive fixture, while the real graph launch supplies the evidence for result handling.
-
-**Finding**
-
-1. In “Shown working,” both denied runs can leave no marker even if the obsolete option is still registered. With only the exception removed, the retained `pytest_configure` guard would reject either plain invocation. Use the existing collection-only positive control as the comparison for the old option. It should collect successfully by itself, then report an unrecognized argument and leave no marker with the retired flag added. Check the plain run separately for the guard’s specific refusal as well as the absent marker. Record the commands and results from the real conftest in the disposable suite.
+Keep the checklists in the guide. Drop the two comparison settings that only their own tests invoke, preserving the default comparison.
