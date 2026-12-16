@@ -1,5 +1,5 @@
 """
-check_cairn composes content_scan by file class.
+The quality checker applies the content scan for each file class.
 
 Pins the load-bearing file-class routing: a *template -> instruction*
 file is scanned strictly (URL flagging on); doctrine / docs / case-study
@@ -39,11 +39,11 @@ from pathlib import Path
 
 import pytest
 
+from dev.tools import quality_check
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 CAIRN_ROOT = repository_root(Path(__file__))
-from dev.tools import quality_check
-from tests._windows_programs import make_symlink
 
 
 def _commit_tree(root: Path) -> None:
@@ -69,7 +69,7 @@ def _content_flags(result) -> list:
     return [f for f in result.flags if f.kind == "content"]
 
 
-def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
+def _checker_delivery(base: Path, *, literal_decoy: bool = False,
                          literal_wildcard: bool = False):
     """Copy the real composition modules and return their actual CLI root."""
     root = base / "delivery"
@@ -130,7 +130,7 @@ def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
     return root
 
 
-def _run_check_cairn_cli(root: Path, base: Path):
+def _run_checker_cli(root: Path, base: Path):
     cwd = base / "outside-cwd"
     cwd.mkdir(parents=True, exist_ok=True)
     marker = base / "helper-runs"
@@ -164,8 +164,8 @@ def _reported_review_ids(output):
 class TestContentComposition:
     def test_selfcheck_cli_discovers_broken_markdown_without_decoy(
             self, tmp_path: Path) -> None:
-        root = _check_cairn_delivery(tmp_path)
-        result, _marker = _run_check_cairn_cli(root, tmp_path)
+        root = _checker_delivery(tmp_path)
+        result, _marker = _run_checker_cli(root, tmp_path)
         assert result.returncode == 1, result.stdout
         assert any("broken.md:3:" in line and "`missing.md`" in line
                    for line in result.stderr.splitlines())
@@ -179,17 +179,17 @@ class TestContentComposition:
     @pytest.mark.native("posix")
     def test_selfcheck_cli_keeps_broken_file_with_decoy_and_catches_literal_mutant(
             self, tmp_path: Path) -> None:
-        root = _check_cairn_delivery(tmp_path / "candidate", literal_decoy=True)
-        candidate, _marker = _run_check_cairn_cli(root, tmp_path / "candidate")
+        root = _checker_delivery(tmp_path / "candidate", literal_decoy=True)
+        candidate, _marker = _run_checker_cli(root, tmp_path / "candidate")
         assert candidate.returncode == 1, candidate.stdout
         assert any("broken.md:3:" in line and "`missing.md`" in line
                    for line in candidate.stderr.splitlines())
         assert "[integrity]" in candidate.stdout
 
-        mutant_root = _check_cairn_delivery(
+        mutant_root = _checker_delivery(
             tmp_path / "mutant", literal_decoy=True, literal_wildcard=True,
         )
-        mutant, _mutant_marker = _run_check_cairn_cli(mutant_root, tmp_path / "mutant")
+        mutant, _mutant_marker = _run_checker_cli(mutant_root, tmp_path / "mutant")
         with pytest.raises(AssertionError):
             assert mutant.returncode == 1 and "broken.md" in mutant.stderr
         assert mutant.returncode == 0
@@ -199,7 +199,7 @@ class TestContentComposition:
 
     def test_real_selfcheck_delegates_to_its_link_loader(
             self, tmp_path: Path) -> None:
-        root = _check_cairn_delivery(tmp_path)
+        root = _checker_delivery(tmp_path)
         cwd = tmp_path / "outside-cwd"
         (cwd / "dev" / "tools" / "_git_read").mkdir(parents=True)
         decoy_marker = tmp_path / "cwd-marker"

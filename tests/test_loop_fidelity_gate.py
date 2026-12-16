@@ -1,5 +1,5 @@
 """
-The #58 loop-fidelity gate in check_cairn (cairn-loop-fidelity-verification).
+The quality checker identifies references that break after installation (#58).
 
 An adopter-facing ``templates/`` surface that references a Cairn-internal-only
 path (``docs/methodology/*``) dangles once installed in an adopter tree -- the
@@ -17,15 +17,9 @@ Guards:
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
-from tests._repo_root import repository_root
-
-CAIRN_ROOT = repository_root(Path(__file__))
-sys.path.insert(0, str(CAIRN_ROOT / "tests"))
-
-from dev.tools import quality_check  # noqa: E402
+from dev.tools import quality_check
 
 
 def _loop_flags(result) -> list:
@@ -107,12 +101,12 @@ class TestDanglingRefGate:
         md = _tmpl(tmp_path, body)
         assert not _loop_flags(quality_check.check_tree(tmp_path, [md]))
 
-    def test_check_cairn_exits_nonzero_on_dangling_ref(self, tmp_path: Path) -> None:
+    def test_quality_check_exits_nonzero_on_dangling_ref(self, tmp_path: Path) -> None:
         """End-to-end fail-closed: the CLI returns non-zero (1) when an
         adopter-facing surface carries an un-exempted dangling reference."""
         md = _tmpl(tmp_path, "See `docs/methodology/dual-review.md`.\n")
         rc = quality_check.main([str(md), "--root", str(tmp_path)])
-        assert rc == 1, "check_cairn must fail closed on a dangling ref"
+        assert rc == 1
 
     def test_config_is_exact_and_legacy_inline_stays_filewide(self, tmp_path, capsys):
         md = _tmpl(tmp_path, 'See `docs/methodology/roles.md` and\n'

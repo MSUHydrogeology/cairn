@@ -89,6 +89,3 @@ The placement-decision procedure is the **concrete how** of Cairn's doc-governan
 The placement-decision procedure was validated by the reference deployment over multiple months of doc-restructure work (its `docs/DOCUMENTATION_PLAN.md`). The procedure surfaces here as Cairn doctrine because it is **Cairn-portable** -- the four-layer vision and the placement procedure generalize across project domains; only the *tier names* within the descriptive layer are domain-specific.
 
 Cairn keeps its own documentation plan in its development checkout. Cairn uses this module on itself before shipping it to adopters.
-
-## Estimate always-loaded text
-
