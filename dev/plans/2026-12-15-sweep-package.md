@@ -2,10 +2,10 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
 **Proposal costs**: omit
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: none yet
+**Reviews**: plan usual e43b44a96 (Codex, 2026-12-15); plan security 75b8070a2 (Codex, 2026-12-15)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -68,11 +68,11 @@ Proposed paths:
 - templates/modules/team-gated/_security/sweep/results.py
 - templates/modules/team-gated/_security/sweep/compatibility.py
 
-1. In both sweep initializers declare literal `PACKAGE_FILES`, expose the same public imports and bind the checked startup and Git services before relative imports. Use the module order above for dependencies, each depending only on earlier operations. Read the package's release policy at call time. Keep a single active invocation per load and clear it in both exit paths.
+1. In both sweep initializers declare literal `PACKAGE_FILES`, expose the same public imports and bind the checked startup and Git services before relative imports. Use the module order above for dependencies, each depending only on earlier operations. Read the package's release policy at call time. Keep a single active invocation per load and clear it in both exit paths. Write, read, and clear one owning module’s invocation attribute. After a refusal, run again on that same package and check that only the second run’s operations appear.
 2. Keep `main`, `build_parser`, `run_sweep`, `_run_sweep_inner` and `cmd_verify_version_support` at the entry. Check policy first, prepare the workspace, screen suppressions and Git settings, probe the version, select mode, run eligible scans and summarize. Only the explicit trial resolves a candidate path after confirmation. It records evidence and never edits admissions.
-3. Extend the fixed sweep lists in both Security core copies and independently in `dev/release/security_check.py`. Check each committed blob and checkout file before execution. Keep `runner_sha256` tied to the initializer. Replace the Windows worker's lone runner buffer and `_worker_bytes` fallback with the package's captured sources and SHA-256 hashes. Reuse [load_source_package](../tools/tool_startup.py) with the sweep folder, initializer attributes and services. Both workers retain checked startup, Git and service bytes and hashes, without disk fallback. Keep both generated programs within their existing 1 MiB caps.
+3. Extend the fixed sweep lists in both Security core copies and independently in `dev/release/security_check.py`. Check each committed blob and checkout file before execution. Keep `runner_sha256` tied to the initializer. Replace the Windows worker's lone runner buffer and `_worker_bytes` fallback with the package's captured sources and SHA-256 hashes. Reuse [load_source_package](../tools/tool_startup.py) with the sweep folder, initializer attributes and services. Both workers retain checked startup, Git and service bytes and hashes, without disk fallback. Keep both generated programs within their existing 1 MiB caps. Update the generated Windows calls to the invocation, frozen history, and shim operation at their new owners. Exercise the optional trial history branch in a disposable fixture.
 4. Add verbatim Security members in `install/_scaffold/config.py` and same-path rows in `install/_scaffold/layout_catalog.py`. Refresh `dev/.cairn/cairn-lock.yml`. Preserve notices. Update `install/DEPENDENCY_BUDGET.md`, `install/SAFETY.md` Rule 10 and `docs/tool-usage.md` to describe the actual worker inputs and distinguish Windows trial history from ordinary history without bound roots.
-5. Update the fixtures and Guards below. Load complete packages through the launcher or its checked loader. Move admission edits, timeout substitutions and test overrides to their owners. Retain the independent inventory, refusal checks and native markers.
+5. Update the fixtures and Guards below. Load complete packages through the launcher or its checked loader. Move admission edits, timeout substitutions and test overrides to their owners. Retain the independent inventory, refusal checks and native markers. In the disposable worker probes, target encoded source and digest separately. Assert both are missing for omission, or the source changed under the original hash for mutation. Require refusal without an operation record. Keep the isolated hash controls.
 
 ## Scope check
 
@@ -94,33 +94,8 @@ Preserved for sweep. No doctrine change, new admission, network permission, expa
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
 
-## Plan review -- Codex (usual) -- 2026-12-15
+## Review outcomes
 
-Check the generated Windows calls and the lifetime of the invocation log across commands. I compared the proposal at `70def62fd` with `d5be34fe9`, ran Code Map, and traced references in both Python definitions and generated source. I read saved Mac graph records. I ran no permanent tests or native relay.
-
-**Foundations**
-
-1. **What already exists?** The Git worker supplies the service loader. The sweep’s `_leg_argv` and `_adapter_seam` already pair each scan with its report. Keep that path for ordinary scans and preserve the trial’s per-scenario checks.
-2. **Is the arc complete?** The plan covers the fixed source lists and late policy binding. The Windows program is itself a caller of the moved operations.
-3. **Is there a simpler set of changes, including fewer tests?** Reuse the existing native relay check and the trial’s `runner:config` assertion. A disposable repeat call can check cleanup.
-
-**Findings**
-
-1. The worker string at sweep lines 2667–2700 calls `runner._WindowsInvocation`, `runner._WindowsFrozenHistory`, and `runner._windows_shim_operation`. Keeping public imports does not preserve these private names. Generate calls to their new owners, including the optional history expression. Check that branch with a disposable fixture carrying trial history. The relay check at `tests/release/test_portable_security_sweeps.py` lines 3091–3105 passes no history.
-2. The sweep writes `_ACTIVE_INVOCATION` in both commands. At line 2076 the reader silently skips recording when the binding is empty. Copying the variable into the Git module would leave it empty even as the command assigns its own global. Use one module attribute for every assignment, lookup, and reset. On one loaded package, check that a refusal followed by another run uses a fresh record and retains its own runner operations.
-
-## Plan review -- Codex (Security Review) -- 2026-12-15
-
-Distinguish changed source bytes from changed hashes in the generated Git program. The existing test changes different fields for different members.
-
-**Foundations**
-
-1. **What already exists?** I ran Code Map and traced both generated programs, the release loader, and the policy and invocation bindings at `d5be34fe9`. Startup checks membership separately from hashes. The release checker independently checks checkout bytes before loading the runner.
-2. **Is the arc complete?** The plan includes both worker paths. I confirmed the usual review’s concern about recording. With a temporary log, the active reader recorded a version call. After clearing the binding, a simulated configuration call left no row. Without a history requirement, the log validator reported no problem.
-3. **Is there a simpler set of changes, including fewer tests?** Use the planned temporary damage cases and keep the current refusal controls. Check which field actually changed before using the exit status as evidence.
-
-**Finding**
-
-1. In `tests/release/test_portable_security_sweeps.py`, `test_generated_git_shim_refuses_a_changed_or_missing_reader_file` edits the first matching text for a name. I generated a disposable POSIX program with `_write_git_shim` and compared the matches with the loaded files. For `worker.py` the first match was its SHA-256 hash. For `posix.py` it was the encoded source. The current missing case removes only the reader hash. Keep those refusals. For the proposed reader probes, select the original encoded bytes and hash separately, confirm both are absent in the omission case, and confirm the original hash survives the changed-source case. Check for refusal and no operation record before counting either result.
-
-I did not run permanent tests or a native Windows relay. The new worker’s size and execution remain unverified.
+1. Taken. Update generated calls and exercise the trial-only history input.
+2. Taken. Use one active log binding and check cleanup between calls.
+3. Taken. Verify exactly which fields the worker probes changed and check the absence of operation records.

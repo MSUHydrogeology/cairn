@@ -2,10 +2,10 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
 **Proposal costs**: omit
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: none yet
+**Reviews**: plan usual 7b3c88156 (Codex, 2026-12-15); plan security 926a9d550 (Codex, 2026-12-15)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -44,17 +44,17 @@ After [Security loading](2026-12-15-security-loading.md) and [the sweep](2026-12
 
 1. Move audit integrity checks to `preflight.py` and child execution and environment handling to `tools.py`. Keep `main`, the content pass and aggregation in the initializer. Verify the installed sources before import and the apparatus and Python target before any pass. Preserve content, Bandit, adopted source and dependency order. Only the dependency pass receives explicit environment additions.
 2. Keep `plugin_for` and `AuditDegraded` in languages. Keep `prepare_checks` in its Python initializer. Move target and distribution analysis to `packages.py`, source scanning to `bandit.py` and pip-audit to `dependencies.py`. Retarget the two exact contexts in `dev/.cairn/scanner-check-allow.json` with their docstrings.
-3. Keep verifier argument parsing, `main` and per-check sequencing in its initializer. Move selection and admission to `registry.py`, record and policy checks to `binding.py`, execution to `child.py` and validation and reporting to `results.py`. Preserve legacy admission, empty selection, unsupported checks and malformed records as distinct cases. Send the checked bytes to the child. Keep `runner_digest` the parent’s hash of the registered entry file. Preserve the API exception for local credential names.
+3. Keep verifier argument parsing, `main` and per-check sequencing in its initializer. Move selection and admission to `registry.py`, record and policy checks to `binding.py`, execution to `child.py` and validation and reporting to `results.py`. Preserve legacy admission, empty selection, unsupported checks and malformed records as distinct cases. Send the checked bytes to the child. Keep `runner_digest` the parent’s hash of the registered entry file. Preserve the API exception for local credential names. State the existing local API exception in the verifier Promise and Rule 7(c). Only the named local credentials from validated policy reach that API child. Keep unrelated and deployed credentials and proxies excluded. Retain both sides of the configured API test.
 4. Move network completeness to `engine.py`. Include it in the shared engine for both commands and the parent policy reader. Keep each command’s own entry separate. Import policy, transport and report inside the check so a missing member retains its refusal.
 5. For each move, re-export existing public objects and use services supplied to the initializer. Extend each root’s literal `PACKAGE_FILES` and core’s fixed lists together. Languages owns the nested Python list. Keep `ENGINE_MEMBERS` equal to the shared network list. Register each new member under Security in `install/_scaffold/config.py` and `install/_scaffold/layout_catalog.py` with unchanged old and new paths. Refresh `dev/.cairn/cairn-lock.yml`. Move narrow Guards and fixture substitutions to actual owners, including copied member lists. Keep negative controls and host coverage.
 
 ## Scope check
 
-Preserved. The doctrine surface is [installer safety](../../install/SAFETY.md). Keep the high-risk designation in the verifier initializer and `dev/modules/security.md`. Carry the full comment with the registry too. Update Rule 7, its verification command and package descriptions. Keep the independent security and release checks at their existing triggers. No additional permissions or dependencies.
+Preserved. The doctrine surface is [installer safety](../../install/SAFETY.md). Keep the high-risk designation in the verifier initializer and `dev/modules/security.md`. Carry the full comment with the registry too. Update Rule 7, its verification command and package descriptions. Keep the independent security and release checks at their existing triggers. No additional permissions or dependencies. Correct the locations of registry, policy binding, and reply validation in the source comments, `templates/modules/team-gated/security.md`, and `dev/modules/security.md`.
 
 ## Shown working
 
-- Compare public names, signatures, exception identities within each load, verdicts, refusal order and report fields. Check the designation in all three files. Extend the installed tamper check to the registry while retaining the guide and dispatcher.
+- Compare public names, signatures, exception identities within each load, verdicts, refusal order and report fields. Check the designation in all three files. Extend the installed tamper check to the registry while retaining the guide and dispatcher. At the loading change, preserve the complete content package in the hostile-runner fixture and replace only its command. Check a clean result and execution marker, then no launch for damaged cases. In `tests/test_security_capability_install.py` include the new engine in the independent inventory and move the completeness Guard. Keep collision and tamper checks.
 - Exercise offline audit, local verification and loopback checks through the graph. Use the affected cases in `tests/test_security_stack.py`, `tests/test_security_audit_threshold.py`, `tests/test_security_verification.py`, `tests/test_security_net.py`, `tests/test_security_finding_confidentiality.py` and the API and website suites.
 - In disposable captures, run named entries with absent or conflicting disk sources. Remove a member and its digest despite a good disk copy. Alter a bound source with a marker. Require refusal before execution. Check the parent API parser and isolated child use the same captured engine.
 - Compare twins, manifest, lock and release scan inventory. Install and upgrade content alone and full Security. Run the installed commands and integrity check. Occupy a new destination and confirm stage and attempted apply leave the file, tools and lock untouched.
@@ -68,34 +68,9 @@ Preserved. The doctrine surface is [installer safety](../../install/SAFETY.md). 
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
 
-## Plan review -- Codex (usual) -- 2026-12-15
+## Review outcomes
 
-Reconcile the verifier’s credential promise and the registry’s documented location with the planned split. I checked the proposal at `70def62fd` against `d5be34fe9`. I ran Code Map, traced command and test callers, and read earlier Mac graph results. I ran no permanent tests or network checks.
-
-**Foundations**
-
-1. **What already exists?** The verifier’s `_evaluate_capability` already checks cleanup, decoding, identity, and exit agreement in order. Extract that sequence. I compared both `_read_capped` helpers. Audit returns a separate overflow flag for each stream, while verification reads only standard output after shared supervision.
-2. **Is the arc complete?** The plan keeps the shared network engine in the parent and child and the registry under the installed integrity check. Some statements would still direct readers to the wrong file.
-3. **Is there a simpler set of changes, including fewer tests?** Keep the existing configured API and no-proxy cases in `tests/test_security_verification.py`. They already distinguish the exception from unrelated child launches.
-
-**Findings**
-
-1. Verifier line 65 promises no child receives a credential. Rule 7(c) in `install/SAFETY.md` makes the same claim. Lines 217–225 and 814–825 pass values for names derived from the validated local API policy. Match both descriptions to the existing exception. Keep deployed credentials, unrelated variables, and proxies excluded. Preserve the positive and negative assertions at test lines 1611–1695 and 2072 onward.
-2. `templates/modules/team-gated/security.md` line 230 and its installed copy locate the registry inside the dispatcher file. Verifier lines 321–323 say that file also validates the reply. Update the guide and source references to identify the registry, binding, and reply validation owners. Retain the full designation and admission duties where the plan specifies them.
-
-## Plan review -- Codex (Security Review) -- 2026-12-15
-
-Preserve the positive content control for the verifier and the independent inventory of installed network files.
-
-**Foundations**
-
-1. **What already exists?** I checked Code Map and searched the committed commands at `d5be34fe9`. The registry separates selected checks from admitted ones. The parent binds the entry digest and passes the captured engine to the policy parser and child. Keep that sequence when extracting `validate_reply`.
-2. **Is the arc complete?** The plan covers all three files bearing the review designation. I traced the independent integrity check in `tests/test_security_verification.py` and found two fixture dependencies below.
-3. **Is there a simpler set of changes, including fewer tests?** Adapt the existing controls. Keep the network inventory independent of the installer and of `ENGINE_MEMBERS`.
-
-**Findings**
-
-1. `_install_hostile_runner` in `tests/test_security_verification.py` replaces the entire content initializer with a script and refreshes its digest. The loading plan introduces a mandatory literal `PACKAGE_FILES`. Without it, startup refuses the positive `control-content` case before its execution marker, so an absent marker in a damaged case proves little. When switching loaders, retain the complete installed content package and substitute only its command function. Check that the control reports clean and writes the marker. Keep the damaged cases requiring no launch.
-2. `tests/test_security_capability_install.py` line 221 counts only the six existing network destinations. Its manifest test would still pass with the new engine missing. Add `engine` to that independent set and move the `verify_engine_complete` Guard at line 20 to its owner. Include this protected file in the affected checks. Keep the existing collision and changed-member refusals.
-
-I read the plan, implementation, and controls. I ran no permanent tests, child commands, or network checks. Installed behavior after the split remains unverified.
+1. Taken. Match the Promise and Rule 7(c) to the existing local API exception and exclusions.
+2. Taken. Name the new owners in both guides and source comments.
+3. Taken. The loading plan’s fixture migration preserves the hostile-runner positive control. Verify that control here too.
+4. Taken. Extend the independent network file inventory and move the Guard.
