@@ -45,3 +45,20 @@ An agent treats a routine task request as permission, asks for new numbers insid
 ## Scope delta
 
 Preserved.
+
+## Review -- Codex (independent Proposal Reviewer) -- 2026-12-16
+
+**Tier**: usual
+
+The command should tell the agent to get the Maintainer's direct permission to exceed the routine limit for the work on that host. The preview supplies the number the command checks.
+
+1. **Should this happen as framed?** Updating command guidance lets the Maintainer approve the work once and lets the runner catch a stale count.
+2. **How does it fit the project?** Reuse `run --preview`, the existing `--maintainer-approved` flag, and the saved recipe. Keep the separate requirement for the Maintainer to call for a whole-suite run.
+3. **Best alternative.** Publish the new rule alone. That costs fewer edits, but the old refusal and resume messages would still send agents back to the Maintainer for a number.
+4. **What would show it wrong.** The command asks for an exact count from the Maintainer, omits the need for direct permission, or gives a count a current resume preview would refuse.
+
+**Does any rule weaken or disappear?** The Maintainer's stated direction removes their duty to supply the count. The direct permission, host and work limits, and launch checks still apply.
+
+**Finding.** Specify that the resume hint must agree with `run --resume --preview` on the saved scope. In `dev/tools/_test_graph/core/run.py`, lines 914–949 rebuild a valid resume with no new canary batches and include the earlier launched files. The interrupted run can still count its graph-added canary separately. Applying that interrupted run's `_approval_count` to the hint could therefore give a number the resumed run rejects. Keep the hint tied to the saved resume total and compare it with the public resume preview after a graph-added canary.
+
+I traced preview, refusal, and resume in the committed source. I did not run the graph or permanent tests.
