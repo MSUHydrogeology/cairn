@@ -11,6 +11,7 @@ Run `python dev/tools/board.py` for open proposals and plans. Add `--maintainer`
 
 ## Waiting on you
 
+- **Waiting on Maintainer**: Merge `master` into `0.13-dev` before starting v0.13. That branch still lists v0.11.0 as the latest release. Keep its records of [issue #129](https://github.com/MSUHydrogeology/cairn/issues/129) and the v0.12.0 version DOI.
 - **Waiting on Maintainer**: Approve the [Consumer trial on Cairn](measurement/consumer.md).
 - **Waiting on Maintainer**: Name the second adopter and its starting date, and approve that [Consumer trial](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md).
 
