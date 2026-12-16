@@ -55,3 +55,11 @@ At the combined handoff, use the graph-selected reference component and CLI chec
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Security Review -- Sol -- 2026-12-16
+
+I read the plan, accepted proposal, reference CLI, verifier, build engine, and release caller at `e557c94d1`. I ran no model or graph checks.
+
+1. **Bind the verification evidence to one commit.** `reference-model/reference_cli.py` lines 243–261 export translation inputs with `git archive` but run the installer from the live source tree to populate the graph. `tests/verify_reference_graph.py` lines 227–238 also read the working Python solver and cases, load commands through a script-relative default, and call `run_action`, which can resolve `HEAD` again. The old install/template diff check at line 275 misses untracked inputs. As a result, a verification report can name the translation commit while drawing evidence from other bytes. State in steps 1–3 how both table producers, the command specifications, installer, and installed graph use the same captured revision from the supplied source root. Add a dispatch-level check with distinct working-tree or later-revision inputs that would produce a different result if consumed.
+2. **Require evidence of the expected failure.** The plan excludes setup errors as proof, but `tests/verify_reference_graph.py` lines 118–136 currently accept any `RuntimeError` from the graph. A missing prerequisite can therefore appear to prove the solver test detects a fault. Specify the observed outcome required from the named test file and a control where a setup failure leaves verification failed. Keep both solver mutations and verify the revert restores the original bytes.
+3. **Reject non-finite comparison values.** In `tests/verify_reference_graph.py` lines 239–246, Python's `float` accepts `NaN`, and a difference involving `NaN` never exceeds the tolerance. A broken result can pass the stated agreement check. Require finite numeric cells on both sides and one planted non-finite table value that fails through the comparison. Keep the specification tolerances.
