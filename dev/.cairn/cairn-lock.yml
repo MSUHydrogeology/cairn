@@ -463,7 +463,7 @@
     },
     {
       "dst": "dev/tools/_bounded/process/supervision.py",
-      "hash": "sha256:905483c70f4ab046c8093f0d87d907ec5d8aa53fad11568629ba075456f726f6",
+      "hash": "sha256:ba779ece6734bc631cc2400a0b93804be0afecdd41be2d5b3072b4d9158bbab3",
       "src": "skills/_lib/_bounded/process/supervision.py",
       "verbatim": true
     },

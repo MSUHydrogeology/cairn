@@ -117,5 +117,3 @@ def run_files(argv, env, cwd, timeout, *, stdout, stderr, stdin=subprocess.DEVNU
             reason = "process-or-cleanup-incomplete"
         return ProcessResult("failed" if reason else "completed", child.returncode, b"",
                              reason, cleanup_ok=clean)
-
-
