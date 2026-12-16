@@ -10,18 +10,23 @@
 
 ## Decision summary
 
-Give Cairn’s own checks to the existing quality gate and retire `token_budget.py` in Cairn and adopter projects. Fold `check_cairn.py` into the gate. Keep ordinary prose checks, security scanning, and model verification with their existing tools.
+Make count verification part of `prose.py` for Cairn and adopters. Fold `check_cairn.py` into Cairn’s quality gate and retire `token_budget.py` everywhere.
 
 Proposed paths:
 - `dev/tools/quality_gate.py`
 - `dev/tools/_quality_gate/`
+- `dev/tools/_prose/counts.py`
+- `dev/tools/_prose/measurements.py`
+- `templates/modules/team-gated/_prose/counts.py`
+- `templates/modules/team-gated/_prose/measurements.py`
+- `dev/.cairn/measurements.json`
 - `dev/requirements-dev.txt`
 
 ## Context
 
-Will these instructions still work in the adopter’s project? I made a temporary template link to a page in Cairn’s methodology folder. On Mac with Python 3.13.13, `prose.py links` passed because the page existed. [Cairn’s checker](../../tests/check_cairn.py) correctly refused the reference because the installer leaves that page behind. A link to a neighboring template passed.
+On Mac with Python 3.13.13, I linked a temporary template to a methodology page. `prose.py links` found the page. [Cairn’s checker](../../tests/check_cairn.py) flagged it because adopters would lack it. Both accepted a neighboring template.
 
-The [plan template](../plans/_template.md) names the whole-tree command for any Markdown change. The [installer guide](../../install/fidelity-check.md) calls for it at review. [Cut Steps 3 and 5](../release/RELEASE_PROCESS.md) use the full check. The checker’s opening description lists three checks and leaves out checkout layout and verified counts.
+The [plan template](../plans/_template.md) names the whole-tree command for any Markdown edit, the [installer guide](../../install/fidelity-check.md) at review, and [the cut](../release/RELEASE_PROCESS.md) at Steps 3 and 5.
 
 ## Proposal
 
@@ -29,23 +34,34 @@ The [plan template](../plans/_template.md) names the whole-tree command for any 
 
 | When | Who runs what |
 |---|---|
-| Before committing prose | The author uses `prose.py` for claims, links, and snippets. Keep `quality_gate.py --sub neutrality`. |
-| Reviewing changed templates, shipped guidance, or a page with a registered count | The implementer runs `quality_gate.py FILE …` on those paths before review or, for work without review, before committing. Flag references to internal pages that adopters will lack, apply content rules by file class, look for home paths, and verify counts. Review IDs stay advisory. |
+| Before committing prose | Keep the author’s claims, links, snippets, and neutrality checks. Include registered counts in `prose.py check FILE` when `claim-check` is installed. |
+| Changing templates, shipped guidance, or Cairn’s Quickstart | The implementer runs `quality_gate.py FILE …` before review or commit. Check internal references, content by file class, home paths, and the preset count. Review IDs stay advisory. |
 | Changing tool or template inventory, install mappings, or root discovery | The implementer runs `quality_gate.py --sub layout` before review. Use the same check to diagnose local checkout problems. |
-| Sweep A | Keep the comparison of installed copies and the advisory release boundary report. A possible reference in that report needs judgment. A known dangling template reference fails the check above. |
+| Sweep A | Keep the copy comparison and advisory release boundary report. A known dangling template reference still fails the gate. |
 | Cut Step 3 | The assigned reader runs `quality_gate.py --sub integrity` on the verified candidate. This preserves the entire former self-check. The separate security content audit and the read of shipped instructions remain due. |
 | Cut Step 5 | After the Mac graph passes, the release agent runs `quality_gate.py` once for integrity, neutrality, and redundancy. Keep both cut triggers. |
+
+### Check numerical claims with the prose tool
+
+Replace the standalone verifier with `python dev/tools/prose.py counts FILE …`. Keep the existing `claim-check` selection. Use the [prose loader](../tools/prose.py) to supply the project root, file access, and Git reader. Install two files together.
+
+- `dev/tools/_prose/counts.py` reads each &lt;!-- verify: key --&gt; marker and compares the preceding number with a live count or a dated snapshot. Keep malformed markers and unknown keys visible as failures.
+- `dev/tools/_prose/measurements.py` validates the project’s `dev/.cairn/measurements.json` and supplies the four existing counters for lines, files, Python definitions, and Git commits. Keep it internal. A document can name only a registered key. Preserve path limits and the visible skip for an absent measurement root.
+
+Keep `templates/modules/team-gated/_prose/counts.py` and `templates/modules/team-gated/_prose/measurements.py` identical to Cairn’s copies. Remove the parallel code in `tests/` and the two old template scripts. Give Cairn the same empty starter registry. Preserve each adopter’s entries.
+
+Let `check` skip loading counters for unmarked text. Catch malformed attempts and report unavailable checks. Keep registry validation and existing exit codes for `counts`.
 
 ### One Cairn-owned command
 
 Use `dev/tools/quality_gate.py` for dispatch and reporting. Approve `dev/tools/_quality_gate/` for four responsibilities. I counted 1,708 lines across the [gate](../release/quality_gate.py) and self-check at `eb918cace`.
 
 - **Layout** refuses Git symlinks, local symlinks, and Windows junctions before inspecting the inventory. Keep checks for guessed roots and missing or unused templates. Allow exact Cairn-owned tool paths alongside installer destinations. Reject strays, missing local files, and ownership collisions.
-- **Documents** applies Cairn’s rules to results from the packaged prose and content readers. Preserve their fixed source paths, reference exceptions, and diagnostics. Whole-tree integrity starts with layout, includes link and claim checks, and searches all tracked files for home paths, including archives. Probe external links only on request.
+- **Documents** applies Cairn’s rules to results from the packaged prose and content readers. Preserve their fixed source paths, reference exceptions, and diagnostics. Whole-tree integrity starts with layout, uses the shared link, claim, and count checks, and searches all tracked files for home paths, including archives. Probe external links only on request.
 - **Neutrality** keeps the existing scan of public text and templates. It can still run alone.
 - **Redundancy** keeps the document comparison, Python reference check, and callback exceptions. Follow the sources out of `tests/` so a move cannot take them out of the scan.
 
-Project tools can live in `dev/tools/` without shipping. Cairn’s installer determines what it installs. Its [keep list](../release/keep.json) determines what the ZIP contains. No adopter needs Cairn’s own template inventory or policy.
+Keep Cairn’s own gate out of the installer and [ZIP](../release/keep.json).
 
 ### Resolve the other work under `tests/`
 
@@ -53,14 +69,14 @@ I checked all 23 top-level files whose names do not start with `test_`, includin
 
 | Job | Decision |
 |---|---|
-| Check numbers in prose | Retire the parallel `measurements.py` and `verify_counts.py`. Reuse the [shipped annotation reader](../../templates/modules/default-on/verify_counts.py). I found two annotations in tracked Markdown outside archives. Compare the [Quickstart module count](../../docs/quickstart.md) with the installer’s preset expansion. Reject malformed or unknown keys. Drop the example that measures a source file’s length. Leave general registry validation and counters with the shipped tools. |
+| Check numbers in prose | Retire `tests/verify_counts.py`, `tests/measurements.py`, and the line-count example. Use a distinct marker for the [Quickstart count](../../docs/quickstart.md) so generic checks need no installer. The gate uses the shared reader and the installer’s preset expansion. Preserve the test against an actual install. |
 | Estimate instruction size | Retire `tests/token_budget.py` and `templates/modules/default-on/token_budget.py` without a replacement. Remove the installer entry from `documentation-plan`. Keep that module, the existing word limits, and the Meter unchanged. |
 | Verify graph behavior in ten languages | Fold `verify_reference_graph.py` into [the reference command](../../reference-model/reference_cli.py) as a verify action. Pass its existing source root into the verifier. Reuse its export and run functions. Keep edits inside disposable exports, away from persistent run repositories. Keep selection, reuse, skip, table, and planted-fault checks separate from routine model runs. |
 | Set up development | Keep the pip option alongside Conda. Put `requirements-dev.txt` at `dev/requirements-dev.txt` because it supplies release scanners as well as the Python floor test. Correct the obsolete setup instructions. |
 | Audit past work | Retire `audit_report.py` and its dedicated tests. On Mac with Python 3.13.13 it warned on 146 of 157 archive entries. It counted zero reviews on [a plan with three](../plans/archive/2026-12-15-sweep-package.md). Keep the board’s review reader and Sweep G’s lifecycle review. |
 | Verify Windows interpreter binding | Retire `run_windows_interpreter_binding.py`. It imitates graph startup and invokes pytest at an obsolete path. Keep the [protected graph file](../../tests/security/test_git_interpreter_binding_portable.py). When verifying a Windows binding change, the implementer checks the recorded Windows results for all eight junction and link cases across the source and shipped copies. Missing, failed, or skipped Windows cases leave verification open. POSIX exclusions stand. |
 
-**Upgrading adopters.** I checked the installer mappings and template contents in the three supported releases. v0.10.0 and v0.10.1 shipped identical copies of `token_budget.py`. v0.11.0 shipped a second version. Register both versions for [normal retirement](../../install/UPGRADE.md#retire-unchanged-copies). Tell adopters to remove calls from their workflows before using `--remove-retired`. Keep edited or unrecognized copies for local review.
+**Upgrading adopters.** I checked v0.10.0, v0.10.1, and v0.11.0. They shipped one version of `verify_counts.py` and two each of `measurements.py` and `token_budget.py`. Register all five for [normal retirement](../../install/UPGRADE.md#retire-unchanged-copies). Switch callers to `prose.py counts`, review direct imports, and drop estimator calls before `--remove-retired`. Keep edited or unrecognized copies for local review.
 
 I found the self-check but no workflow naming the audit or Windows launcher in v0.10.0, v0.10.1, v0.11.0, or this checkout. I excluded tests, deliberation records, and exceptions. Manual use is unknown.
 
@@ -72,7 +88,7 @@ Keep the other fifteen files with their users.
 
 ## Rationale
 
-The release process should decide when to run checks on a candidate. Developers need the same answers while they can still fix a template or a missing file. One local command serves both. Its extra maintenance is an explicit list of project-owned tool files.
+One shared count reader prevents disagreement between author and release checks. Cairn maintains its own inventory and installer rules.
 
 ## Alternatives considered
 
@@ -80,11 +96,11 @@ Moving the checker intact preserves two competing instructions for document revi
 
 ## Documentation / doctrine surface
 
-Align the local templates, developer rules, tool help, and release procedure on the triggers above. Update the installation and security references, methodology, reference guide, and matching module copies. Explain project-owned tools in both developer tree guides. Remove token-budget instructions from both copies of the documentation module, the tool and template guides, and the upgrade procedure. Drop the obsolete path exception. Announce the retirement in the changelog and upgrade guide. Preserve historical migration records.
+Align the local templates, rules, help, release procedure, methodology, and reference guide. Explain project tools in both developer tree guides. Update the module copies, tool and template guides, and installer inventory for counts. Remove estimator instructions and the obsolete path exception. Give the changed commands in the changelog and upgrade guide. Preserve historical records.
 
 ## Evidence / verification plan
 
-Check the resolved installer mappings, ZIP keep list, and archive contents. Confirm that neither the Cairn-only gate nor `token_budget.py` ships. Verify a fresh install omits the estimator and upgrades can retire both released versions while preserving local edits. Remove the estimator’s cases, assertions, and Guards from the shared tests. Keep their count and installer checks.
+Check the resolved mappings, ZIP, and fresh installs with and without `claim-check`. Confirm the gate and estimator stay out. Verify all five retirements, edited copies, and a populated registry through upgrade. Remove estimator checks from shared tests. Exercise both prose commands on a changed count, a dated snapshot, and a malformed marker. Check that the real Quickstart passes the generic command and a wrong preset count fails the gate.
 
 Plant a stray tool and a broken template reference. Confirm refusal of a wrong count, missing reader, and escaping measurement root. Exercise reference verification from the command and its graph caller on disposable copies. Update public Promises and narrow Guards. Use selected existing tests through the graph, retaining distinct refusals and the protected roster.
 
@@ -94,7 +110,7 @@ A one-page edit requires a full layout check, a moved file escapes its check, an
 
 ## Scope delta
 
-- **Scope delta**: preserved. All 23 files have a disposition. **disposition**: guard. Keep the full cut checks, targeted document checks, and all Windows-specific cases.
+- **Scope delta**: preserved. All 23 files have a disposition. **disposition**: guard. Keep the cut checks, Windows cases, and count behavior. Move the count command and helper without changing project data.
 - **Scope delta**: lost. Retire instruction-size estimates, byte reports, cap warnings, and strict enforcement in Cairn and adopter projects. **disposition**: accept by Maintainer direction below.
 - **Scope delta**: lost. Retire the old trial’s blanket skip refusal, historical sampling and review-file attribution, and the line-count example. Replace the whole-tree smoke check on ordinary Markdown edits with the scoped checks above. **disposition**: accept if the Maintainer agrees.
 
@@ -111,3 +127,5 @@ A one-page edit requires a full layout check, a moved file escapes its check, an
 > That was always true. The consumer didn't ship for a long time. Projects will very often have their own tools. We should totally have tools that don't ship.
 
 > Yeah, let's retire token_budget.py entirely, both here and in adopters. Please revise the proposal accordingly.
+
+> Yeah, let's do that. Please revise the proposal to fold both into prose.py and _prose/ as you suggest.
