@@ -1,10 +1,10 @@
 # Plan: Give shared services and language plugins clear owners
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: none yet
+**Reviews**: plan usual 261448ad6 (Codex, 2026-12-15); plan security 338e9a118 (Codex, 2026-12-15)
 **Rules that apply**: [Conventions](../rules/conventions.md), [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Environments](../rules/development-environment.md)
 
 ## Build summary
@@ -73,10 +73,10 @@ At `70def62fd` the five packages already have clear boundaries around operating 
 
 ## The work
 
-1. In `dev/tools/_bounded/process/`, keep `run` and `run_text` as the entry points. Move shared types, the grace period, and file supervision to `supervision.py`. Bind inspection once. Import platform helpers after their shared types exist. In `_git_read/`, give `state.py` the limits, forms, results, and sole callback. Import these before workers. Keep the injected services and literal package lists at the roots.
+1. In `dev/tools/_bounded/process/`, keep `run` and `run_text` as the entry points. Move shared types, the grace period, and file supervision to `supervision.py`. Bind inspection once. Have jobs and the platform modules import the shared types from their owner. Defer those imports in supervision until the package has bound the types and WindowsJob. In `_git_read/`, give `state.py` the limits, forms, results, and sole callback. Import these before workers. Keep the injected services and literal package lists at the roots.
 2. In `_meter/providers/`, put lookup and dispatch in `registry.py`. Keep each format in its provider. In `_source_analysis/`, put operation reuse in the existing `facts.py`, import it before readers, and keep reader selection visible. In `_test_graph/languages/`, retain the plugin guide and public imports. Put naming and lazy selection in `registry.py` and memoization, fact calls, and serialization in `fact_cache.py`. Keep the graph and reader formats unchanged.
 3. Mirror all changes under `templates/skills/_lib/` and `templates/modules/default-on/`. For each runnable commit update the applicable mappings in `install/_scaffold/config.py` and `layout_catalog.py`, the independent fixed service lists in Security core and `dev/release/security_check.py`, and the upstream lock. Use the installer’s existing ownership and no-overwrite checks. Keep its initial verification intact.
-4. Retarget the exact moved Guards in Git reads, graph selection, MATLAB reader, and native runner tests. Point interpreter substitutions at their owner. Check captured fixtures, default installs, and release checks for incomplete copies. Keep program checks, denials, and controls.
+4. Retarget the exact moved Guards in Git reads, graph selection, MATLAB reader, and native runner tests. Point interpreter substitutions at their owner. Check captured fixtures, default installs, and release checks for incomplete copies. Keep program checks, denials, and controls. Add the provider registry to `USAGE_TOOLS` in `tests/release/test_scientific_starter.py` so the starter still checks that Meter stays out.
 
 ## Scope check
 
@@ -84,7 +84,7 @@ First of four plans. This plan carries proposal costs. Security loading and cont
 
 ## Shown working
 
-- Compare exports, signatures, shared types, nested reuse, and cancellation across two independent loads. Compare saved fact bytes, result keys, decisions, and selection on identical disposable inputs with the old and new tools. Check a cold and warm lookup and a rejected damaged entry.
+- Compare exports, signatures, shared types, nested reuse, and cancellation across two independent loads. Compare saved fact bytes, result keys, decisions, and selection on identical disposable inputs with the old and new tools. Check a cold and warm lookup and a rejected damaged entry. Load both platform modules from a fresh capture. Run the process service with two output files and a combined cap of ten bytes. Require completion for five bytes each, overflow for six each, and a collected child for both.
 - Use disposable fresh installs and upgrades from the baseline, with content alone and full Security. Verify integrity and exercise installed tools. Compare the whole destination before and after a refused occupied member. Load captured services without disk sources. Omit a member and its digest with a good disk copy present, then alter one member under its old digest. Require refusal before execution. Exercise Git worker capture and keep the independent release checks.
 - Run Code Map on the symbol table, compare shipped pairs, check coverage, and run the prose gates. Use the graph selector and batch applicable checks with the other plans, including Git reads, process supervision, Meter, the readers, and graph selection. Keep release-only checks at the cut.
 
@@ -96,33 +96,8 @@ First of four plans. This plan carries proposal costs. Security loading and cont
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
 
-## Plan review -- Codex (usual) -- 2026-12-15
+## Review outcomes
 
-Keep the process imports acyclic and preserve the starter profile’s exclusion of Meter. I checked the proposal at `70def62fd` against `d5be34fe9`. I ran Code Map on the table and traced imports and install checks. I ran no permanent tests. Installed behavior remains unverified.
-
-**Foundations**
-
-1. **What already exists?** I found the supervision code in `_run_files`, the cancellation query in the Git reader, and the two distinct scopes in `source_fact` and the graph’s `FactCache`. These moves need no second implementation.
-2. **Is the arc complete?** The plan covers both service inventories, copies, and the lock. One release test keeps a separate inventory.
-3. **Is there a simpler set of changes, including fewer tests?** Use the existing exclusions and a fresh import in the planned capture probe. Neither needs another test file.
-
-**Findings**
-
-1. `_bounded/process/jobs.py` imports `CLEANUP_SECONDS` and `ProcessError` from the package. The platform modules also import `ProcessResult`, and Windows imports `WindowsJob`. If `supervision.py` loads those modules before returning the types to the initializer, even a definition above its imports is unavailable at the package root. Have the helpers import the types directly from their owner after it defines them, or defer helper imports until the root binds the types. Check a fresh captured load including both platform modules.
-2. Add the new Meter provider registry to `USAGE_TOOLS` in `tests/release/test_scientific_starter.py`. Line 110 subtracts that set from the manifest. An unchanged list would expect the new member in a profile that omits Meter and leave its absence unchecked after upgrade. Retain the release trigger.
-
-## Plan review -- Codex (Security Review) -- 2026-12-15
-
-Check the combined output limit through the process service. A child can stay below the limit on each stream and exceed it in total.
-
-**Foundations**
-
-1. **What already exists?** I traced the planned symbols with Code Map and searched for their definitions at `d5be34fe9`. The Git worker already passes each service’s captured bytes and hashes to `load_service`. The literal member list in each package lets startup detect a missing file even when its hash is also missing.
-2. **Is the arc complete?** The fixed lists in Security core and `dev/release/security_check.py` cover different entry points. Keep both independent. I traced cancellation from the sweep through the reader to the platform capture functions. The planned two-load comparison should exercise the callback in one reader while the other remains active.
-3. **Is there a simpler set of changes, including fewer tests?** Reuse the planned disposable service load for the output check. Keep the existing live descendant control in `tests/security/test_git_read.py`.
-
-**Finding**
-
-1. `test_a_t4_output_is_bounded` in `tests/test_security_stack.py` floods stdout alone. The graph’s native runner merges stderr into stdout. Neither distinguishes a shared limit from two separate limits. In contrast, `_security/verify/__init__.py` passes two files to `run` and reads only stdout afterwards. Losing the sum in `_combined_size` could admit an over-budget reply. In the captured load, send 6 bytes to each file with a 10-byte cap and require `overflow`. At 5 bytes each require completion. Check that the child was collected in both cases.
-
-I reviewed the plan and committed sources. I ran no permanent tests or native workers. The moved code remains unverified.
+1. Taken. Defer platform imports until their shared types are bound. Exercise both on first load.
+2. Taken. Extend the starter’s existing Meter exclusion inventory.
+3. Taken. Check the combined limit at and above the cap with a disposable child.
