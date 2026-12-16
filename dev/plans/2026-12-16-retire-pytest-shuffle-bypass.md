@@ -1,10 +1,10 @@
 # Plan: Remove the old pytest shuffle exception
 
 **Source proposal**: [Retire the quality gate’s exception to the pytest rule](../proposals/2026-12-16-codex-retire-pytest-shuffle-bypass.md)
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
-**Reviews**: plan usual c71c53c8a (Terra, 2026-12-16), plan security a9bbfb419 (Sol, 2026-12-16)
+**Reviews**: plan usual c71c53c8a (Terra, 2026-12-16), plan security a9bbfb419 (Sol, 2026-12-16), code usual 8dfb8ce85 (Sol, 2026-12-16)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md)
 
 ## Build summary
@@ -68,6 +68,7 @@ The static command caught both planted problems and exempted the live callback. 
 
 1. Usual review found no change needed.
 2. Security review taken. Compare collection with and without the old flag, then check the plain-run refusal separately.
+3. Code review taken. Preserve the scope of the capability review and its distinction between a candidate and a demonstrated promise. Explain how to record accepted repetition in the internal log.
 
 ## Plan change -- Maintainer -- 2026-12-16
 
@@ -77,12 +78,6 @@ The static command caught both planted problems and exempted the live callback. 
 
 Keep the checklists in the guide. Drop the two comparison settings that only their own tests invoke, preserving the default comparison.
 
-## Code review -- Sol -- 2026-12-16
+## Checklist correction
 
-Reviewed implementation `c07a4f61b` and the evidence at `e34d26e4a`.
-
-1. The public [consolidation checklist](../../docs/methodology/consolidation-review.md) loses decision rules during the move. The parent revision limits use of the capability review in point releases and classifies an undemonstrated capability as a Layer 5 candidate rather than a Layer 3 promise. The new text says only to use the decisions for the next major release and to treat untried capabilities as candidates. The overlap checklist also loses the explicit recording category and destination for accepted repetition. The [moved log](../measurement/consolidation-review.md) still asks for dated rows, but the checklist tells a reviewer only to record a reason. Preserve the release scope and classification in the public checklist and keep the specific accepted overlap disposition in Cairn's log instructions.
-
-Planned symbols checked: `Finding`, `GateReport`, `GateReport.add`, `GateReport.failed`, `GateReport.by_sub`, `run_gates`, `main`. Each carries its promises. The gate uses `tool_startup.repo_root` and retains the existing static scan entry points. No new public callable or cross-module private call appeared on the changed production path. The removed case-study-marker branch followed an earlier unconditional return for that directory, so the move retains that exemption and the misplaced-marker refusal.
-
-I compared the two replaced hooks exercised by the broad-run test and checked that the separate decorated collision remains covered. The release member fixture drops its option and argument together and still generates the report for the same assertions. The recorded graph passes cover ordinary tests, including native host marks and the plain-execution refusal. The release-only fixtures were inspected by reading. I ran no permanent tests or release checks.
+Preserve the point-release instruction and the original names for capability categories in the public guide. Keep the log instructions with the dated findings.
