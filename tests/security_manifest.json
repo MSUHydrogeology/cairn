@@ -1,0 +1,54 @@
+{
+  "tests/test_api_access_security.py": {
+    "owner": "api-access module",
+    "reason": "Shipped module that mediates outbound API credentials in an adopter tree."
+  },
+  "tests/test_default_security_stance.py": {
+    "owner": "default posture",
+    "reason": "Asserts what an adopter gets before they configure anything -- the stance that applies to every install that never tunes it."
+  },
+  "tests/release/test_portable_security_sweeps.py": {
+    "owner": "portable-sweep trust root",
+    "reason": "Resolves and executes a host `gitleaks` binary; AGENTS.md names it a high-risk executable trust root."
+  },
+  "tests/test_security_capability_install.py": {
+    "owner": "capability install",
+    "reason": "Which security files the project receives and which checks it selected."
+  },
+  "tests/release/test_security_check.py": {
+    "owner": "release gate entry point",
+    "reason": "dev/release/security_check.py itself -- the command the release ceremony runs. Unchanged by the split, and the reason the split is safe."
+  },
+  "tests/test_security_finding_confidentiality.py": {
+    "owner": "finding disclosure",
+    "reason": "Governs what a security finding may reveal in a shared record."
+  },
+  "tests/test_security_leaf.py": {
+    "owner": "leaf module",
+    "reason": "Smallest shipped security surface; included so the family is defined by kind and not by size."
+  },
+  "tests/test_security_lint.py": {
+    "owner": "Bandit gate",
+    "reason": "The Bandit scan over the engine package and the shipped .py surface."
+  },
+  "tests/test_security_net.py": {
+    "owner": "security-net engine",
+    "reason": "One installed network engine shared by the API and website commands."
+  },
+  "tests/test_security_stack.py": {
+    "owner": "composed stack",
+    "reason": "How the shared audit coordinates content, integrity and Python checks."
+  },
+  "tests/test_security_verification.py": {
+    "owner": "verification activation",
+    "reason": "security.py verify local -- whether the shipped verification actually runs in an adopter tree."
+  },
+  "tests/test_skills_security.py": {
+    "owner": "skills read-path",
+    "reason": "The skills fan-out symlink self-heal, which writes into the adopter's tree."
+  },
+  "tests/test_web_hosting_security.py": {
+    "owner": "web-hosting module",
+    "reason": "Shipped module governing an adopter's hosting surface."
+  }
+}

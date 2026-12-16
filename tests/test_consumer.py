@@ -34,6 +34,7 @@ RULE = "dev/rules/example.md:3"
 RECORD = "dev/measurement/consumer.md"
 RELEASE_GUIDE = "dev/release/RELEASE_PROCESS.md"
 TIERS = '[[tool.test_graph_roster.tiers]]\nname = "security"\npatterns = ["test_gate"]\n'
+MANIFEST = "tests/security_manifest.json"
 
 
 def _git(root, *args):
@@ -75,10 +76,11 @@ def sweep(tmp_path):
         RECORD: "# Consumer record\n",
         RELEASE_GUIDE: "# Release procedure\n\nKeep the release checks.\n",
         "dev/modules/consumer.md": "# Protected module\n",
-        "tests/security_manifest.py": "# Protected manifest\n",
+        MANIFEST: json.dumps({"tests/test_gate.py": {"owner": "fixture", "reason": "guard"}}),
         "pyproject.toml": TIERS,
         "tests/test_sample.py": "def test_legacy_behavior(): pass\ndef test_kept(): pass\n",
         "tests/test_retired.py": "def test_retired(): pass\n",
+        "tests/test_gate.py": "def test_gate(): pass\n",
         "dev/rules/example.md": "## Example\n\n### Retired guard\nThis rule has complete wording.\nbinary\nrelease binary\n\nIndependent guard must keep the data.\n",
     }
     for path, text in files.items():
@@ -155,7 +157,7 @@ def test_consumer_checks_committed_cuts(sweep, case, message):
     if case == "safety-rule":
         (root / "SECURITY.md").unlink()
     if case == "control":
-        _put(root, "tests/security_manifest.py", "# Changed manifest\n")
+        _put(root, MANIFEST, json.dumps({"tests/test_gate.py": {"owner": "fixture", "reason": "edited"}}))
     if case == "parser":
         parser = root / "dev/tools/_prose/markdown.py"
         parser.write_bytes(parser.read_bytes() + b"\n# changed parser\n")

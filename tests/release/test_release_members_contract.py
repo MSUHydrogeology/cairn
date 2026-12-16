@@ -3,20 +3,19 @@
 Guards:
 - dev/tools/_test_graph/languages/python/marks.py::read_native_marks
 - dev/release/check_release_test_members.py
-- tests/security_manifest.py
+- tests/security_manifest.json
 
 Whole-file guard reasons:
 dev/release/check_release_test_members.py — program
-tests/security_manifest.py — document
+tests/security_manifest.json — document
 
 
 
 Small isolated release-shaped fixtures do not run Cairn's release-check suite.
-The real manifest supplies basenames. The fixture names the relocated paths independently.
+The manifest supplies the fixture paths without using the comparator's reader.
 """
 from __future__ import annotations
 
-import ast
 import json
 import os
 from pathlib import Path
@@ -35,12 +34,9 @@ from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
 SCRIPT = ROOT / "dev/release/check_release_test_members.py"
-MANIFEST = ROOT / "tests/security_manifest.py"
+MANIFEST = ROOT / "tests/security_manifest.json"
 VICTIM = "tests/test_security_lint.py"
-_EXPECTED_RELEASE_PATHS = {
-    "test_portable_security_sweeps.py": "tests/release/test_portable_security_sweeps.py",
-    "test_security_check.py": "tests/release/test_security_check.py",
-}
+MARKER = "tests/test_security_marker.py"
 
 
 def _copy_checker(root: Path) -> None:
@@ -56,13 +52,9 @@ def project(tmp_path: Path) -> Path:
     tests.mkdir(parents=True)
     _copy_checker(tmp_path)
     shutil.copyfile(MANIFEST, tests / MANIFEST.name)
-    tree = ast.parse(MANIFEST.read_text(encoding="utf-8"))
-    family = next(ast.literal_eval(node.value) for node in tree.body
-                  if isinstance(node, ast.AnnAssign)
-                  and isinstance(node.target, ast.Name)
-                  and node.target.id == "SECURITY_FAMILY")
-    for name in [*family, "test_security_marker.py"]:
-        target = tmp_path / _EXPECTED_RELEASE_PATHS.get(name, "tests/" + name)
+    family = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    for name in [*family, MARKER]:
+        target = tmp_path / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("def test_pass():\n    assert True\n", encoding="utf-8")
     return tmp_path
@@ -106,8 +98,8 @@ def test_actual_pytest_identities_are_accepted_by_the_comparator(project: Path, 
 
 @pytest.mark.parametrize("omit", [
     VICTIM,
-    "tests/test_security_marker.py",
-    _EXPECTED_RELEASE_PATHS["test_portable_security_sweeps.py"],
+    MARKER,
+    "tests/release/test_portable_security_sweeps.py",
 ])
 def test_actual_security_omission_fails_after_pytest_passes(project: Path, omit: str):
     tested, checked = _sequence(project, omit=omit)
@@ -171,22 +163,22 @@ def evidence(project: Path):
 
 
 def test_empty_security_manifest_is_not_a_pass(evidence):
-    root, report, start = evidence
-    (root / "tests/security_manifest.py").write_text("SECURITY_FAMILY: dict = {}")
+    root, report, _ = evidence
+    (root / "tests" / MANIFEST.name).write_text("{}", encoding="utf-8")
+    ET.ElementTree(_xml(classname="tests.test_security_marker")).write(report, encoding="utf-8")
+    start = report.stat().st_mtime_ns
     assert _check(root, report, start, configured=False).returncode != 0
 
 
 # --- Cairn's own run: a skip the source `native` mark names for the other platform ---
 #
-# The fixtures below use a small policy of their own, with a digest computed the
-# way tests/security_manifest.py computes it, so each test can break exactly one
-# thing. The checker reads the policy as literals and never imports the file.
+# The fixtures below have their own small security family, with exact paths
+# independent of the reader.
 # Refusals are told apart by the stable identifier in square brackets at the end
 # of the failure line, never by wording.
 
 ALPHA = "tests/test_alpha.py"
 BETA = "tests/test_beta.py"
-MARKER = "tests/test_security_marker.py"
 REQUIRED = [ALPHA, BETA, MARKER]
 NATIVE = {
     "nt": [f"{ALPHA}::test_win_one", f"{ALPHA}::test_win_two",
@@ -225,8 +217,9 @@ NATIVE_SOURCE = {
 def _native_project(tmp_path: Path) -> Path:
     (tmp_path / "tests").mkdir(parents=True)
     _copy_checker(tmp_path)
-    (tmp_path / "tests/security_manifest.py").write_text(
-        "SECURITY_FAMILY: dict = {'test_alpha.py': 1, 'test_beta.py': 2}\n", encoding="utf-8")
+    family = {path: {"owner": "fixture", "reason": "checks native skip handling"}
+              for path in (ALPHA, BETA)}
+    (tmp_path / "tests" / MANIFEST.name).write_text(json.dumps(family), encoding="utf-8")
     for path in REQUIRED:
         (tmp_path / path).write_text(
             NATIVE_SOURCE.get(path, "def test_pass():\n    assert True\n"), encoding="utf-8")

@@ -222,7 +222,7 @@ def _run_site(call):
 
 SITES = {
     "assert_within": _site_assert_within,
-    # The id is kept for tests/security_manifest.py and the gate manifest; the
+    # The id is kept for tests/security_manifest.json and the gate manifest; the
     # function it named was deleted in 4602d9f0, and this is its live successor.
     "heal_skill_symlink": _site_skills_copy_vendor_name,
     "handoff_lock_refusal": _site_handoff_lock,

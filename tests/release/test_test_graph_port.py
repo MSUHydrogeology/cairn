@@ -22,6 +22,8 @@ Guards:
 - dev.tools._test_graph.languages.python.plugin.pytest_cmdline_main
 - dev.tools._test_graph.languages.python.runner.start_pytest
 - dev.tools._test_graph.core.initialize.init_table
+- tests/conftest.py::pytest_cmdline_main
+- tests/conftest.py::_refuse_parallel_strict_run
 
 Whole-file guard reasons:
 dev/tools/test_graph.py — program
@@ -281,21 +283,38 @@ def test_pytest_refuses_an_unrequested_launch_before_setup(graph_root, monkeypat
     assert not (graph_root / ".git/test-graph").exists()
 
 
-@pytest.mark.parametrize("mode", [("-n", "2"), ("--looponfail",)], ids=["workers", "looponfail"])
+@pytest.mark.parametrize("mode", [("-n", "2"), ("--looponfail",), ()],
+                         ids=["workers", "looponfail", "serial"])
 def test_strict_release_refuses_parallel_start_before_collection(mode, tmp_path):
-    pytest.importorskip("xdist")
+    plugins = []
+    if mode:
+        pytest.importorskip("xdist")
+        plugins += ["-p", "xdist.plugin"]
     if mode == ("--looponfail",):
         pytest.importorskip("xdist.looponfail")
+        plugins += ["-p", "xdist.looponfail"]
+    suite = tmp_path / "tests"
+    suite.mkdir()
+    shutil.copyfile(ROOT / "tests/conftest.py", suite / "conftest.py")
+    (suite / "test_fixture.py").write_text(
+        "from pathlib import Path\n\n"
+        "Path('collection-ran').touch()\n\n"
+        "def test_fixture():\n"
+        "    Path('body-ran').touch()\n", encoding="utf-8")
     env = dict(os.environ)
-    env["CAIRN_RELEASE_GATE_ACTIVE"] = "1"
-    env["PYTHONPATH"] = os.pathsep.join([str(tmp_path), *filter(None, [env.get("PYTHONPATH")])])
+    for key in ("CAIRN_APPROVED_TEST_FILES", "CAIRN_GRAPH_LAUNCH_REQUEST",
+                "PYTEST_ADDOPTS", "PYTEST_PLUGINS"):
+        env.pop(key, None)
+    env.update({"CAIRN_RELEASE_GATE_ACTIVE": "1", "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"})
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", *mode, *graph_started_args(tmp_path),
-         f"{Path(__file__).relative_to(ROOT).as_posix()}"
-         "::test_release_preflight_refuses_untracked_code_before_imports"],
-        cwd=ROOT, env=env, capture_output=True, text=True, check=False, timeout=30)
-    assert result.returncode == 4
-    assert "xdist" in result.stderr and "Traceback" not in result.stderr
+        [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", *plugins,
+         *mode, *graph_started_args(tmp_path), "tests/test_fixture.py"],
+        cwd=tmp_path, env=env, capture_output=True, text=True, check=False, timeout=30)
+    assert result.returncode == (4 if mode else 0), result.stdout + result.stderr
+    assert (tmp_path / "collection-ran").is_file() is (not mode)
+    assert (tmp_path / "body-ran").is_file() is (not mode)
+    if mode:
+        assert "xdist" in result.stderr and "Traceback" not in result.stderr
 
 
 def test_release_reuses_ordinary_results_and_spot_checks_the_release_only_file(graph_root, monkeypatch):
@@ -378,7 +397,7 @@ patterns = ["test_release_gate"]
 
 def test_release_preflight_refuses_untracked_code_before_imports(graph_root):
     assert not (graph_root / "dev/release").exists()
-    assert not (graph_root / "tests/security_manifest.py").exists()
+    assert not (graph_root / "tests/security_manifest.json").exists()
     clean = subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "run", "--release"],
                            cwd=graph_root, capture_output=True, text=True,
                            timeout=150 if os.name == "nt" else 45, check=False)

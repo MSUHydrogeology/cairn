@@ -18,7 +18,7 @@ from urllib.parse import unquote, urlsplit
 
 _RECORD = "dev/measurement/consumer.md"
 _TIERS = "pyproject.toml"
-_MANIFEST = "tests/security_manifest.py"
+_MANIFEST = "tests/security_manifest.json"
 _PROTECTED = (
     "dev/modules/consumer.md", "dev/tools/architecture.py",
     "dev/tools/tool_startup.py", "dev/tools/session.py",

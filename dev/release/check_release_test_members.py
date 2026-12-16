@@ -26,7 +26,6 @@ Promises:
 from __future__ import annotations
 
 import argparse
-import ast
 from collections import defaultdict
 from functools import lru_cache
 import hashlib
@@ -46,10 +45,8 @@ if TYPE_CHECKING:
 
 _SCRIPT_ROOT = Path(__file__).resolve().parents[2]
 MAX_REPORT_BYTES = 32 * 1024 * 1024
-_RELOCATED_SECURITY_FILES = {
-    "test_portable_security_sweeps.py": "tests/release/test_portable_security_sweeps.py",
-    "test_security_check.py": "tests/release/test_security_check.py",
-}
+MAX_SECURITY_MANIFEST_BYTES = 1024 * 1024
+_MARKS_MODULE = "_test_graph.languages.python.marks"
 
 
 class CheckError(Exception):
@@ -86,42 +83,53 @@ def _file(root: Path, raw: str) -> str:
     return relative
 
 
+def _security_family(root: Path) -> list[str]:
+    reader = _graph_reader("_test_graph.core.formats")
+    try:
+        with (root / "tests/security_manifest.json").open("rb") as stream:
+            family = reader.load_json(stream.read(MAX_SECURITY_MANIFEST_BYTES + 1),
+                                      MAX_SECURITY_MANIFEST_BYTES)
+    except (OSError, ValueError) as exc:
+        raise CheckError("could not read the independent security family") from exc
+    if not isinstance(family, dict) or not family:
+        raise CheckError("security family must be a nonempty JSON object")
+    for name, record in family.items():
+        if not name.startswith("tests/") or not PurePosixPath(name).name.startswith("test_"):
+            raise CheckError("invalid security family member")
+        if (not isinstance(record, dict) or set(record) != {"owner", "reason"}
+                or any(not isinstance(value, str) or not value.strip() for value in record.values())):
+            raise CheckError("security family members need a nonblank owner and reason")
+    return list(family)
+
+
 def required_files(root: Path, configured: Path | None) -> set[str]:
     """Promises:
-    - Without an explicit list, resolves the independently listed security family
-      and security marker at their exact test paths.
+    - Without an explicit list, reads a strict JSON security family with an
+      owner and reason for each member, and adds the security marker.
+    - The security family and marker use exact test paths, with one identity per file.
+    - An explicit list is read independently of Cairn's security family.
     """
-    if configured is not None:
+    if configured is None:
+        names = [*_security_family(root), "tests/test_security_marker.py"]
+    else:
         try:
             names = json.loads(configured.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
             raise CheckError("required-file configuration is absent or malformed") from exc
         if not isinstance(names, list) or not names:
             raise CheckError("required-file configuration must be a nonempty JSON list")
-    else:
-        manifest = root / "tests/security_manifest.py"
-        try:
-            tree = ast.parse(manifest.read_text(encoding="utf-8"))
-            definitions = [node.value for node in tree.body
-                           if isinstance(node, ast.AnnAssign)
-                           and isinstance(node.target, ast.Name)
-                           and node.target.id == "SECURITY_FAMILY"]
-            if len(definitions) != 1:
-                raise ValueError("ambiguous security family")
-            family = ast.literal_eval(definitions[0])
-        except (OSError, SyntaxError, ValueError, TypeError) as exc:
-            raise CheckError("could not read the independent security family") from exc
-        if not isinstance(family, dict) or not family:
-            raise CheckError("security family must be nonempty")
-        if any(not isinstance(name, str) or Path(name).name != name
-               or not name.startswith("test_") or not name.endswith(".py")
-               for name in family):
-            raise CheckError("invalid security family member")
-        names = [_RELOCATED_SECURITY_FILES.get(name, "tests/" + name) for name in family]
-        names.append("tests/test_security_marker.py")
     resolved = [_file(root, name) for name in names]
     if len(set(resolved)) != len(resolved):
         raise CheckError("required-file configuration contains duplicate identities")
+    if configured is None:
+        if names != resolved:
+            raise CheckError("security family and marker must name their exact test paths")
+        try:
+            entries = [(root / name).stat() for name in resolved]
+        except OSError as exc:
+            raise CheckError("a security family member or the marker could not be read") from exc
+        if len({(entry.st_dev, entry.st_ino) for entry in entries}) != len(entries):
+            raise CheckError("security family and marker must name distinct test files")
     return set(resolved)
 
 
@@ -130,22 +138,23 @@ def _host_tag() -> str:
     return "nt" if os.name == "nt" else "posix"
 
 
-@lru_cache(maxsize=1)
-def _mark_reader():
+@lru_cache(maxsize=2)
+def _graph_reader(module: str):
     tools = _SCRIPT_ROOT / "dev/tools"
+    label, code = ("mark", "marks-unavailable") if module == _MARKS_MODULE else (
+        "JSON", "manifest-unavailable")
     old_path = sys.path[:]
     try:
         sys.path.insert(0, str(tools))
-        reader = importlib.import_module("_test_graph.languages.python.marks")
+        reader = importlib.import_module(module)
     except ImportError as error:
-        raise CheckError("the installed graph mark reader is unavailable",
-                         "marks-unavailable") from error
+        raise CheckError(f"the installed graph {label} reader is unavailable", code) from error
     finally:
         sys.path[:] = old_path
+    expected = tools.joinpath(*module.split(".")).with_suffix(".py")
     location = getattr(reader, "__file__", None)
-    if location is None or Path(location).resolve() != tools / "_test_graph/languages/python/marks.py":
-        raise CheckError("the installed graph mark reader has a foreign origin",
-                         "marks-unavailable")
+    if location is None or Path(location).resolve() != expected:
+        raise CheckError(f"the installed graph {label} reader has a foreign origin", code)
     return reader
 
 
@@ -165,7 +174,7 @@ def native_marks(root: Path, paths: Iterable[str]) -> dict[str, NativeMark]:
                              "marks-malformed") from error
     if not sources:
         return {}
-    reader = _mark_reader()
+    reader = _graph_reader(_MARKS_MODULE)
     try:
         return reader.read_native_marks(sources, "native")
     except reader.NativeMarkError as error:
@@ -178,7 +187,7 @@ def native_host(marks: Mapping[str, NativeMark], node_id: str) -> str | None:
     Promises:
     - Keep named parameter variants distinct.
     """
-    return _mark_reader().native_host(marks, node_id) if marks else None
+    return _graph_reader(_MARKS_MODULE).native_host(marks, node_id) if marks else None
 
 
 def unmatched(marks: Mapping[str, NativeMark], node_ids: Iterable[str],
@@ -188,7 +197,7 @@ def unmatched(marks: Mapping[str, NativeMark], node_ids: Iterable[str],
     Promises:
     - Return missing functions or exact marked variants in the given files.
     """
-    return _mark_reader().unmatched(marks, node_ids, paths) if marks else []
+    return _graph_reader(_MARKS_MODULE).unmatched(marks, node_ids, paths) if marks else []
 
 
 def _native_node(filename: str, classname: str, name: str) -> str:
