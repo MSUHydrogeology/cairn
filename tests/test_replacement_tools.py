@@ -1,22 +1,17 @@
 # SPDX-License-Identifier: MIT
-"""The three small tools that replace what the sweep removes.
+"""The board reads status and declarations from current artifacts.
 
 Guards:
 - dev.tools._git_read.paths.assert_off_target
 - dev.tools._git_read.paths.select_git
-- tests.audit_report.main
 - dev.tools.board.main
 - dev.tools._git_read.reads.run_git
 
-Each carries one property the thing it replaces had, and these tests pin that
-property rather than the output format. They import unconditionally: a tool
-that has gone missing should error here, not skip.
 """
 
 from __future__ import annotations
 
 import importlib.util
-import hashlib
 from pathlib import Path
 
 import pytest
@@ -26,16 +21,15 @@ from tests._repo_root import repository_root
 CAIRN_ROOT = repository_root(Path(__file__))
 
 
-def _load(name: str):
-    path = CAIRN_ROOT / ("dev/tools" if name == "board" else "tests") / f"{name}.py"
-    spec = importlib.util.spec_from_file_location(f"_cairn_{name}", path)
+def _load_board():
+    path = CAIRN_ROOT / "dev/tools/board.py"
+    spec = importlib.util.spec_from_file_location("_cairn_board", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-board = _load("board")
-audit = _load("audit_report")
+board = _load_board()
 
 
 def _write_artifact(root: Path, rel: str, header: str = "", body: str = "") -> None:
@@ -253,147 +247,3 @@ class TestTheBoardReadsHeadersAndJudgesNothing:
             assert any(e[1] == shown for e in entries), entries
             advisory = [l for l in lines if l.startswith("board: advisory")]
             assert advisory and advisory[0].endswith(shown), advisory
-
-
-@pytest.mark.parametrize("ledger, expected_state, falsification_output", [
-    pytest.param(
-        "**Author**: Same Name\n**Status**: archived\n**Risk**: low\n\n"
-        "## Plan review -- Same Name -- 2026-01-01\n\n"
-        "## Implementation verification -- Same Name -- 2026-01-02\n"
-        "4596 passed, 3 failed\n",
-        "unknown", "y", id="reviewer-with-the-authors-name"),
-    pytest.param(
-        "**Status**: archived\n**Risk**: low\n\n"
-        "## Plan review -- someone -- 2026-01-01\n\n"
-        "## Implementation verification -- someone -- 2026-01-02\n"
-        "4596 passed, 3 failed\n",
-        "unknown", "y", id="complete-change"),
-    pytest.param(
-        "**Status**: archived\n**Risk**: low\n\n"
-        "## Plan review -- someone -- 2026-01-01\n\n"
-        "## Implementation verification -- someone -- 2026-01-02\n"
-        "Ran the full suite and it was fine.\n",
-        "warn", "n", id="ledger-naming-no-numbers"),
-    pytest.param(
-        "**Status**: pending -- revisit after the next field season\n"
-        "**Risk**: low\n\n## Plan review -- someone -- 2026-01-01\n\n"
-        "## Implementation verification -- someone -- 2026-01-02\n"
-        "12 passed\n",
-        "unknown", "y", id="pending-is-an-accepted-outcome"),
-])
-def test_the_audit_report_never_claims_independent_review_and_flags_what_is_missing(
-        tmp_path, capsys, ledger, expected_state, falsification_output) -> None:
-    """Through the command line: whatever the ledger says, the report keeps the
-    independence of the review unknown; a ledger that names no numbers is
-    warned about; `pending` is an accepted outcome, so it draws no warning."""
-    archive = tmp_path / "dev" / "plans" / "archive"
-    archive.mkdir(parents=True)
-    (archive / "change.md").write_text(ledger, encoding="utf-8")
-
-    assert audit.main(["--root", str(tmp_path)]) == 0
-
-    line = next(line for line in capsys.readouterr().out.splitlines()
-                if line.startswith("audit: [") and " change -- " in line)
-    state = line.split("]", 1)[0].removeprefix("audit: [")
-    assert (state, "independent-review=unknown" in line,
-            f"falsification-output={falsification_output}" in line) == (
-                expected_state, True, True)
-
-
-def test_the_audit_sample_is_fixed_by_its_salt_not_by_input_order(
-        tmp_path, capsys) -> None:
-    """Whoever assembles an audit packet must not be able to choose the sample.
-    The same salt draws the same sample on a rerun and when the files were
-    created in the opposite order, another salt draws another, and the draw is
-    the documented rule: sort by sha256(salt + stem), take the first k."""
-    stems = [f"artifact-{i}" for i in range(40)]
-    for name, order in (("forward", stems), ("backward", stems[::-1])):
-        archive = tmp_path / name / "dev" / "plans" / "archive"
-        archive.mkdir(parents=True)
-        for stem in order:
-            (archive / f"{stem}.md").write_text("**Status**: pending\n",
-                                                 encoding="utf-8")
-
-    def sample(name: str, salt: str) -> list:
-        assert audit.main(["--root", str(tmp_path / name), "--sample", "5",
-                           "--salt", salt]) == 0
-        return sorted(line.split("] ", 1)[1].split(" -- ", 1)[0]
-                      for line in capsys.readouterr().out.splitlines()
-                      if line.startswith("audit: ["))
-
-    rule = sorted(sorted(stems, key=lambda s: hashlib.sha256(
-        ("s" + s).encode("utf-8")).hexdigest())[:5])
-    first = sample("forward", "s")
-    assert (first == rule, sample("forward", "s") == first,
-            sample("backward", "s") == first, sample("forward", "t") != first
-            ) == (True, True, True, True)
-
-
-class TestTheAuditReportKeepsSidefileAttributionHonest:
-    def test_real_entry_point_joins_unique_same_stem_and_reports_ambiguity(
-            self, tmp_path, capsys) -> None:
-        archive = tmp_path / "dev" / "plans" / "archive"
-        parent = archive / "parent.md"
-        parent.parent.mkdir(parents=True)
-        parent.write_text(
-            "**Status**: archived\n**Risk**: low\n"
-            "## Code review -- Same Name -- 2026-01-01\n"
-            "## Implementation verification -- author -- 2026-01-02\n"
-            "12 passed\n", encoding="utf-8")
-        (archive / "parent.code-review.md").write_text(
-            "# Detached review\n## Code review -- Reviewer -- 2026-01-03\n",
-            encoding="utf-8")
-        (archive / "orphan.security-review.md").write_text(
-            "# Detached review without parent evidence\n",
-            encoding="utf-8")
-
-        assert audit.main(["--root", str(tmp_path)]) == 0
-        output = capsys.readouterr().out
-        assert "parent -- review-evidence=2 independent-review=unknown" in output
-        assert "parent.code-review.md -> parent" in output
-        [orphan] = [line for line in output.splitlines() if "orphan.security-review.md" in line]
-        assert "review-evidence=2" in output
-        assert "independent-review=unknown" in output
-        assert "orphan.security-review.md" not in output.split("parent --", 1)[0]
-        (archive / "orphan.security-review.md").unlink()
-        assert audit.main(["--root", str(tmp_path)]) == 0
-        without_orphan = capsys.readouterr().out
-        assert orphan not in without_orphan
-        assert "parent -- review-evidence=2" in without_orphan
-
-    def test_explicit_parent_path_must_resolve_uniquely(self, tmp_path, capsys) -> None:
-        archive = tmp_path / "dev" / "plans" / "archive"
-        archive.mkdir(parents=True)
-        (archive / "target.md").write_text("**Status**: pending\n", encoding="utf-8")
-        review = archive / "standalone.code-review.md"
-        review.write_text(
-            "**Parent artifact**: dev/plans/archive/target.md\n"
-            "## Code review -- Named Reviewer\n", encoding="utf-8")
-        assert audit.main(["--root", str(tmp_path)]) == 0
-        output = capsys.readouterr().out
-        assert "review-evidence=1 independent-review=unknown" in output
-        assert "standalone.code-review.md -> target" in output
-
-    def test_conflicting_parent_links_are_reported_as_ambiguous(
-            self, tmp_path, capsys) -> None:
-        archive = tmp_path / "dev" / "plans" / "archive"
-        archive.mkdir(parents=True)
-        for stem in ("one", "two"):
-            (archive / f"{stem}.md").write_text(
-                "**Status**: archived\n", encoding="utf-8")
-        review = archive / "ambiguous.review.md"
-        review.write_text(
-            "**Parent artifact**: one.md\n**Parent plan**: two.md\n",
-            encoding="utf-8")
-        assert audit.main(["--root", str(tmp_path)]) == 0
-        output = capsys.readouterr().out
-        assert sum("ambiguous.review.md" in line for line in output.splitlines()) == 1
-        for stem in ("one", "two"):
-            assert f"{stem} -- review-evidence=0" in output
-
-        review.write_text("**Parent artifact**: one.md\n", encoding="utf-8")
-        assert audit.main(["--root", str(tmp_path)]) == 0
-        resolved = capsys.readouterr().out
-        assert "ambiguous.review.md -> one" in resolved
-        assert "one -- review-evidence=1" in resolved
-        assert "two -- review-evidence=0" in resolved

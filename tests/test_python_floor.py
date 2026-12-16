@@ -8,7 +8,7 @@ install/_scaffold/**/*.py — document
 
 Source: docs/methodology/runtime-contract.md:11 (requires-python >=3.11).
 
-Verifies that the scaffold engine (``bootstrap/_scaffold/``) does not
+Verifies that the scaffold engine (``install/_scaffold/``) does not
 
 require a Python version **higher** than the declared supported minimum
 (>=3.11).
@@ -23,10 +23,10 @@ supported minimum is 3.11 (3.7–3.9 are all EOL; 3.8 reached end-of-life
 not *exceed* 3.11 — a regression guard that fires if a future engine change
 inadvertently raises the floor above the declared support line.
 
-The check skips gracefully when ``vermin`` is not importable or not
-on PATH; vermin is a dev/test-only dependency (install via
-``pip install -r tests/requirements-dev.txt``). That graceful skip is
-for the ordinary contributor run only -- see *What triggers it* above.
+The check skips a local run if it cannot find a usable ``vermin`` on PATH
+or beside the interpreter. Use the development tools in ``environment.yml``
+or the manual setup in ``docs/methodology/runtime-contract.md``.
+The Mac release graph needs a passing result.
 
 A container-pinned compile check (compiling the engine inside a
 container pinned to exactly Python 3.11) is a noted future enhancement
@@ -107,8 +107,8 @@ def _vermin_available() -> bool:
 
 
 _SKIP_REASON = (
-    "vermin is not installed; install dev dependencies with "
-    "'pip install -r tests/requirements-dev.txt' to run this check"
+    "no usable vermin found. Use the Cairn environment in environment.yml "
+    "or see docs/methodology/runtime-contract.md for manual setup"
 )
 
 

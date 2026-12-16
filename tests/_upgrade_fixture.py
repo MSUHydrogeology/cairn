@@ -292,10 +292,9 @@ def _install_from_tag(
 
 
 def _lock_payload(project: Path) -> dict:
-    import json
-    text = (project / "dev" / ".cairn" / "cairn-lock.yml").read_text(encoding="utf-8")
-    return json.loads("\n".join(
-        line for line in text.splitlines() if not line.lstrip().startswith("#")))
+    lock = s.read_lockfile(project)
+    assert lock is not None, f"Missing or unreadable fixture lockfile: {project / LOCK}"
+    return lock
 
 
 def _pinned_checkout(tmp_path: Path) -> Path:

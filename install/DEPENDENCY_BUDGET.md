@@ -40,14 +40,14 @@ The security apparatus's **policy inputs** — the URL allowlist, the reviewed-r
 
 ## Exception 2 — `vermin`: floor check (dev/test-only)
 
-* **Scope:** **dev/test-only**. `vermin` is never in the adopter runtime path, never installed by the scaffold, and never a dependency of the scaffold engine itself. It runs only in Cairn's own test suite (`tests/test_python_floor.py`, run by `python -B dev/tools/test_graph.py run --files tests/test_python_floor.py`) to assert that the engine's detected Python minimum does not exceed the declared floor. **That test skips — and so passes green — whenever no usable `vermin` executable is found on `PATH` or beside the running interpreter.**
+* **Scope.** Cairn uses `vermin` in its own floor checks. Run the native test with `python -B dev/tools/test_graph.py run --files tests/test_python_floor.py` to check that the engine's detected Python minimum does not exceed the declared floor.
 * **Why the exception is justified:** accurately detecting a codebase's Python minimum version requires semantic analysis of the AST — not just syntax parsing — to identify stdlib APIs, type annotation forms, and language features by version. A stdlib-only equivalent would reproduce a large portion of `vermin`'s scope; `vermin` is a mature, well-maintained tool for exactly this purpose.
 * **Why it is materially lighter than Exception 1:**
   * **No adopter impact.** Exception 1's tools (`bandit`, `pip-audit`) are opt-in but still recommended for Python adopters and installed into the adopter's `dev/tools/`. `vermin` is never installed into an adopter repo and never surfaces in adopter workflows.
   * **No runtime path.** Exception 1's tools run inside the scaffold's security orchestrator at audit time. `vermin` runs only in Cairn's own test suite.
   * **No network egress.** `vermin` is purely local static analysis; it sends nothing over the network.
-* **Dev dependency home:** `tests/requirements-dev.txt`. Install with `pip install -r tests/requirements-dev.txt` to enable the floor check. The test skips gracefully when `vermin` is absent (using `pytest.mark.skipif`), so the main test suite runs cleanly without it.
-* **Capability gate:** `vermin` is a dev tool; its absence does not degrade any adopter-facing capability. Absence causes the floor check test to be skipped and is reported as such.
+* **Development setup.** [`environment.yml`](../environment.yml) requires Vermin 1.8.0 or later alongside Bandit and pip-audit. The [runtime contract](../docs/methodology/runtime-contract.md#floor-check) gives the manual pip command.
+* **Result requirement.** A local run reports a skip when it cannot find a usable `vermin` on PATH or beside the interpreter. The Mac release graph requires a passing result.
 
 ## Exception 3 — `portable-security-sweeps`: an **external-tool adapter**
 
@@ -56,7 +56,7 @@ A different *category* from Exceptions 1 and 2, not a longer list of the same ki
 Four things it must state, each checkable:
 
 * **What is assumed installed.** **Gitleaks**, at a `(version, platform, architecture)` the admitted-artifact set records, and **Git**, which the runner invokes for its pre-execution configuration screen and which Gitleaks invokes **transitively** for the history leg. Two host executables, enumerated in `templates/modules/team-gated/_security/sweep/policy.py` as `TRUST_ROOTS` and in the module doctrine as an auditable list.
-* **What happens when it is absent.** **INCOMPLETE, exit `5`, loudly** — never clean, and never a silent skip. This is the opposite posture from Exception 2, where an absent `vermin` *skips* the floor check and the skip reads as a pass. Verified by `test_absent_gitleaks_is_incomplete_not_clean` and `test_cairns_own_run_with_gitleaks_absent_is_incomplete` in `tests/release/test_portable_security_sweeps.py`, run by a person typing `python -B dev/tools/test_graph.py run --files tests/release/test_portable_security_sweeps.py` — **Cairn has no CI**, so nothing runs them automatically.
+* **What happens when it is absent.** The sweep reports **INCOMPLETE** and exits with status `5`. Verified by `test_absent_gitleaks_is_incomplete_not_clean` and `test_cairns_own_run_with_gitleaks_absent_is_incomplete` in `tests/release/test_portable_security_sweeps.py`, run by a person typing `python -B dev/tools/test_graph.py run --files tests/release/test_portable_security_sweeps.py`.
 * **Why this is not a new dependency.** The scaffold **installs no scanner and executes none during installation** — doing so would move an executable trust root into the installer, which the module refuses by design. The shipped runtime stays **standard-library-only**: the runner imports nothing outside the standard library. The tool is an adopter-selected **dev/CI** dependency acquired only by selecting a team-gated, opt-in module that no preset selects.
 * **No network path, and this is where it differs from Exception 1.** Exception 1's `pip-audit` has an egress path (opt-in). This adapter has **none**: there is no `--allow-network`, no remote-data path and no advisory cache, and the child environment drops every inherited proxy variable by building from an allowlist. Re-introducing egress would be a new Decision, not a flag.
 

@@ -43,14 +43,6 @@
     {
       "path": "tests/measurements.py",
       "reason": "the count verifier loads this registry by path without the test package or checkout marker"
-    },
-    {
-      "path": "tests/audit_report.py",
-      "reason": "standalone launcher finds its default archive from the installed tool location"
-    },
-    {
-      "path": "tests/run_windows_interpreter_binding.py",
-      "reason": "standalone Windows runner derives the native checkout without importing test support"
     }
   ]
 }

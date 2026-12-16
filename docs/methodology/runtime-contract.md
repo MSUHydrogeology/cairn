@@ -94,7 +94,7 @@ The following tools improve Cairn's quality assurance surface but are **degradab
 
 When an adopter runs below the full aid set, this condition must be **visible and recorded** — not a silent green check implying full coverage. The rule:
 
-* **Per disabled aid**: the quality/fidelity surface (e.g., the project's quality gate output or the `check_cairn` surface) must report the disabled aid as **DEGRADED** or **UNAVAILABLE** — not PASS. A missing tool that returns a silent green is a false-pass and is prohibited.
+* **Per disabled aid.** The project's quality or fidelity output must report the disabled aid as **DEGRADED** or **UNAVAILABLE**. A missing tool that returns PASS gives false assurance.
 * **Named forfeitures**: the degraded report names exactly which assurances are forfeited (from the table above) — e.g., "prose.py claims UNAVAILABLE: broken doc paths and stale citations will not be detected mechanically."
 * **Kernel absence is unsupported**: running without the minimum mechanized kernel (lockfile / upgrade / integrity check) is not a declared supported degradation tier — it is an unsupported configuration.
 
@@ -104,20 +104,22 @@ This "degraded assurance" state is the formal answer to an adopter who asks: "I 
 
 Cairn's scaffold engine is **stdlib-only by default** — no third-party packages are required to run `install/scaffold.py install` or `upgrade`. This is a deliberate constraint: a stdlib-only engine means "just an interpreter, no pip or PyPI to vet" — a genuine saving for a non-Python team provisioning Python for the contained-kernel recipe.
 
-Declared exceptions to this default are in `install/DEPENDENCY_BUDGET.md`. Dev-only and test-only tools (e.g., `vermin` for the floor check) are not adopted-runtime dependencies and are listed in `tests/requirements-dev.txt`; they are noted in the budget ledger but do not affect the stdlib-only runtime contract.
+The [dependency budget](../../install/DEPENDENCY_BUDGET.md) records the exceptions. Cairn's [development environment](../../environment.yml) lists the tools used by its own tests and release checks, including `vermin` for the floor check.
 
 ## Floor check
 
-A test in `tests/test_python_floor.py` runs `vermin` over the engine (`install/_scaffold/`) and asserts that the detected minimum does not **exceed** the declared floor (>=3.11). The check skips gracefully if `vermin` is not importable or on PATH. Install dev dependencies to run it:
+A test in `tests/test_python_floor.py` runs `vermin` over the engine (`install/_scaffold/`) and asserts that the detected minimum does not **exceed** the declared floor (>=3.11). A local run skips the case if it cannot find a usable `vermin` on PATH or beside the interpreter. The Mac release graph requires a passing result.
 
-```
-pip install -r tests/requirements-dev.txt
+Use the [Cairn development environment](../../dev/rules/development-environment.md#macos), or install the floor and audit tools with pip in your development environment. Use that environment's Python for the graph command.
+
+```sh
+python -m pip install 'vermin>=1.8.0' 'bandit>=1.9.0' 'pip-audit>=2.10.0'
 python -B dev/tools/test_graph.py run --files tests/test_python_floor.py
 ```
 
 The `vermin` syntactic check is the unit-suite mechanism. The **Maintainer-run contained floor check** is stronger (`install/container/floor-gate.sh`): it runs `vermin` **plus** a runtime conformance slice (CLI help, a clean install, and a controlled upgrade) in a floor/compat image pinned to the declared floor (3.11), so a **runtime-only** incompatibility fails too, not just raised syntax — and a deliberately-raised (3.12-only) syntax probe must fail closed. Inside *that command*, an unresolvable `vermin` is an explicit **FAILURE**, never a silent skip-as-pass (the unit suite's graceful skip is for the ordinary test run only).
 
-**The Maintainer runs the container check.** It has a separate trigger from the native graph and spot checks and the independent release scans. The host test in `tests/test_python_floor.py` runs `vermin` directly and its evidence is required by the Mac release graph.
+**The Maintainer runs the container check.** It has a separate trigger from the native graph, spot checks, and independent release scans.
 
 ## The contained-kernel recipe — running Cairn without host Python
 

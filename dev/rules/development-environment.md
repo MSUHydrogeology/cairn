@@ -1,6 +1,6 @@
 # Cairn development environments
 
-<!-- promises: Gives maintainers local platform guidance, the Cairn checkout no-link rule, and the procedure for preserving measurements when tracked paths change. -->
+<!-- promises: Gives maintainers local platform guidance, the Cairn checkout no-link rule, native Windows binding evidence requirements, and the procedure for preserving measurements when tracked paths change. -->
 
 Project-local reference. Verified 2026-11-03; check versions before a new validation run.
 
@@ -10,7 +10,7 @@ If you tried a development version that used `environment_settings.json` at the 
 
 ## Refuse links in Cairn's own checkout
 
-Cairn's checkout must contain no symbolic links or Windows junctions outside the root `.git` entry (a directory or linked-worktree gitfile). The layout check also rejects tracked Git symlink entries and checks ignored local entries without reading their targets. Run `python tests/check_cairn.py --layout-only` to check a local checkout. If it reports an entry, leave the target untouched and ask its owner to remove or replace the link. The unresolved legacy skill link remains a failing checkout condition until its owner acts.
+Cairn's checkout must contain no symbolic links or Windows junctions outside the root `.git` entry (a directory or linked-worktree gitfile). The layout check also rejects tracked Git symlink entries and checks ignored local entries without reading their targets. Run `python dev/tools/quality_check.py --sub layout` to check a local checkout. If it reports an entry, leave the target untouched and ask its owner to remove or replace the link. The unresolved legacy skill link remains a failing checkout condition until its owner acts.
 
 ## Preserve local measurement files before updating Cairn
 
@@ -133,6 +133,10 @@ ssh cairn-windows "C:\ProgramData\miniconda3\python.exe -m pytest --version"
 Run Cairn's tests with the `cairn` environment above, not the base Python (it has no PyYAML). The `cairn` environment is native ARM64; a run on the emulated x64 build is a separate compatibility check and is recorded as one (see `dev/measurement/windows-native-rerun-2026-11-13.md`). Run files with `-rfsE` so setup errors are listed with the failures.
 
 Run in `C:\Users\cairn\Code\cairn` (above). Use a separate disposable folder only for a measurement that must not touch it, and delete it afterward. Record the Windows interpreter separately from the macOS one; a simulated Windows path test is not native Windows evidence.
+
+### Interpreter binding evidence
+
+When either the source or shipped interpreter binding changes, or its Windows fixture changes, the implementer checks all eight cases of `test_windows_reparse_points_refuse_binding_access` in the same authorized Windows graph run. Match the eight named variants in the committed [binding tests](../../tests/security/test_git_interpreter_binding_portable.py) to eight passes in the Python plugin's `progress.jsonl` or `results.json` before temporary cleanup. Record the checked revision and Windows interpreter with those outcomes. The saved file result does not list the passing case names. Any missing, failed, or skipped case leaves verification open.
 
 ### Meter profile ownership
 

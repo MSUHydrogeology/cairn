@@ -84,6 +84,21 @@ internal static class Launcher
 _launcher: list[Path] = []
 
 
+def compile_stand_in_source(compiler: Path, source: Path, output: Path, *, timeout: int) -> None:
+    """Compile a test stand-in with the caller's compiler and time limit.
+
+    Promises:
+    - Compile the source into the requested executable or fail setup with compiler output.
+    """
+    compiled = subprocess.run(
+        [str(compiler), "/nologo", "/out:" + str(output), str(source)],
+        stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, check=False)
+    assert compiled.returncode == 0 and output.is_file(), (
+        f"{compiler} failed to build {output} (exit {compiled.returncode})\n"
+        + (compiled.stdout + compiled.stderr).decode("utf-8", "replace")
+    )
+
+
 def _compile_launcher() -> Path:
     csc = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "Microsoft.NET"
            / "Framework64" / "v4.0.30319" / "csc.exe")
@@ -94,10 +109,7 @@ def _compile_launcher() -> Path:
     source.write_text(
         _LAUNCHER_SOURCE.replace("@@PYTHON@@", sys.executable), encoding="utf-8")
     output = folder / "launcher.exe"
-    built = subprocess.run(
-        [str(csc), "/nologo", "/out:" + str(output), str(source)],
-        stdin=subprocess.DEVNULL, capture_output=True, timeout=120, check=False)
-    assert built.returncode == 0, (built.stdout + built.stderr).decode("utf-8", "replace")
+    compile_stand_in_source(csc, source, output, timeout=120)
     return output
 
 

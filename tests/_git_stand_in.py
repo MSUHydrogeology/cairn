@@ -18,10 +18,11 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
+
+from tests._windows_programs import compile_stand_in_source
 
 WINDOWS_CSC = Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
 
@@ -177,11 +178,7 @@ def compile_stand_in(tmp_path_factory: pytest.TempPathFactory) -> None:
     source = folder / "route_stub.cs"
     source.write_text(_STUB_SOURCE, encoding="utf-8")
     output = folder / "route_stub.exe"
-    compiled = subprocess.run(
-        [str(WINDOWS_CSC), "/nologo", "/out:" + str(output), str(source)],
-        stdin=subprocess.DEVNULL, capture_output=True, timeout=60, check=False)
-    assert compiled.returncode == 0, (compiled.stdout + compiled.stderr).decode("utf-8", "replace")
-    assert output.is_file()
+    compile_stand_in_source(WINDOWS_CSC, source, output, timeout=60)
     _STUB_EXE = output
 
 
