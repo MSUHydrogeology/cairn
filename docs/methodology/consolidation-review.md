@@ -12,10 +12,10 @@ Before a major release, review the capabilities in each [adoption dimension](../
 2. Ask three questions about each capability.
    * **What depends on it?** Identify a template, rule, or installation step that uses it.
    * **Is it worth maintaining?** A small feature with no users may be easier to remove than a larger one that several workflows rely on.
-   * **Has it worked from start to finish?** Treat an untried capability as a candidate until someone demonstrates it.
+   * **Has it worked from start to finish?** Keep an untried capability in the candidate group (Layer 5). Demonstrate it before treating it as a promise (Layer 3).
 3. Decide whether to keep, simplify, remove, promote, or demote the capability.
 
-Use these decisions to plan the next major release.
+Use these decisions to plan the next major release. The original review excluded changes to 0.2.x point releases.
 
 ## When does repeated guidance help?
 

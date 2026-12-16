@@ -35,7 +35,7 @@ Record the reason for each finding in a dated row. Historical paths in the table
 Disposition vocabulary:
 
 * **fixed** -- the gate caught a real drift; the implementing commit corrects it.
-* **accepted-layer-contract** -- R1 overlap that is the layer contract working (L1 + L2); no code change.
+* **accepted-layer-contract** — When a module repeats a governing rule to help the reader apply it, record both passages in a dated row above and explain the reason for keeping both.
 * **accepted-noise** -- the gate's heuristic flagged a non-issue this iteration; left as-is (and noted here so the next reader sees the prior disposition).
 * **accepted-exemption-added** -- a sanctioned exception (a
   `vendor-ok` directive added in this commit; cite the diff).
