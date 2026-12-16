@@ -93,3 +93,17 @@ I used Python 3.13 on macOS to split the committed initializer in memory and pas
 
 1. Taken. The path_has_link row now states the root prefix check and the limit of a negative link result.
 2. Taken. The isolated worker probe removes both the member and its digest. The existing digest mismatch check remains.
+
+## Code review -- Codex -- 2026-12-15
+
+I found no change to the promised file operations in `9f2202c6f`. The graph runs were still in progress at review.
+
+**Foundations**
+
+1. **What already exists?** I compared both copies with `2852df7f7`. From the open flags onward the moved code matches byte for byte. Searches for `read_regular_bytes` and `replace_staged` led to the existing Session and installer adapters. I found no outside caller of the private helpers.
+2. **Is the arc complete?** I verified the three shipped pairs against the lock and traced the new member through the install mapping, layout catalog, security command lists, and release sweep. Both sweep workers use the Git worker's capture and loader. The public definitions retain their Promises and function signatures.
+3. **Is there a simpler set of changes, including fewer tests?** I found no check to remove. The six guard edits follow the moved definitions. Only the two shared reader locations change in Code Map. The release loop also tests the new member. No refusal or host condition weakened.
+
+planned symbols checked: `_OPEN_NO_LINK`, `linked`, `is_link`, `path_has_link`, `write_replacing`, `StagedFileChanged`, `_check_staged`, `discard_staged`, `stage_bytes`, `replace_staged`, `RegularFileTooLarge`, `ordinary_path_components`, `regular_file_key`, `DIR_FD_WALK`, `open_directory`, `open_regular`, `open_regular.look`, and `read_regular_bytes`. I found no unplanned definition.
+
+On Mac Python 3.13 I loaded committed bytes with `tool_startup.load_service` in an empty folder. I checked that every global reference resolved, caught an oversized read through the package exception, and vetoed replacement. The original bytes remained and the temporary file disappeared. I read the coverage summary at `4e75dc575` and Mac graph passes for Code Map, prose tools, archive, and Python compatibility. I ran no permanent tests and did not verify final host results or repeat the upgrade trials.
