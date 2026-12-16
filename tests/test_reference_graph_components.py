@@ -2,11 +2,11 @@
 """Reference verification dispatch and a native MATLAB driver case.
 
 Guards:
-- reference-model/reference_cli.py::main
-- reference-model/reference_cli.py::verify
+- reference-model/reference_cli.py
 - dev/tools/_test_graph/languages/matlab/test_graph_matlab_runner.m
 
 Whole-file guard reasons:
+reference-model/reference_cli.py — computed-load
 dev/tools/_test_graph/languages/matlab/test_graph_matlab_runner.m — program
 """
 

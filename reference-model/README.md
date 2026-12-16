@@ -1,6 +1,6 @@
 # Groundwater reference projects
 
-<!-- promises: Explains how to build and use each copy in its persistent run repository and verify selected translations in temporary repositories from one committed source revision. Gives the host and package prerequisites and links the comparison limits. -->
+<!-- promises: Describes persistent model repositories, disposable verification from a single commit, host and package prerequisites, and the comparison limits. -->
 
 This folder is an internal Cairn test bed for one-dimensional confined groundwater flow. It has ten native versions backed by one [specification](SPEC.md) and one `cases/` directory. The [Python](python/README.md), [MATLAB](matlab/README.md), [JavaScript](javascript/README.md), [Julia](julia/README.md), [R](r/README.md), [Rust](rust/README.md), [C](c/README.md), [C++](cpp/README.md), [Fortran](fortran/README.md) and [Java](java/README.md) guides give their own solve, plot, test and benchmark commands, run through one [CLI](#prepare-a-run-repository). C, C++ and Fortran share one case reader in `case-reader/` (a run repository carries it too). The reference model's tests, in every language, run on the Mac only, the one host with these language environments set up ([development environments](../dev/rules/development-environment.md)).
 
@@ -34,11 +34,11 @@ Run repositories made by hand before the CLI are updated in place the first time
 
 Run the native tests first. Run the same case in both versions, then compare the two head tables at matching cell centers and times. Compare every water budget component at matching steps using the agreement limits in the specification. The independent scientific cases check the model's answers. The cross-language comparison helps locate translation differences.
 
-On the Mac, run `verify` from the Cairn checkout using the Python interpreter with the reference dependencies. Use a licensed MATLAB installation when including MATLAB and set the package paths above for Julia, Rust and Java. If R's own library lacks the pinned packages, pass `--r-library "<modeling folder>/packages/r"` with the path that `r build` filled.
+On the Mac, run `verify` from the Cairn checkout with the Python interpreter that `python build` prepared. This interpreter includes NumPy. Set `MODEL_PYTHON` to `<modeling folder>/packages/python/bin/python`. To include MATLAB, install MATLAB. For Julia, Rust, and Java, set the package paths above. If R's own library lacks the pinned packages, pass `--r-library "<modeling folder>/packages/r"` with the path that `r build` filled.
 
 ```bash
-python -B reference-model/reference_cli.py python matlab verify
-python -B reference-model/reference_cli.py --all verify
+"$MODEL_PYTHON" -B reference-model/reference_cli.py python matlab verify
+"$MODEL_PYTHON" -B reference-model/reference_cli.py --all verify
 ```
 
 Verification needs no recorded run folder. It exports each translation, the graph installer and templates, and the comparison inputs from one committed Cairn revision into temporary directories. It checks that a tracked case edit makes only its guarding test file stale and that reverting the edit restores the saved pass. It checks saved skip evidence and host selection, and requires the affected test file to record a fresh failure for each of two planted faults. For C, C++, Fortran and Java it compares the demo and mixed-pump tables with Python against the [specification](SPEC.md). The temporary exports hold all edits and outputs. Record the source and tool revisions, runtime versions, commands and native case counts with a verification run. Record each benchmark against its own runtime's measurements.

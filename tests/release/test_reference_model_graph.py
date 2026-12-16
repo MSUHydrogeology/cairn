@@ -3,8 +3,6 @@
 
 Guards:
 - reference-model/reference_cli.py
-- reference-model/reference_cli.py::main
-- reference-model/reference_cli.py::verify
 
 Whole-file guard reasons:
 reference-model/reference_cli.py — program
