@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
 **Proposal costs**: omit
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 7b3c88156 (Codex, 2026-12-15); plan security 926a9d550 (Codex, 2026-12-15)
@@ -59,6 +59,18 @@ Preserved. The doctrine surface is [installer safety](../../install/SAFETY.md). 
 - In disposable captures, run named entries with absent or conflicting disk sources. Remove a member and its digest despite a good disk copy. Alter a bound source with a marker. Require refusal before execution. Check the parent API parser and isolated child use the same captured engine.
 - Compare twins, manifest, lock and release scan inventory. Install and upgrade content alone and full Security. Run the installed commands and integrity check. Occupy a new destination and confirm stage and attempted apply leave the file, tools and lock untouched.
 - Check committed graph coverage and resolve incomplete comparisons and missing promises. Record commands, interpreters, results and gaps. Run standing prose gates.
+
+## Implementation evidence
+
+I split the commands in `93f4b1806`. The commit hook caught the previous scanner allowlist digest. I corrected it in `705e23758`. Coverage flagged three moved methods. I documented their existing refusals and failure reasons in `5d64a8c22`.
+
+With Cairn Python 3.13.13 on macOS I ran disposable probes against `5b3968f59` and `5d64a8c22`. I checked 35 public declarations, signatures where available, and exception identity within each load. Empty, legacy, missing, and malformed selections produced matching reports. Both versions refused the same unknown Bandit key. The previous code reached that refusal through an undefined name. The new code refuses it directly. With simulated tool responses I checked audit order, offline omission of the lookup, and that only the opted-in dependency check received the added variable.
+
+I used `core.load_command` with conflicting and absent disk sources. The captured commands loaded. Missing captured members failed despite intact disk copies. Missing and mismatched digests stopped execution. The API parent and isolated child used the same captured engine despite changed disk code. A mismatched exit degraded the report. A replacement content command inside its complete package returned clean and wrote its marker. Removing or changing a required digest prevented launch. I checked the parent’s entry digest and all three high-risk designations.
+
+All 32 Security Python files matched their shipped copies, manifest entries, locks, and release scan inventory. `python install/verify_integrity.py --target .` matched 264 records. It excluded six editable files from the tamper check and lacked base copies for 46 files in the slot check. The coordinator’s fresh install and upgrade probes at `5d64a8c22` on macOS with Cairn Python 3.13.13 matched 84 records for scientific-starter and 254 for solo-greenfield. Occupying the six and 24 new destinations respectively produced refusals with the existing installs unchanged. The installed content and full Security command probes passed.
+
+`python -B dev/tools/test_graph.py coverage 4c53bccdb 5d64a8c22` listed 71 candidate files and reported no incomplete comparison or missing Promises. It exited 1 for 49 new uncovered rows, all in the self-hosted copies. The tests guard shipped sources and compare the two copies. Layout, prose claims, links, snippets, neutrality, and whitespace checks passed. The coordinator owns grouped graph runs. I ran no permanent tests, native Windows checks, or release check.
 
 ## Plan costs
 
