@@ -53,3 +53,13 @@ Hold all graph runs until all six plans are implemented. Then use the shared sel
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex Sol (Security Review) -- 2026-12-16
+
+The JSON conversion can preserve the independent release check. Require exact paths after filesystem resolution, and keep the tests that guard the graph reader's origin and the strict launch refusal.
+
+1. **What already exists?** `formats.load_json` rejects repeated keys and limits the bytes it parses. `_file` accepts an absolute path within the checkout and returns the resolved checkout-relative path. For Cairn's JSON family, require literal `tests/` keys and require each resolved path to equal its key. Otherwise a contributor changing the independent list can name a linked substitute under a reviewed spelling. Add one path-redirection refusal through `required_files` alongside the duplicate-key case. Keep the adopter list on its existing route. [JSON reader](../tools/_test_graph/core/formats.py) · [membership reader](../release/check_release_test_members.py)
+2. **Is the arc complete?** Keep the marker test's independent exact-path set and policy digest. Consumer chooses its protected paths and enables the tier check from the starting tree. Keep its valid sweep and separate manifest and tier refusals on a starting tree with the new JSON file. If `_graph_reader` replaces `_mark_reader`, retarget the existing symbol guard in the native collection test so changes to the trusted reader still select that test. [Marker test](../../tests/test_security_marker.py) · [Consumer controls](../tools/_architecture/consumer/checks.py) · [native collection guards](../../tests/test_native_marks_collection.py)
+3. **Is there a simpler set of changes?** Reuse the scratch startup pattern that copies the real `conftest.py`. For each parallel mode, check the strict-start refusal and the absence of a collection sentinel. Run the same disposable body once with default serial options and check the sentinel. This distinguishes the protected refusal from a suite that failed to load. [Existing parallel cases](../../tests/release/test_test_graph_port.py) · [scratch suite](../../tests/release/test_security_check.py)
+
+I traced these paths in `e557c94d1`. I ran no graph command or pytest case under the Maintainer's hold.
