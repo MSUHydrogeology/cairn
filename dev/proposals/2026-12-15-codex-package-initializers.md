@@ -82,3 +82,21 @@ A reader still has to search thousands of lines to find a job, a simple edit cro
 ## Scope delta
 
 Preserved.
+
+## Review -- Codex (Reviewer) -- 2026-12-15
+
+**Tier**: usual
+
+The sweep should show when a scanner may run, with the Windows relay and compatibility trials easy to find separately. At `933dd5bad` I reproduced the syntax and line counts and compared all 39 initializer pairs. I read the sweep paths and ran a temporary loader probe with Python 3.13. I ran no permanent tests or Windows workers.
+
+1. **Select the command explicitly and restrict imports before the initializer runs.** In `dev/tools/_security/core/__init__.py` lines 110–126, the loader clears the package search path after execution and returns the last module. I supplied `dispatch` a synthetic sweep initializer followed by a sibling. The initializer imported a value from the disk copy despite a different captured value. Dispatch then called the sibling’s `main`. With the same inputs, `tool_startup.load_source_package` returned the initializer using the captured value. Require the named entry point and captured imports from the first instruction. Check with a conflicting disk copy as well as an absent one.
+2. **Distinguish the operator’s candidate from the ordinary scanner.** Line 39 could suggest that only compatibility trials execute an unapproved scanner. In `dev/tools/_security/sweep/__init__.py` lines 3631–3662, the ordinary command probes the version before choosing a mode. Specify that only trials accept an explicit candidate path. Keep the reduced current-tree scan for a supported version with no recorded digest and stop after the probe on a mismatch.
+
+**Foundations**
+
+1. **Should this happen as framed?** Separate independent jobs. The 35-line Security language selector already delegates Python analysis.
+2. **How does it fit the project?** The checked package loader supports the split. The release checker still needs its own source list.
+3. **Best alternative.** Split only sweep and content before release to limit installation changes.
+4. **What would show it wrong?** Changing a report still requires editing relay code, or a disk copy changes a verified result.
+
+**Does any rule weaken or disappear?** I found no proposed rule change.
