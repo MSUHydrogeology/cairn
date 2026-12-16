@@ -1,7 +1,7 @@
 # Give ordinary file operations their own module
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
@@ -59,3 +59,13 @@ Preserved.
 ## Review outcomes
 
 1. Taken. The collision probe checks all three paths so a partial upgrade cannot activate an unrelated file as code.
+
+## Decision -- Maintainer -- 2026-12-15
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer selected the current release and approved the reviewed proposal.
+
+> Include the cleanup in this cut
+
+> Accept at heavy tier and proceed through the cut
