@@ -830,20 +830,62 @@ def _commit_edit(project, name, old, new, message):
     return git(project, "rev-parse", "HEAD").decode().strip()
 
 
+def _check_native_fault(project, language, name, case, commit):
+    # Read the accepted report before it loses the distinction between reported and missing outcomes.
+    source = """\
+from pathlib import Path
+import runpy
+import sys
+
+tools = Path.cwd() / "dev/tools"
+sys.path.insert(0, str(tools))
+from _test_graph.languages.launch import validate_report
+
+language, name, case, commit = sys.argv[1:]
+validator = validate_report.__code__
+reported = False
+
+def observe(frame, event, evidence):
+    global reported
+    if event != "return" or frame.f_code is not validator or not evidence or evidence["backend"] != language:
+        return
+    report = frame.f_locals["report"]
+    if report["commit"] == commit and any(row["file"] == name and row["case"] == case and row["outcome"] == "failed"
+                                          for row in report["rows"]):
+        reported = True
+
+script = str(tools / "test_graph.py")
+sys.argv = [script, "run", "--files", name]
+sys.setprofile(observe)
+try:
+    runpy.run_path(script, run_name="__main__")
+finally:
+    sys.setprofile(None)
+    if reported:
+        print(f"reference fault evidence: {commit} {name}::{case}")
+"""
+    output = run(project, sys.executable, "-B", "-c", source, language, name, case, commit, expected=1).decode()
+    if f"reference fault evidence: {commit} {name}::{case}" not in output.splitlines():
+        raise AssertionError(f"{name}::{case} reported no native test failure at fault commit {commit}")
+
+
 def _check_breaks(project, language, probe):
     name, edits = _BREAKS[language]
     affected = probe["affected"]
     original = (project / name).read_bytes()
-    for old, new in edits:
+    for case, (old, new) in zip(("series", "recharge"), edits, strict=True):
         commit = _commit_edit(project, name, old, new, f"Break the solver: {new.strip()[:40]}")
         try:
-            output = _test_graph(project, "run", "--files", affected, expected=1)
+            if language in SHARED_READER or language == "java":
+                _check_native_fault(project, language, affected, case, commit)
+            else:
+                output = _test_graph(project, "run", "--files", affected, expected=1)
+                if language == "python" and not any(line.startswith(f"FAILED {affected}::") for line in output.splitlines()):
+                    # Pytest reports fixture setup, teardown and collection errors separately from test failures.
+                    raise AssertionError(f"{affected} reported no failed Python test at fault commit {commit}")
             record = _check_states(project, {affected: "failed"})[affected]
             if record["commit"] != commit:
                 raise AssertionError(f"{affected} has no failing result at fault commit {commit}")
-            if language == "python" and not any(line.startswith(f"FAILED {affected}::") for line in output.splitlines()):
-                # Pytest reports fixture setup, teardown and collection errors separately from test failures.
-                raise AssertionError(f"{affected} reported no failed Python test at fault commit {commit}")
         finally:
             git(project, "revert", "--no-edit", commit)
             if (project / name).read_bytes() != original:
@@ -974,7 +1016,8 @@ def verify(source, language, *, revision, r_library=None):
     Promises:
     - Install and run in a fresh temporary repository using the committed source, installer and templates.
     - Require recorded passes, exact case selection and reuse, saved skip evidence, host selection and detection of
-      both planted faults. Check R, Julia and Rust package evidence and compare compiled outputs with Python.
+      both planted faults. For compiled translations require reported failures of the series and recharge cases.
+    - Check R, Julia and Rust package evidence and compare compiled outputs with Python.
     - Leave existing run repositories alone, including when a check fails.
     """
     with tempfile.TemporaryDirectory(prefix=f"cairn-reference-{language}-") as directory:
