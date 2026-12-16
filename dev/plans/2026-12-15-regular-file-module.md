@@ -1,7 +1,7 @@
 # Plan: Give ordinary file operations their own module
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-regular-file-module.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual ee939f5b8 (Codex, 2026-12-15); plan security 67efc3c9e (Codex, 2026-12-15)
