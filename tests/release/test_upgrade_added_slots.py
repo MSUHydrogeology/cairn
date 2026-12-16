@@ -116,7 +116,7 @@ class Scenario(NamedTuple):
         copy_citation(root)
         copy_renderer_compatibility(root)
         readme = root / "templates" / README_SRC
-        readme.write_text(edit(readme.read_text(encoding="utf-8")), encoding="utf-8")
+        readme.write_text(edit(readme.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
         return root
 
 
@@ -153,9 +153,10 @@ def installed(tmp_path_factory) -> Install:
     copy_citation(release)
     copy_renderer_compatibility(release)
     readme = release / "templates" / README_SRC
+    # Use LF for each merge input, as the installed base does.
     readme.write_text(
         readme.read_text(encoding="utf-8") + "\n" + slot_block("existing-slot"),
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
     project = root / "proj"
     project.mkdir()
@@ -193,7 +194,7 @@ def read_readme(sc: Scenario) -> str:
 
 
 def write_readme(sc: Scenario, text: str) -> None:
-    (sc.project / README_DST).write_text(text, encoding="utf-8")
+    (sc.project / README_DST).write_text(text, encoding="utf-8", newline="\n")
 
 
 def read_lock(project: Path) -> dict:

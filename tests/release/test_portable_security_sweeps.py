@@ -753,7 +753,7 @@ def test_a_repo_local_executable_is_refused(
     assert rc == 20, out
     reason = leg(summary, "adapter")["reason"]
     adapter = sweep_target / program_name("gitleaks")
-    assert repr(str(adapter)) in reason, reason
+    assert os.path.normcase(repr(str(adapter))) in os.path.normcase(reason), reason
     assert repr(str(sweep_target)) in reason, reason
     assert read_log(tmp_path / "log.jsonl") == [], "the planted binary was invoked"
 
@@ -773,8 +773,9 @@ def test_a_repo_local_symlink_to_an_outside_binary_is_refused(
     rc, summary, out = run_runner(runner, sweep_target, path_env=str(sweep_target))
     assert rc == 20, out
     reason = leg(summary, "adapter")["reason"]
-    assert repr(str(sweep_target / program_name("gitleaks"))) in reason, reason
-    assert repr(str(real)) not in reason, reason
+    adapter = sweep_target / program_name("gitleaks")
+    assert os.path.normcase(repr(str(adapter))) in os.path.normcase(reason), reason
+    assert os.path.normcase(repr(str(real))) not in os.path.normcase(reason), reason
     assert read_log(tmp_path / "log.jsonl") == []
 
 
