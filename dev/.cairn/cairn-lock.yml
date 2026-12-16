@@ -48,7 +48,7 @@
     },
     {
       "dst": "CHANGELOG.md",
-      "hash": "sha256:bb7aa30082cff8aa944947e42d17a94cd41b29b96f0c56f01c76a0bbff7e6b65",
+      "hash": "sha256:9cb18a9f3866e9b0410ffaac60de42c13043defa444c8f0b1508041fcc113476",
       "living_state": true,
       "src": "core/CHANGELOG.md",
       "unrecoverable_base": true,
@@ -735,7 +735,7 @@
     },
     {
       "dst": "dev/tools/_prose/counts.py",
-      "hash": "sha256:5f2c83c1b00b0f3c05f52c48657e6ec9d1f4d6305fb60a2be8476e3ddb5ff145",
+      "hash": "sha256:c4a98cb2005999f00d59cc5bcd1a97fb7edaf8aceaffb4b2fb74168d4d88f1f0",
       "src": "modules/team-gated/_prose/counts.py",
       "verbatim": true
     },
@@ -759,7 +759,7 @@
     },
     {
       "dst": "dev/tools/_prose/measurements.py",
-      "hash": "sha256:633e3843a2170dd48b756af97d0d9438d627881b972791e8e0fcf306d57a064d",
+      "hash": "sha256:c95d8572267ece6d6abc235f90c23747243cbba47742dec5e1d9f6c4421e1280",
       "src": "modules/team-gated/_prose/measurements.py",
       "verbatim": true
     },
@@ -1257,13 +1257,13 @@
     },
     {
       "dst": "dev/tools/_test_graph/core/roster.py",
-      "hash": "sha256:2c51d798f3c6facc8e9cd463c65e011a30670ae88f300e0ee262a0e924e00f2b",
+      "hash": "sha256:c9e8dcc81d9105b9f7d05aff2129da28a0066ff10c2e5737199f22cac77a50e5",
       "src": "modules/default-on/_test_graph/core/roster.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_test_graph/core/run.py",
-      "hash": "sha256:45ff7f9bfaf5208a64930300ec91575c75c11d56933af05df7d86752e33e7cea",
+      "hash": "sha256:7a3951d9ccb676faf4092316cfcb00798edec1712dee70f634df14995209548b",
       "src": "modules/default-on/_test_graph/core/run.py",
       "verbatim": true
     },
@@ -1635,7 +1635,7 @@
     },
     {
       "dst": "dev/tools/prose.py",
-      "hash": "sha256:b00936f43b5979f76c8e80d902735ec102ffcf20103d9e3aae01d1a66d2855db",
+      "hash": "sha256:dd053085f40e3251545c75d5ab0b9f08fbd80976ec2466d52ca63a7a1ac61983",
       "src": "modules/team-gated/prose.py",
       "verbatim": true
     },
