@@ -1,8 +1,8 @@
 # Retire the quality gate’s exception to the pytest rule
 
 **Author**: Codex
-**Status**: awaiting-decision
-**Proposed tier**: heavy
+**Status**: accepted
+**Tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: proposal usual 9cadf7604 (Sol, 2026-12-16)
@@ -54,3 +54,11 @@ Preserved. This proposal covers the protected control and its fixtures. Removing
 
 1. Taken. Remove the launcher and its obsolete test first. Keep the report and default-command checks. The protected change follows before resuming the cut.
 2. Taken. Remove both uses of the dummy option in the temporary release project.
+
+## Decision -- Maintainer -- 2026-12-16
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Accept at heavy tier and remove the exception"
