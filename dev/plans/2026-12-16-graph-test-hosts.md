@@ -48,3 +48,13 @@ Implements the host membership and waiver retirement accepted in `b1c6b1cb2`. Wh
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex Sol (Security Review) -- 2026-12-16
+
+The seven declarations record existing platform restrictions. The plan needs to keep file membership separate from case-skip approval and prove that host listings use the requested host.
+
+1. **What already exists?** I read the committed Session interpreter fixture at `e557c94d1`. Its module skip names Windows, and its stand-in writes an executable `#!/bin/sh` script. A syntax-only count found 37 test functions with 37 `posix` decorators, nine with explicit variant lists. The Session file is in the security tier and absent from Mac's must-pass list. Both approved case skips name separate Windows tests. [Session fixture](../../tests/test_session_interpreter.py) · [release policy](../../pyproject.toml)
+2. **Is the arc complete?** `Candidate.accepts_skip` calls `native_host` before it checks approved skips. `native_host` falls back to a file mark for an otherwise unmarked case. A Python file declaration could therefore cause an independently approved skip on the declared host to be refused as a native skip. Specify that Python file declarations decide membership and Python decorators decide native case skips. Preserve the shared fallback for other languages. In the existing release fixture, keep one approved skip accepted and an unapproved skip refused within a declared protected file on its own host. [Release membership and skip policy](../tools/_test_graph/core/release.py) · [release tests](../../tests/test_test_graph_release.py)
+3. **Is there a simpler set of changes?** Reuse the host filter with marks keyed by path. Reader `left_out` follows the process host, and ordinary status currently catches mark errors as absent. For the planned roster fixture, check both requested hosts from one process and assert that the conflicting source fails through ordinary preview, status, the host listing, and both release commands. This checks the routes where a test could silently disappear or a bad declaration could be ignored. [Roster command](../tools/_test_graph/core/roster.py) · [status mark reader](../tools/_test_graph/core/status.py)
+
+I read the committed policy and callers and counted the decorators from source. The Maintainer's hold covered all graph commands, so host execution remains unverified.
