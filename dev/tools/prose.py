@@ -19,7 +19,8 @@ _TOOL_DIR = Path(os.path.abspath(__file__)).parent
 _SOURCE_LIMIT = 1024 * 1024
 _LOCK_LIMIT = 16 * 1024 * 1024
 _CLAIMS_COMMAND = "python dev/tools/prose.py claims"
-_COUNT_MARKER = re.compile(r"<!--\s*verify:")
+# Reserve the exact opening keyword, including an attempt missing its colon.
+_COUNT_MARKER = re.compile(r"<!--\s*verify(?=-->|[^\w-]|\Z)")
 _COMMAND_FILES = {
     "claims": ("claims",),
     "counts": ("measurements", "counts"),

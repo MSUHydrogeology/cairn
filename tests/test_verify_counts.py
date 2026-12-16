@@ -3,8 +3,11 @@
 Guards:
 - dev.tools.prose.main
 - dev.tools._prose.counts.main
+- dev.tools._prose.counts.Result
 - dev.tools._prose.counts.parse_annotations
 - dev.tools._prose.counts.verify_text
+- dev.tools._prose.measurements.Invariant
+- dev.tools._prose.measurements.Snapshot
 - dev.tools._prose.measurements.count_lines
 - dev.tools._prose.measurements.count_files
 - dev.tools._prose.measurements.count_defs
@@ -13,8 +16,11 @@ Guards:
 - dev.tools._prose.measurements.measure
 - templates/modules/team-gated/prose.py::main
 - templates/modules/team-gated/_prose/counts.py::main
+- templates/modules/team-gated/_prose/counts.py::Result
 - templates/modules/team-gated/_prose/counts.py::parse_annotations
 - templates/modules/team-gated/_prose/counts.py::verify_text
+- templates/modules/team-gated/_prose/measurements.py::Invariant
+- templates/modules/team-gated/_prose/measurements.py::Snapshot
 - templates/modules/team-gated/_prose/measurements.py::count_lines
 - templates/modules/team-gated/_prose/measurements.py::count_files
 - templates/modules/team-gated/_prose/measurements.py::count_defs
@@ -95,6 +101,9 @@ def test_installed_measurement_commands(tmp_path: Path):
     for marker in ("2 <!-- verify: docs.files -->", "<!-- verify: lines", "<!-- verify: lines -->", "1 <!--\nverify: lines -->"):
         document.write_text(marker)
         assert run().returncode == 1
+    document.write_text("1 <!-- verify : lines -->\n")
+    assert run().returncode == 1
+    assert run("check").returncode == 1
     document.write_text("1 <!-- verify: lines -->\n")
     registry.write_text(json.dumps({"bad.key": {"kind": "snapshot", "value": 1, "as_of": "2026-01-01"}}))
     assert run().returncode == 1
@@ -122,7 +131,8 @@ def test_installed_measurement_commands(tmp_path: Path):
     support.unlink()
     missing = run("check")
     assert missing.returncode == 2 and "measurements.py" in missing.stderr
-    document.write_text("No markers.\n")
+    document.write_text("2 <!-- verify-preset: solo-greenfield -->\n"
+                        "<!-- verification note -->\n<!-- Remember to verify the notes. -->\n")
     assert run("check").returncode == 0
     # Restore the installed helper before the remaining registry refusals.
     support.write_bytes((CAIRN_ROOT / "templates/modules/team-gated/_prose/measurements.py").read_bytes())

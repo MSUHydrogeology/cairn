@@ -2,11 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Check registered numeric claims in the installed project.
-
-Promises:
-- Check registered document counts and return failure when a checked count does not match.
-"""
+"""Check registered numeric claims in the installed project."""
 from __future__ import annotations
 
 import argparse
@@ -26,7 +22,13 @@ _NUMBER_RE = re.compile(r'(?P<num>\d{1,3}(?:,\d{3})+|\d+)')
 
 @dataclass
 class Result:
-    """One verification outcome."""
+    """One verification outcome.
+
+    Promises:
+    - Identifies the attempted annotation by its path, one-based line, and key
+      when valid, and records the annotated value when one was read.
+    - Gives the check status and its explanation, including errors and skips.
+    """
 
     path: Path
     line: int
@@ -46,8 +48,9 @@ def parse_annotations(text: str) -> list[tuple[int, int | None, str]]:
     yields ``None``, which the caller reports as an error.
 
     Promises:
-    - Returns one row for every attempted verify marker, preserving malformed
-      markers as an error row instead of silently skipping them.
+    - Returns one row for every comment starting with the exact verify keyword.
+    - Records malformed verify markers as error rows and leaves the separate
+      verify-preset marker and ordinary comments alone.
     - Uses the last number before each valid marker on its own line.
     """
     out: list[tuple[int, int | None, str]] = []

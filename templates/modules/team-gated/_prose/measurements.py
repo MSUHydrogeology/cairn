@@ -2,11 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Fixed, contained operations for the installed count checker.
-
-Promises:
-- Measure a registered line count and reject a target that escapes the project root.
-"""
+"""Fixed, contained operations for the installed count checker."""
 from __future__ import annotations
 
 import ast
@@ -37,6 +33,10 @@ class Invariant:
     ``root`` is a code-given directory (a project root or a sibling
     checkout) and ``target`` a root-relative path (or, for
     ``git_commits_in_range``, a rev-range).
+
+    Promises:
+    - Records the root, counter name, and target used to remeasure a live
+      registry entry.
     """
 
     root: Path
@@ -49,8 +49,12 @@ class Snapshot:
     """A measurement frozen *at a moment*, recorded as evidence and
     **never re-measured**. The count checker confirms the annotated
     number equals :attr:`value` and that the verified line carries the
-    ISO :attr:`as_of` date -- re-running would erase the evidence the
-    snapshot is."""
+    ISO :attr:`as_of` date.
+
+    Promises:
+    - Records the frozen value and date used to verify a snapshot without
+      remeasuring it.
+    """
 
     value: int
     as_of: str  # ISO YYYY-MM-DD
@@ -63,10 +67,6 @@ def _resolve_within(root: Path, target: str) -> Path:
     ``..`` segment inside *target* that would leave the tree is caught
     (containment). The count checker reports an absent root as a visible
     skip before calling this function.
-
-    Promises:
-    - Returns a resolved target only when it remains under the resolved root.
-    - Refuses any target that escapes the root.
     """
     root_real = root.resolve(strict=True)
     candidate = (root / target).resolve()
