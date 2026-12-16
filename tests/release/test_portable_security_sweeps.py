@@ -550,9 +550,8 @@ def test_module_destinations_collide_with_nothing() -> None:
 
 
 def test_adopt_module_and_upgrade_carry_the_whole_group(tmp_path: Path) -> None:
-    """``--adopt-module`` on a tree installed before the module existed writes
-    all three files and records all three in the lockfile.  The hazard is the
-    registration / adopt write-set, not the lockfile reader."""
+    """After ``--adopt-module``, every sweep source, the guide and the policy
+    must be present on disk and recorded in the lockfile."""
     assert _install(tmp_path, []) == 0
     lock = read_lockfile(tmp_path)
     assert lock is not None and MODULE not in lock.get("modules", [])
@@ -571,7 +570,7 @@ def test_adopt_module_and_upgrade_carry_the_whole_group(tmp_path: Path) -> None:
         assert dst in recorded, f"{dst} not recorded in the lockfile"
         assert (tmp_path / dst).is_file(), f"{dst} not written to disk"
         written.append(dst)
-    assert len(written) == 3
+    assert len(written) == len(SWEEP_FILES) + 2
 
 
 @pytest.mark.parametrize("place", [
