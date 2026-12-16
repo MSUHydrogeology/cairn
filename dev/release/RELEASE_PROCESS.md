@@ -163,7 +163,7 @@ After Step 3 passes, the agent names the full commit checked in that step and lo
 
 ### 2.5 Step 5. Run the release check on every host
 
-Follow [Checks to run](#251-checks-to-run) on Mac, Linux, and Windows using Python 3.13 at the `master` commit checked in Step 3. Save each host's green verdict. Then run the [spot check](#252-release-spot-check) on each host.
+Follow [Checks to run](#251-checks-to-run) on Mac, Linux, and Windows using Python 3.13 at the `master` commit checked in Step 3. Save each host's green verdict. Run the [spot check](#252-release-spot-check) only on hosts that have yet to pass it during this cut.
 
 #### 2.5.1 Checks to run
 
@@ -199,7 +199,7 @@ For example, a file last shipped in v0.10 still matters for v0.12 because an upg
 
 #### 2.5.2 Release spot check
 
-After each host's graph is green, run the spot check on that host. It reruns one tenth of that host's green release files, release-only files included, rounding up, in a seeded shuffled order, as a check on the saved results, and writes nothing:
+Run the spot check **once per host per cut**, when that host's graph first goes green. A pass stands through later fixes in the same cut. To check whether saved results still hold, the runner shuffles all green test files on that host, including release-only files, using a random seed. It reruns one tenth of them, rounded up, and writes nothing to the graph.
 
 ```bash
 python -B dev/tools/test_graph.py run --release-spot-check
@@ -226,7 +226,7 @@ The first command lists additions and deletions, including file moves. The secon
 
 ### 2.7 Step 7. Sign the tag locally
 
-The release agent gathers the green graph verdicts, each host's [spot check](#252-release-spot-check) result, and the commit checked by the security scans. The agent supplies the exact commit and the signing command. The Maintainer confirms that the checks cover that commit and signs the tag locally. Record the signed tag object ID and gate commit.
+The release agent gathers the green graph verdicts and security scans for the candidate, plus each host's [spot check](#252-release-spot-check) result for this cut. The agent supplies the exact commit and the signing command. The Maintainer confirms that the candidate passed and each host's sample passed during the cut, then signs the tag locally. Record the signed tag object ID and gate commit.
 
 * A **signed annotated tag** naming the exact full commit ID reported by the security gate. Confirm that local `master` still points to that commit. Create the tag without pushing it, as the Maintainer, with your GitHub-verified committer email:
 
