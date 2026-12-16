@@ -1713,15 +1713,11 @@ def test_a_t3_invalid_utf8_is_recorded_not_raised(orchb):
     assert "�" in run.stdout
 
 
-# Declared exception (internal hook): Hook: run_tool and _TOOL_OUTPUT_CAP_BYTES; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
+# Declared exception (internal hook): Hook: observe subprocess.Popen to confirm the runner reaps the child after overflow.
 def test_a_t4_output_is_bounded(orchb, monkeypatch):
-    # A-t4. The combined capture is bounded at a module constant. Monkeypatching
-    # the cap DOWN configures the *subject*; the oracle is the returned status
-    # and the measured buffer length, neither of which the subject supplies.
-    monkeypatch.setattr(orchb, "_TOOL_OUTPUT_CAP_BYTES", 64 * 1024)
-    # Retain the process so the test can independently confirm collection.
+    # A-t4. Request a smaller cap and measure the retained bytes directly.
     children = []
-    real_popen = orchb.subprocess.Popen
+    real_popen = subprocess.Popen
 
     def capture(*args, **kwargs):
         proc = real_popen(*args, **kwargs)
@@ -1735,7 +1731,7 @@ def test_a_t4_output_is_bounded(orchb, monkeypatch):
                "    sys.stdout.write('x' * 1024)\n"
                "sys.stdout.flush()\n"
                "time.sleep(2)\n"),
-        label="flooder")
+        label="flooder", output_cap=64 * 1024)
     assert run.status in ("truncated", "truncated+cleanup-failed"), run.status
     assert len(run.stdout.encode("utf-8")) <= 64 * 1024
     assert children, "overflow path did not exercise cleanup"
