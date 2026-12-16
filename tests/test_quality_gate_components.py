@@ -1,39 +1,15 @@
 """Focused quality-gate command contracts on built fixture trees.
 
 Guards:
-- dev.release.quality_gate.main
-- dev.release.quality_gate.run_gates
-- dev.release.quality_gate._build_arg_parser
-- dev.release.quality_gate._print_report
-- dev.release.quality_gate._run_neutrality
-- dev.release.quality_gate._walk_neutrality_files
-- dev.release.quality_gate._scan_neutrality_file
-- dev.release.quality_gate._is_directive_only_line
-- dev.release.quality_gate._NEUTRALITY_FILE_SUFFIXES
-- dev.release.quality_gate._VENDOR_DENYLIST
-- dev.release.quality_gate._PROJECT_DENYLIST
-- dev/release/quality_gate_exceptions.json
-- dev.release.quality_gate._ALL_NEUTRALITY_TOKENS
-- dev.release.quality_gate._VENDOR_OK_BEGIN_RE
-- dev.release.quality_gate._VENDOR_OK_END_RE
-- dev.release.quality_gate._VENDOR_OK_LINE_RE
-- dev.release.quality_gate._CASE_STUDY_RE
-- dev.release.quality_gate._ANY_DIRECTIVE_RE
-- dev.release.quality_gate.Finding
-- dev.release.quality_gate.GateReport
-- dev.release.quality_gate._SUB_GATES
-- dev.release.quality_gate._SHINGLE_SIZE
-- dev.release.quality_gate._JACCARD_THRESHOLD
-- dev.release.quality_gate._R1_SCAN_ROOTS
-- dev.release.quality_gate._R6_SCAN_ROOTS
-- dev.release.quality_gate._word_shingles
-- dev.release.quality_gate._jaccard
-- dev.release.quality_gate._run_r1_redundancy
-- dev.release.quality_gate._collect_py_defs_and_refs
-- dev.release.quality_gate._run_r6_redundancy
+- dev.tools._quality_check.redundancy.run_redundancy
+- dev.release.quality_check.main
+- dev.tools.quality_check.run_gates
+- dev/release/quality_check_exceptions.json
+- dev.tools._quality_check.report.Finding
+- dev.tools._quality_check.report.GateReport
 
 Whole-file guard reasons:
-dev/release/quality_gate_exceptions.json — document
+dev/release/quality_check_exceptions.json — document
 """
 from __future__ import annotations
 
@@ -42,7 +18,7 @@ from typing import NamedTuple
 
 import pytest
 
-from dev.release import quality_gate as qg
+from dev.tools import quality_check as qg
 
 
 class TestExitCodes:

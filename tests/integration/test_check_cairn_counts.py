@@ -1,76 +1,66 @@
-"""check_cairn runs the verify_counts live-invariant lens (follow-up to
-the numeric-claim Arm-3 fold-up).
+"""The local quality checker reads registered counts and checks the Quickstart.
 
 Guards:
-- tests.check_cairn.check_tree
+- dev.tools.quality_check.main
+- dev.tools._quality_check.documents.check_documents
+- dev.tools._quality_check.documents.check_tree
+- dev.tools._prose.counts.verify_text
+- dev.tools._prose.measurements.load_registry
+- install._scaffold.config.expand_preset
+- docs/quickstart.md
+- install/profiles/solo-greenfield.yml
 
-Pins the wiring: a doc annotated ``<count> <!-- verify: <key> -->`` is
-re-measured on every Cairn self-check -- a drifted number or an
-unregistered key becomes a check_cairn flag, while a current number and
-an un-annotated file pass clean.  The "current" value is computed from
-the live registry (not hard-coded) so the test does not drift when
-``_prose/claims.py`` legitimately changes size.
+Whole-file guard reasons:
+docs/quickstart.md — document
+install/profiles/solo-greenfield.yml — document
 """
-
 from __future__ import annotations
 
-import sys
+import json
+import re
+import shutil
 from pathlib import Path
 
 import pytest
 
+from dev.tools import quality_check
 from tests._repo_root import repository_root
 
-CAIRN_ROOT = repository_root(Path(__file__))
-sys.path.insert(0, str(CAIRN_ROOT / "tests"))
 
-import check_cairn  # noqa: E402
-
-_SEED_KEY = "claim_check_watch_file_lines"
+ROOT = repository_root(Path(__file__))
 
 
-def _count_flags(result) -> list:
-    return [f for f in result.flags if f.kind.startswith("count-")]
+@pytest.mark.parametrize(
+    ("key", "number", "expected"),
+    [("sample-lines", 2, 0), ("sample-lines", 3, 1), ("unknown-count", 2, 1)],
+)
+def test_registered_counts_in_a_named_file(tmp_path, key, number, expected):
+    registry = tmp_path / "dev/.cairn/measurements.json"
+    registry.parent.mkdir(parents=True)
+    registry.write_text(json.dumps({
+        "sample-lines": {"kind": "invariant", "fn": "count_lines", "target": "sample.txt"},
+    }), encoding="utf-8")
+    (tmp_path / "sample.txt").write_text("first\nsecond\n", encoding="utf-8")
+    guide = tmp_path / "guide.md"
+    guide.write_text(f"The sample has {number} lines. <!-- verify: {key} -->\n", encoding="utf-8")
+    assert quality_check.main(["--root", str(tmp_path), str(guide)]) == expected
 
 
-@pytest.fixture(scope="module")
-def measured() -> int:
-    """The live measurement of the seed invariant (computed, not hard-coded)."""
-    entry = check_cairn.measurements.REGISTRY[_SEED_KEY]
-    return check_cairn.measurements.measure(entry)
+def test_quickstart_checks_the_real_preset_count(tmp_path, capsys):
+    profile = "install/profiles/solo-greenfield.yml"
+    guide = "docs/quickstart.md"
+    assert quality_check.main([str(ROOT / guide), "--report"]) == 0
 
-
-class TestCheckCairnCountLens:
-    def test_current_annotation_passes(self, tmp_path, measured):
-        md = tmp_path / "docs" / "x.md"
-        md.parent.mkdir(parents=True)
-        md.write_text(f"the watch file is {measured} `<!-- verify: {_SEED_KEY} -->`")
-        result = check_cairn.check_tree(tmp_path, [md])
-        assert _count_flags(result) == []
-
-    def test_drifted_annotation_flags(self, tmp_path, measured):
-        md = tmp_path / "docs" / "x.md"
-        md.parent.mkdir(parents=True)
-        md.write_text(
-            f"the watch file is {measured + 1} `<!-- verify: {_SEED_KEY} -->`"
-        )
-        result = check_cairn.check_tree(tmp_path, [md])
-        flags = _count_flags(result)
-        assert len(flags) == 1
-        assert flags[0].kind == "count-drift"
-
-    def test_unregistered_key_is_refused(self, tmp_path):
-        md = tmp_path / "docs" / "x.md"
-        md.parent.mkdir(parents=True)
-        md.write_text("5 `<!-- verify: not_a_real_key -->`")
-        result = check_cairn.check_tree(tmp_path, [md])
-        flags = _count_flags(result)
-        assert len(flags) == 1
-        assert flags[0].kind == "count-refused"
-
-    def test_unannotated_file_is_a_noop(self, tmp_path):
-        md = tmp_path / "docs" / "x.md"
-        md.parent.mkdir(parents=True)
-        md.write_text("plain prose with a number 42 and no annotation.\n")
-        result = check_cairn.check_tree(tmp_path, [md])
-        assert _count_flags(result) == []
+    (tmp_path / profile).parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / profile, tmp_path / profile)
+    (tmp_path / guide).parent.mkdir()
+    marker = "<!-- verify-preset: solo-greenfield -->"
+    original = (ROOT / guide).read_text(encoding="utf-8")
+    line = next(line for line in original.splitlines() if marker in line)
+    wrong, count = re.subn(r"\*\*[0-9]+\*\*", "**999**", line)
+    assert count == 1
+    check = tmp_path / guide
+    check.write_text(wrong, encoding="utf-8")
+    assert quality_check.main(["--root", str(tmp_path), str(check), "--report"]) == 1
+    rows = capsys.readouterr().out.splitlines()
+    assert any(guide in row and "999" in row for row in rows)

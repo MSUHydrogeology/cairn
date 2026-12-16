@@ -1,17 +1,11 @@
 """Neutrality scans every nonempty file type in the installer manifest.
 
 Guards:
-- dev.release.quality_gate.main
-- dev.release.quality_gate.run_gates
-- dev.release.quality_gate._run_neutrality
-- dev.release.quality_gate._walk_neutrality_files
-- dev.release.quality_gate._scan_neutrality_file
-- dev.release.quality_gate._NEUTRALITY_FILE_SUFFIXES
-- dev.release.quality_gate._VENDOR_DENYLIST
-- dev.release.quality_gate._ALL_NEUTRALITY_TOKENS
-- dev.release.quality_gate.GateReport
+- dev.release.quality_check.main
+- dev.tools.quality_check.run_gates
+- dev.tools._quality_check.neutrality.run_neutrality
+- dev.tools._quality_check.report.GateReport
 - install/scaffold.py
-- dev.release.quality_gate._print_report
 
 Whole-file guard reasons:
 install/scaffold.py — program
@@ -24,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from dev.release import quality_gate as qg
+from dev.tools import quality_check as qg
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))

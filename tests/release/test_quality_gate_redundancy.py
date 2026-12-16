@@ -1,13 +1,13 @@
 """A live callback invoked by name and checked by the redundancy gate.
 
 Guards:
-- dev/release/quality_gate.py
-- dev/release/quality_gate_exceptions.json
-- dev.release.quality_gate._run_r6_redundancy
+- dev.tools._quality_check.redundancy.run_redundancy
+- dev/tools/quality_check.py
+- dev/release/quality_check_exceptions.json
 
 Whole-file guard reasons:
-dev/release/quality_gate.py — program
-dev/release/quality_gate_exceptions.json — document
+dev/tools/quality_check.py — program
+dev/release/quality_check_exceptions.json — document
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from pathlib import Path
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
-QG_SRC = CAIRN_ROOT / "dev" / "release" / "quality_gate.py"
+QG_SRC = CAIRN_ROOT / "dev" / "tools" / "quality_check.py"
 
 
 def _public_report(root: Path) -> subprocess.CompletedProcess[str]:

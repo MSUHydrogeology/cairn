@@ -8,12 +8,10 @@ closed on such a reference unless it is transplanted or marked a deliberate
 citation.
 
 Guards:
-- tests.check_cairn.check_tree
-- tests.check_cairn.main
+- dev.tools._quality_check.documents.check_tree
+- dev.tools.quality_check.main
 - dev.tools._prose.links.load_scanner_config
 - dev.tools._prose.links.report_scanner_entries
-- tests.check_cairn._check_dangling_internal_refs
-- tests.check_cairn._parse_allow_spec
 """
 
 from __future__ import annotations
@@ -27,7 +25,7 @@ from tests._repo_root import repository_root
 CAIRN_ROOT = repository_root(Path(__file__))
 sys.path.insert(0, str(CAIRN_ROOT / "tests"))
 
-import check_cairn  # noqa: E402
+from dev.tools import quality_check  # noqa: E402
 
 
 def _loop_flags(result) -> list:
@@ -49,7 +47,7 @@ class TestDanglingRefGate:
             "See the roster in `docs/methodology/dual-review.md` and "
             "the retired `doctrine/dual-review.md` path.\n",
         )
-        flags = _loop_flags(check_cairn.check_tree(tmp_path, [md]))
+        flags = _loop_flags(quality_check.check_tree(tmp_path, [md]))
         assert any("docs/methodology/dual-review.md" in f.message for f in flags)
         assert any("doctrine/dual-review.md" in f.message for f in flags)
 
@@ -61,7 +59,7 @@ class TestDanglingRefGate:
             "See [the sweep](../../docs/methodology/dual-review.md) and "
             "the retired [path](../../doctrine/dual-review.md).\n",
         )
-        flags = _loop_flags(check_cairn.check_tree(tmp_path, [md]))
+        flags = _loop_flags(quality_check.check_tree(tmp_path, [md]))
         assert any("docs/methodology/dual-review.md" in f.message for f in flags)
         assert any("doctrine/dual-review.md" in f.message for f in flags)
 
@@ -74,7 +72,7 @@ class TestDanglingRefGate:
             " <!-- cairn-internal-ref: docs/methodology/dual-review.md reason=why -->\n"
         )
         md = _tmpl(tmp_path, body)
-        assert not _loop_flags(check_cairn.check_tree(tmp_path, [md]))
+        assert not _loop_flags(quality_check.check_tree(tmp_path, [md]))
 
     def test_non_template_file_not_scanned(self, tmp_path: Path) -> None:
         """Scan-allowlist: only adopter-facing templates/ surfaces are
@@ -82,7 +80,7 @@ class TestDanglingRefGate:
         md = tmp_path / "docs" / "methodology" / "x.md"
         md.parent.mkdir(parents=True)
         md.write_text("See `docs/methodology/dual-review.md`.\n", encoding="utf-8")
-        assert not _loop_flags(check_cairn.check_tree(tmp_path, [md]))
+        assert not _loop_flags(quality_check.check_tree(tmp_path, [md]))
 
     def test_marker_is_path_specific(self, tmp_path: Path) -> None:
         """Sharpness: a marker naming one doctrine path does not exempt a
@@ -94,7 +92,7 @@ class TestDanglingRefGate:
             "See `docs/methodology/dual-review.md` and `docs/methodology/lifecycle.md`.\n"
         )
         md = _tmpl(tmp_path, body)
-        flags = _loop_flags(check_cairn.check_tree(tmp_path, [md]))
+        flags = _loop_flags(quality_check.check_tree(tmp_path, [md]))
         assert len(flags) == 1, "only the unlisted docs/methodology/lifecycle.md flags"
         assert "docs/methodology/lifecycle.md" in flags[0].message
 
@@ -107,13 +105,13 @@ class TestDanglingRefGate:
             "See `docs/methodology/dual-review.md` and `docs/methodology/lifecycle.md`.\n"
         )
         md = _tmpl(tmp_path, body)
-        assert not _loop_flags(check_cairn.check_tree(tmp_path, [md]))
+        assert not _loop_flags(quality_check.check_tree(tmp_path, [md]))
 
     def test_check_cairn_exits_nonzero_on_dangling_ref(self, tmp_path: Path) -> None:
         """End-to-end fail-closed: the CLI returns non-zero (1) when an
         adopter-facing surface carries an un-exempted dangling reference."""
         md = _tmpl(tmp_path, "See `docs/methodology/dual-review.md`.\n")
-        rc = check_cairn.main([str(md), "--root", str(tmp_path)])
+        rc = quality_check.main([str(md), "--root", str(tmp_path)])
         assert rc == 1, "check_cairn must fail closed on a dangling ref"
 
     def test_config_is_exact_and_legacy_inline_stays_filewide(self, tmp_path, capsys):
@@ -126,7 +124,7 @@ class TestDanglingRefGate:
         cfg.write_text(json.dumps({'links': [], 'internal_refs': [
             {'source': 'templates/core/AGENTS.md',
              'target': 'docs/methodology/roles.md', 'reason': 'Citation'}]}))
-        assert check_cairn.main(['--root', str(tmp_path), '--no-content-scan', str(md)]) == 1
+        assert quality_check.main(['--root', str(tmp_path), '--no-content-scan', str(md)]) == 1
         err = capsys.readouterr().err
         assert 'roles.md-extra' in err
         assert '`docs/methodology/roles.md`' not in err
@@ -137,14 +135,14 @@ class TestDanglingRefGate:
                    '`docs/methodology/roles.md`\n'
                    '`docs/methodology/dual-review.md`\n'
                    '<!-- cairn-internal-ref: docs/methodology/dual-review.md -->\n')
-        assert check_cairn.main(['--root', str(tmp_path), '--no-content-scan', str(md)]) == 0
+        assert quality_check.main(['--root', str(tmp_path), '--no-content-scan', str(md)]) == 0
         capsys.readouterr()
         cfg = tmp_path / 'dev/.cairn/scanner-check-allow.json'
         cfg.parent.mkdir(parents=True)
         cfg.write_text('{"links": [], "links": [], "internal_refs": []}')
-        assert check_cairn.main(['--root', str(tmp_path), '--no-content-scan', str(md)]) == 1
+        assert quality_check.main(['--root', str(tmp_path), '--no-content-scan', str(md)]) == 1
         err = capsys.readouterr().err
-        parsed = check_cairn.link_check.load_scanner_config(tmp_path)
+        parsed = quality_check._package.documents.load_prose('links').load_scanner_config(tmp_path)
         assert parsed.present and not parsed.valid
         assert cfg.name in err and 'roles.md' in err and 'dual-review.md' in err
 
@@ -158,7 +156,7 @@ class TestDanglingRefGate:
             item('templates/core/AGENTS.md', 'docs/methodology/roles.md'),
             item('templates/core/AGENTS.md', 'docs/methodology/unused.md'),
             item('templates/gone.md', 'docs/methodology/roles.md')]}))
-        assert check_cairn.main(['--root', str(tmp_path), '--no-content-scan', str(md)]) == 0
+        assert quality_check.main(['--root', str(tmp_path), '--no-content-scan', str(md)]) == 0
         err = capsys.readouterr().err
         assert "templates/core/AGENTS.md -> docs/methodology/unused.md" in err
         assert "templates/gone.md -> docs/methodology/roles.md" in err

@@ -2,12 +2,13 @@
 
 Guards:
 - dev/tools/prose.py
-- tests/check_cairn.py
+- dev/tools/quality_check.py
+- dev.tools.quality_check.main
 - dev.tools._prose.tracked.tracked_markdown
 
 Whole-file guard reasons:
 dev/tools/prose.py — program
-tests/check_cairn.py — program
+dev/tools/quality_check.py — program
 
 ``git ls-files '*.md'`` keeps listing a file whose deletion is not yet
 committed, and a tracked symlink whose target is gone.  A scan that reads every
@@ -33,12 +34,11 @@ from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
 INSTALLED_TOOLS = CAIRN_ROOT / "dev" / "tools"
-CAIRN_TOOLS = CAIRN_ROOT / "tests"
 
-_SCANS = ["links", "snippets", "check_cairn"]
+_SCANS = ["links", "snippets"]
 # sync_doc_snippets reports snippet drift, not links, so it has no
 # "link to a deleted file" finding to keep.
-_LINK_REPORTING_SCANS = ["links", "check_cairn"]
+_LINK_REPORTING_SCANS = ["links", "quality_check"]
 _SKIP_LINE = "tracked Markdown file(s) not present on disk"
 
 
@@ -69,12 +69,9 @@ def _make_repo(tmp_path: Path, *, with_dangling_symlink: bool) -> Path:
 
 
 def _run(script: str, repo: Path, *extra: str) -> subprocess.CompletedProcess:
-    entry = ([str(CAIRN_TOOLS / "check_cairn.py")] if script == "check_cairn"
+    entry = ([str(INSTALLED_TOOLS / "quality_check.py")] if script == "quality_check"
              else [str(INSTALLED_TOOLS / "prose.py"), script])
     argv = [sys.executable, "-B", *entry, "--root", str(repo), *extra]
-    if script == "check_cairn":
-        # The repo is a fixture, not a Cairn tree; the layout check is not under test.
-        argv.append("--no-layout-check")
     return subprocess.run(argv, capture_output=True, text=True, cwd=str(repo))
 
 
@@ -83,7 +80,8 @@ def test_a_document_linking_to_the_deleted_file_is_still_flagged(
         tmp_path, script):
     """Skipping the deleted file must hide the file, not the finding."""
     repo = _make_repo(tmp_path, with_dangling_symlink=False)
-    proc = _run(script, repo)
+    operands = ("keep.md",) if script == "quality_check" else ()
+    proc = _run(script, repo, *operands)
     assert proc.returncode == 1, proc.stdout + proc.stderr
     assert "keep.md" in proc.stderr and "gone.md" in proc.stderr, proc.stderr
 
@@ -92,8 +90,7 @@ def test_a_document_linking_to_the_deleted_file_is_still_flagged(
 def test_skipped_paths_are_counted_on_stderr_and_a_clean_tree_says_nothing(
         tmp_path, script):
     """A deleted file and a dangling symlink are both counted; nothing prints
-    when no path is skipped.  The line carries no tool name because the shared
-    function that prints it also serves check_cairn."""
+    when no path is skipped."""
     repo = _make_repo(tmp_path, with_dangling_symlink=True)
     proc = _run(script, repo)
     assert "Traceback" not in proc.stderr, proc.stderr
@@ -161,3 +158,11 @@ def test_a_tracked_path_that_is_now_a_directory_is_skipped_and_counted(
     proc = _run(script, repo)
     assert "Traceback" not in proc.stderr, proc.stderr
     assert f"skipped 1 {_SKIP_LINE}" in proc.stderr, proc.stderr
+
+
+def test_quality_check_reports_an_explicitly_named_deleted_file(tmp_path):
+    repo = _make_repo(tmp_path, with_dangling_symlink=False)
+    proc = _run("quality_check", repo, "gone.md")
+    assert proc.returncode == 1
+    assert "gone.md" in proc.stderr
+    assert "Traceback" not in proc.stderr

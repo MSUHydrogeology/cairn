@@ -22,12 +22,14 @@ Guards:
 - dev.release.security_check.finding_key
 - dev.release.security_check.is_blocking
 - dev.release.security_check.scan_targets
-- tests/check_cairn.py
+- dev/tools/quality_check.py
+- dev/tools/_quality_check/**/*.py
 - templates/**/*.py
 - install._scaffold.install.install_manifest
 
 Whole-file guard reasons:
-tests/check_cairn.py — document
+dev/tools/quality_check.py — inventory
+dev/tools/_quality_check/**/*.py — inventory
 templates/**/*.py — document
 
 Checks:
@@ -97,7 +99,7 @@ def _templates_py_on_disk(root: Path) -> set[str]:
 
     ``Path.rglob`` does not descend symlinked directories in Python 3.13, so
     "physically present" relies on the independent checkout and Git index
-    link checks in ``tests/check_cairn.py``. Step 5 of
+    link checks in ``dev/tools/quality_check.py``. Step 5 of
     ``dev/release/RELEASE_PROCESS.md`` runs them after the graph verdict."""
     return {
         p.relative_to(root).as_posix()
@@ -249,7 +251,7 @@ def test_every_manifest_verbatim_py_is_scanned_by_some_path() -> None:
     assert shipped, "expected at least one verbatim .py reference script"
     missing = shipped - targets
     assert not missing, f"shipped scripts not scanned: {sorted(missing)}"
-    for dev in ("install/scaffold.py", "tests/check_cairn.py",
+    for dev in ("install/scaffold.py", "dev/tools/quality_check.py",
                 "templates/modules/team-gated/security.py",
                 "templates/modules/team-gated/_security/core/__init__.py",
                 "templates/modules/team-gated/_security/core/loading.py",
@@ -348,3 +350,16 @@ def test_scan_targets_recurses_the_scaffold_engine_package(tmp_path, monkeypatch
     assert "install/_scaffold/sub/deep.py" in targets, "recursion must reach nested modules"
     assert "install/scaffold.py" in targets
     assert "tests/test_attack_fixture.py" not in targets, "attack fixtures must stay excluded"
+
+
+def test_every_quality_checker_source_is_scanned():
+    launcher = "dev/tools/quality_check.py"
+    assert (CAIRN_ROOT / launcher).is_file()
+    package_sources = {
+        (Path(directory) / name).relative_to(CAIRN_ROOT).as_posix()
+        for directory, _folders, names in os.walk(CAIRN_ROOT / "dev/tools/_quality_check")
+        for name in names
+        if name.endswith(".py")
+    }
+    assert package_sources
+    assert (package_sources | {launcher}) <= set(_scan_targets())

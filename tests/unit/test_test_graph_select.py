@@ -564,7 +564,6 @@ def test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_t
 _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
     "dev/plans/_template.md",
     "dev/proposals/_template.md",
-    "tests/check_cairn.py",
 })
 
 

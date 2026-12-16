@@ -585,7 +585,7 @@ def _finding(rel: str, test_id: str, severity: str) -> dict:
 def test_a_live_allowlist_entry_passes(monkeypatch, capsys) -> None:
     """Direction 1: the entry names a MEDIUM+ finding the scan reports, so the
     suppression is doing work and the gate is clean."""
-    key = ("tests/check_cairn.py", "B999")
+    key = ("dev/tools/quality_check.py", "B999")
     monkeypatch.setattr(security_check, "ALLOWLIST", {key: "fixture rationale"})
     _bandit_report(monkeypatch, [_finding(*key, "MEDIUM")])
     assert security_check.run_bandit() == 0
@@ -625,7 +625,7 @@ def test_an_absent_allowlist_entry_fails_closed(monkeypatch, capsys) -> None:
     """Direction 2, the one this chunk adds: the scan reports nothing at that
     (file, test_id), so the entry is a standing permission for a future finding
     and the gate refuses until it is deleted."""
-    key = ("tests/check_cairn.py", "B999")
+    key = ("dev/tools/quality_check.py", "B999")
     monkeypatch.setattr(security_check, "ALLOWLIST", {key: "fixture rationale"})
     _bandit_report(monkeypatch, [])
     assert security_check.run_bandit() == 1
@@ -638,7 +638,7 @@ def test_an_entry_matched_only_at_low_severity_is_not_live(monkeypatch,
     """The subtle half. An entry whose finding Bandit reports at LOW filters
     nothing -- ``blocking`` never consults the allowlist below MEDIUM -- so
     counting it live would be exactly the fail-open the rule closes."""
-    key = ("tests/check_cairn.py", "B404")
+    key = ("dev/tools/quality_check.py", "B404")
     monkeypatch.setattr(security_check, "ALLOWLIST", {key: "fixture rationale"})
     _bandit_report(monkeypatch, [_finding(*key, "LOW")])
     assert security_check.run_bandit() == 1
@@ -652,7 +652,7 @@ def test_liveness_never_derives_from_a_partially_scanned_report(monkeypatch,
     'absent'. The ``errors`` branch returns first, so the refusal is the scan
     error -- not a stale-entry verdict computed over a report that is missing
     the file the entry names."""
-    key = ("tests/check_cairn.py", "B999")
+    key = ("dev/tools/quality_check.py", "B999")
     monkeypatch.setattr(security_check, "ALLOWLIST", {key: "fixture rationale"})
 
     class _Proc:
@@ -673,7 +673,7 @@ def test_liveness_never_derives_from_a_partially_scanned_report(monkeypatch,
 def test_blocking_findings_and_stale_entries_are_reported_together(
         monkeypatch, capsys) -> None:
     """One run, a complete repair list -- the same posture as main()'s phases."""
-    stale = ("tests/check_cairn.py", "B999")
+    stale = ("dev/tools/quality_check.py", "B999")
     monkeypatch.setattr(security_check, "ALLOWLIST", {stale: "fixture"})
     _bandit_report(monkeypatch, [_finding("install/scaffold.py", "B888",
                                           "HIGH")])
@@ -695,7 +695,7 @@ def test_blocking_findings_and_stale_entries_are_reported_together(
 
 _WELL_FORMED_LOW = {
     "errors": [],
-    "results": [{"filename": "tests/check_cairn.py", "test_id": "B404",
+    "results": [{"filename": "dev/tools/quality_check.py", "test_id": "B404",
                  "issue_severity": "LOW", "line_number": 1,
                  "issue_text": "subprocess import"}],
 }

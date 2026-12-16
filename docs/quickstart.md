@@ -1,6 +1,6 @@
 # Try Cairn through one small change, with one AI agent
 
-<!-- promises: Provides shell-specific steps for trying one complete lifecycle in a disposable project. -->
+<!-- promises: Provides shell-specific steps for trying one complete lifecycle in a disposable project. Marks the preview's module count for checking against the Quickstart installation preset. -->
 
 This page is a recipe, not a tour.  You will take one small change through Cairn's lifecycle on a throwaway project, working the way most people work with an AI agent: **in its chat**, in the agent's own app or in your editor.  The agent runs the commands; you make the decisions.
 
@@ -185,7 +185,7 @@ The full file starts with a comment listing the six-axis profile this preset exp
 > and show me the list of modules it would install.  Do not install
 > anything yet.
 
-The `--summary` flag only previews: nothing is written.  For the `solo-greenfield` profile you should see **7** modules listed <!-- verify: solo_greenfield_module_count --> in the preview: `reflections`, `claim-check`, `documentation-plan`, `content-security`, `work-intents`, `test-graph`, `security`.
+The `--summary` flag only previews: nothing is written.  For the `solo-greenfield` profile you should see **7** modules listed <!-- verify-preset: solo-greenfield --> in the preview: `reflections`, `claim-check`, `documentation-plan`, `content-security`, `work-intents`, `test-graph`, `security`.
 
 > **Why this profile?** `solo-greenfield` lets you try the full development process with one person and one agent. For a notebook or script, [Scientific Starter](../install/profiles/scientific-starter.yml) installs fewer modules and starts with a result you can reproduce. [Compare the profiles](../install/on-ramp/README.md#choose-a-starting-route) before choosing one for a real project.
 

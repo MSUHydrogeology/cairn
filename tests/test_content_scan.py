@@ -7,7 +7,7 @@ gate is not trivially silenceable AND the marker works); and the
 plan-review refinements (BOM, per-token homoglyph, quoted attributes,
 unclosed-block fail-safe, configurable URL allowlist).
 
-The malicious fixture is a .txt file so check_cairn's '*.md' tree-walk
+The malicious fixture is a .txt file so quality_check's '*.md' tree-walk
 never scans it.
 
 Guards:
@@ -56,7 +56,7 @@ from tests._repo_root import repository_root
 CAIRN_ROOT = repository_root(Path(__file__))
 sys.path.insert(0, str(CAIRN_ROOT))
 
-# Load the same shipped scanner package that check_cairn.py composes.
+# Load the same shipped scanner package that quality_check.py composes.
 CONTENT_SCAN_SRC = (
     CAIRN_ROOT / "templates/modules/team-gated/_security/content/__init__.py"
 )

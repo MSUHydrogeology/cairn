@@ -31,7 +31,7 @@ Guards:
 - templates/modules/team-gated/_prose/links.py::main
 - templates/modules/team-gated/_prose/links.py::parse_link_allow_directives
 - templates/modules/team-gated/_prose/links.py::scannable_lines
-- tests.check_cairn.main
+- dev.tools.quality_check.main
 - install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/default-on/documentation-plan.md
 - templates/modules/default-on/scanner-check-allow.json
@@ -59,7 +59,7 @@ sys.path.insert(0, str(CAIRN_ROOT))
 sys.path.insert(0, str(CAIRN_ROOT / 'tests'))
 
 from install.scaffold import main as scaffold_main  # noqa: E402
-import check_cairn  # noqa: E402
+from dev.tools import quality_check  # noqa: E402
 from tests._windows_programs import make_symlink
 
 def _load() -> ModuleType:
@@ -266,7 +266,7 @@ def test_nonarray_review_ids_disables_configured_and_legacy_exemptions(
     assert lk.load_scanner_config(root).valid
     assert lk.main(['--root', str(root), str(link_doc)]) == 0
     capsys.readouterr()
-    assert check_cairn.main([
+    assert quality_check.main([
         '--root', str(root), '--no-content-scan', str(template),
     ]) == 0
     capsys.readouterr()
@@ -280,7 +280,7 @@ def test_nonarray_review_ids_disables_configured_and_legacy_exemptions(
     assert lk.main(['--root', str(root), str(link_doc)]) == 1
     link_err = capsys.readouterr().err
     assert 'scanner-check-allow.json' in link_err and 'missing.md' in link_err
-    assert check_cairn.main([
+    assert quality_check.main([
         '--root', str(root), '--no-content-scan', str(template),
     ]) == 1
     ref_err = capsys.readouterr().err

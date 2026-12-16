@@ -309,7 +309,7 @@ patterns = ["test_reference_model_graph"]
 
 [[tool.test_graph_roster.release_only]]
 hosts = ["mac"]
-reason = "Tests of dev/release/quality_gate.py. The cut runs its neutrality and redundancy checks on Mac."
+reason = "Tests of dev/tools/quality_check.py. The cut runs integrity, neutrality, and redundancy on Mac."
 patterns = [
     "test_quality_gate_cli",
     "test_quality_gate_redundancy",

@@ -198,7 +198,7 @@ def test_cairns_own_claude_folder_is_not_a_link() -> None:
     link when the suite runs on that checkout. `.agents` and `.agents/skills`
     must be ordinary folders; `.claude` and `.claude/skills`, where present,
     likewise. No link is allowed, the older `../.agents/skills` link included
-    (the Maintainer, 2026-11-30); `tests/check_cairn.py` refuses it too.
+    (the Maintainer, 2026-11-30); `dev/tools/quality_check.py` refuses it too.
     """
     def ordinary_folder(path: Path) -> bool:
         info = os.lstat(path)

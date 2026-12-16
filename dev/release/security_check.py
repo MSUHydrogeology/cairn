@@ -737,9 +737,10 @@ def scan_targets() -> list[str]:
 
     Promises:
     - Include every shipped verbatim Python file and Cairn's own release
-      and installer executables, including the scaffold engine package.
+      and installer executables, including the scaffold engine and local
+      quality checker packages.
     """
-    targets: set[str] = set()
+    targets: set[str] = {"dev/tools/quality_check.py"}
     for specs in _MODULE_MAPPINGS.values():
         for spec in specs:
             if spec.verbatim and spec.src.endswith(".py"):
@@ -763,11 +764,10 @@ def scan_targets() -> list[str]:
     # unscanned after the split. tests/ (intentional attack fixtures)
     # stays excluded. A no-op until the package exists (Stage 0B), so the Bandit
     # surface is unchanged today.
-    engine_pkg = CAIRN_ROOT / "install" / "_scaffold"
-    if engine_pkg.is_dir():
+    for package in ("install/_scaffold", "dev/tools/_quality_check"):
         targets.update(
             p.relative_to(CAIRN_ROOT).as_posix()
-            for p in engine_pkg.rglob("*.py")
+            for p in (CAIRN_ROOT / package).rglob("*.py")
         )
     # Every verbatim .py the scaffold ACTUALLY installs, from the published
     # install manifest -- the same enumeration adopters depend on through

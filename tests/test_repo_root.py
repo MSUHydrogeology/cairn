@@ -8,15 +8,15 @@ it returns, the error it raises for a wrong layout, and a symlinked tool
 folder. They also check the real checkout and both shipped copies.
 
 Guards:
-- tests.check_cairn.root_count_errors
+- dev.tools._quality_check.layout.root_count_errors
 - dev/tools/tool_startup.py
 - templates/skills/_lib/tool_startup.py
 - templates/modules/team-gated/prose.py
 - dev.tools.tool_startup.load_source
 - dev.tools.tool_startup.repo_root
 - dev.tools.tool_startup.tool_dir
-- tests.check_cairn.main
-- tests.check_cairn.root_count_shapes
+- dev.tools.quality_check.main
+- dev.tools._quality_check.layout.root_count_shapes
 
 Whole-file guard reasons:
 dev/tools/tool_startup.py — computed-load
@@ -146,18 +146,14 @@ def test_template_folder_copy_finds_the_checkout_root(copy: str) -> None:
 
 
 def test_known_positive_shows_all_four_parent_counting_shapes(tmp_path: Path) -> None:
-    sys.path.insert(0, str(REPO / "tests"))
-    try:
-        import check_cairn
-    finally:
-        sys.path.pop(0)
+    from dev.tools import quality_check
     fixture = REPO / "tests" / "fixtures" / "root_count_shapes.py"
-    shapes = {shape for _line, shape in check_cairn.root_count_shapes(fixture.read_text(encoding="utf-8"))}
+    shapes = {shape for _line, shape in quality_check.root_count_shapes(fixture.read_text(encoding="utf-8"))}
     assert shapes == {"parents[N]", ".parent.parent", "dirname(dirname(", "folder-name test"}
     tool = tmp_path / "dev" / "tools" / "counted.py"
     tool.parent.mkdir(parents=True)
     shutil.copy(fixture, tool)
-    assert len(check_cairn.root_count_errors(tmp_path)) == 4
+    assert len(quality_check.root_count_errors(tmp_path)) == 4
 
 
 def test_layout_command_checks_new_scopes_and_honors_an_exact_exception(tmp_path: Path) -> None:
@@ -168,8 +164,8 @@ def test_layout_command_checks_new_scopes_and_honors_an_exact_exception(tmp_path
         path.parent.mkdir(parents=True)
         path.write_text("root = here.parents[1]\n", encoding="utf-8")
 
-    command = [sys.executable, "-B", str(REPO / "tests/check_cairn.py"),
-               "--layout-only", "--root", str(tmp_path)]
+    command = [sys.executable, "-B", str(REPO / "dev/tools/quality_check.py"),
+               "--sub", "layout", "--root", str(tmp_path)]
     refused = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, timeout=20)
     assert refused.returncode == 1, refused.stderr
     assert all(f"parent counting at {rel}:" in refused.stderr for rel in paths)
