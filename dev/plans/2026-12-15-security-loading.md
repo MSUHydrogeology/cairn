@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
 **Proposal costs**: omit
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual e6c0c87d9 (Codex, 2026-12-15); plan security 9cda0f97e (Codex, 2026-12-15)
@@ -67,6 +67,16 @@ Preserved. No doctrine surface. The sweep plan expands both sweep lists and work
 - Probe named dispatch including both network entries and policy parsing with absent or conflicting disk sources. Exercise a relative import during initialization. In audit and `tests/test_security_verification.py` fixtures omit a member and its digest despite a good disk copy, then change bytes under the old digest. Require refusal before a planted marker runs and success after restoration. Retain the release comparison and policy substitution checks in `tests/release/test_security_check.py`. Exercise actual file selection with a captured reader and a missing verified reader. Keep the complete scanner in the mixed-install case, disable just its audit callable and refresh its fixture digest. Show it loaded and degraded, with a working installation as control.
 - Carry complete packages through `tests/test_security_net.py`, `tests/test_security_finding_confidentiality.py`, `tests/security/test_git_read_routes.py`, and `tests/release/test_portable_security_sweeps.py`. Check the release scan inventory and twin lists in `tests/test_security_lint.py` and `tests/test_reference_scripts.py`.
 - Check twins, manifest, and integrity in fresh and staged then applied upgrades for content alone and full Security. An occupied new destination must leave it, the old package, and lock untouched. Use graph selection and coverage on committed changes, resolve missing Promises, and record commands, interpreters, results, and gaps. Run standing prose gates and applicable installer safety checks.
+
+## Implementation evidence
+
+I committed the command loader in `601862cd8` and the scanner in `5b3968f59`. With Cairn Python 3.13.13 on macOS I ran temporary probes through `security.py`. Each of the six captured commands returned the planted result with its argument tail intact. An initializer imported a captured network member despite a conflicting disk copy. Policy parsing loaded neither facade. The audit and Python plugin shared one exception class.
+
+I compared the 15 public scanner declarations with the previous initializer. A verified scan selected tracked files with conflicting disk sources and failed with exit 2 without its reader. I checked staged findings and both archive loaders. Removing each lock record for `core/loading.py` and `content/text.py`, then changing each file under the old digest, made audit return 20 before the Git marker ran. Restoring each input let the marker run. The shipped copies and hashes matched. I checked both verifier designations, layout, prose, documentation, and whitespace.
+
+The coordinator checked fresh installs and upgrades from `d5be34fe9` at `5b3968f59` with Cairn Python 3.13.13. Integrity matched 84 scientific-starter and 239 solo-greenfield records. All six and nine occupied destinations respectively were detected without changing installed files. The installed scanner distinguished clean and flagged text.
+
+`python -B dev/tools/test_graph.py coverage ceca22bac 5b3968f59` listed 76 candidate files, no incomplete comparison, and no missing Promises. Its nine new uncovered rows are self-hosted declarations. Tests guard their shipped definitions and compare the copies. The coordinator owns grouped graph runs. I ran no permanent tests, Windows checks, or release checks.
 
 ## Plan costs
 
