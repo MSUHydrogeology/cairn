@@ -56,3 +56,14 @@ Implements the host membership and waiver retirement accepted in `b1c6b1cb2`. Wh
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Sol -- 2026-12-16
+
+I found two problems in ordinary graph commands at `2cb194c87`.
+
+1. A host comment edited in the working tree can hide a test from a run of the committed tree. `core/cli.py:324` gets the host roster through `roster.files_for_host`, which reads working-tree test files at `core/roster.py:480`. Then `core/run.py:1429` binds the actual run to `HEAD`, and `_ordinary_roster` intersects the committed file set with that already filtered roster. On a supported host, an uncommitted declaration for the opposite platform can remove a file even when the committed version is eligible. Keep the configured roster filter separate and apply source declarations once from the bytes used by the command. Check an ordinary run with a committed eligible file and an opposing comment in the working tree.
+2. With a roster, `status` loses the path and line for invalid declarations. The call to `run.host_roster` at `core/cli.py:344` raises before `status.status_command` can report the error. The CLI prints only the exception type. Preserve the path and line through that route. The committed `test_conflicting_declarations_refuse_public_commands` already checks for the path and would fail at its `status` assertion.
+
+**Coverage.** I followed the public routes, both release commands’ committed-source check, and the named failure, skip and must-pass controls. The handoff selects the graph release and roster tests. I read the Mac, Linux and Windows preview evidence and did not start a graph run. The waiver removal intentionally makes a legacy-listed failure or skip a gap. An explicit Python file mark grants no case skip, and source case approvals stay separate.
+
+**Planned symbols checked:** `NativeMark`, `scan.test_host`, `python.marks._whole_file_host`. I repeated the search for `Test host:` and `read_accepted`, using the shared scanner and the old status reader as positives. The added roster helper reuses the reader hook and `release.platform_files`. The changed public interfaces carry Promises.
