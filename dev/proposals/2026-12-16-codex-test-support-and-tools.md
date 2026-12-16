@@ -81,3 +81,22 @@ A documented command fails from its intended location, a wrong count passes, the
 ## Scope delta
 
 None. This is a placement and retirement proposal. The Consumer improvement and full documentation review have their own v0.13 board items.
+
+## Review -- Sol -- 2026-12-16
+
+**Tier**: usual
+
+**Foundations**
+
+1. **Should this happen as framed?** Put executable commands with their workflows, keep fixtures with their tests, and reuse the adopter implementations where their contracts fit.
+2. **How does it fit the project?** The three entries in `install/_scaffold/config.py` already define the installed measurement commands. Cairn's checker owns the project-specific preset count.
+3. **Best alternative.** Leave the checker beside the tests while consolidating the measurement tools. This avoids changing layout ownership and leaves the release command's location harder to find.
+4. **What would show it wrong.** A retained command still needs its old path, or an adopter receives Cairn's checker or measurement data.
+
+**Does any rule weaken or disappear?** The proposal preserves the documented release checks. Retiring the Windows runner leaves a stricter trial condition without a named check, as described below.
+
+1. **Define who checks zero skips.** The removed `tests/run_windows_interpreter_binding.py` checks every skip itself. The proposal says to retain a check when a trial requires zero skips but names neither the reader nor its trigger. Name the person or command that inspects the saved Windows results, the cases it must find, and how it rejects missing or skipped cases. Preserve the normal roster's platform exclusions.
+2. **Give the reference command a startup path outside the test package.** `tests/verify_reference_graph.py` imports `_repo_root` in both invocation modes. Moving the file alone breaks the documented direct command before it reaches the export. Name the existing root resolver the moved command will use and exercise that entry point as well as the graph's invoking test.
+3. **Name the installation boundary check.** Layout ownership answers which files are allowed at a path. It cannot establish which files ship. Check the release keep list and resolved installer mappings for the new checker and JSON paths. If the checker goes under `dev/tools/`, give checkout-only tools explicit layout ownership while preserving the check for unowned files.
+
+I read the committed command, installer, and test entry points at `b5554f2bc`. I ran no permanent tests or release checks.
