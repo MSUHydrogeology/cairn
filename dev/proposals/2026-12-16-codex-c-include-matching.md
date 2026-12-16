@@ -1,16 +1,16 @@
 # Read C and C++ includes without retrying comment boundaries
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-16
-**Reviews**: none yet
+**Reviews**: proposal usual 6e15fb56f (Sol, 2026-12-16)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
 
 ## Decision summary
 
-Let the shared C and C++ reader match the comments before a header in one pass. Keep each header path, quote flag, source offset, and unresolved result unchanged.
+Let the shared C and C++ reader read the comments before a header without retrying how the comments are grouped. Keep each header path, quote flag, source offset, and unresolved result unchanged.
 
 ## Context
 
@@ -44,13 +44,6 @@ A changed link, a lost unresolved result, or another way to retry the same comme
 
 Preserved.
 
-## Review -- Sol -- 2026-12-16
+## Review outcomes
 
-**Tier**: usual
-
-1. **Should this happen as framed?** Removing the repeated group addresses the reported work while preserving the existing grammar. Any successful prefix of several comment groups also fits one span, since the old pattern already let that span extend past earlier closing markers.
-2. **How does it fit the project?** The C++ registration in `languages/cpp.py` delegates to `c_reader.include_links`. I compared both installed reader sources byte for byte and traced their lock entry. The proposal changes the matching cost and refreshes the existing digest without changing the Python template's accepted inputs or the lock schema.
-3. **Best alternative.** A separate parser could enforce comment boundaries, but would need a compatibility decision for directives the current matcher reads more loosely.
-4. **What would show it wrong.** A changed path, quote flag, offset, or unresolved result through either registration would falsify the compatibility claim. I read the two registrations and matcher. I ran no permanent tests for this proposal review.
-
-**Finding.** The Decision summary's “in one pass” overstates what changes. The lazy span in `languages/c.py` still considers candidate closing markers and checks whether a header follows. Replace that phrase with “without retrying how the comments are grouped.”
+1. Taken. The Decision summary distinguishes retrying comment groups from looking for a closing marker followed by a header. The reader still checks candidate closing markers.
