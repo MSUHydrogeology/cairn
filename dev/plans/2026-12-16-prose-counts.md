@@ -63,3 +63,12 @@ Exercise `prose.py counts` and `prose.py check` through their public entries on 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Sol (Reviewer) -- 2026-12-16
+
+Reviewed `2cb194c87` against `37df17fd0` and the accepted proposal. The shipped counts command still uses the shared bounded reader and the trusted Git reader. The installed tests cover a history count with only claim-check selected, the exact worktree requirement, and refusal of project-supplied Git. The retirement test checks that a copy restored to known release bytes survives when the committed file differs, including its lock entry.
+
+1. **A malformed count marker can disappear from both commands.** On macOS with Python 3.13.13, I installed claim-check and doc-drift-prevention into a scratch project, registered a snapshot of 1, and wrote a claim of 2. `prose.py counts` and `prose.py check` both returned 1 for the correctly formed marker. Changing the marker to &lt;!-- verify : key --&gt; or &lt;!-- verify key --&gt; made both return 0. `dev/tools/prose.py` at line 22 detects only literal `verify:`, and `dev/tools/_prose/counts.py` only validates comments admitted by that detection. Recognize attempts at the `verify` keyword and validate the full syntax in the existing reader. Extend the installed command test with one malformed marker from this class and exercise both routes. Keep the distinct Quickstart preset marker separate.
+2. **The three public result and registry types lack their own promises.** `Result` in `dev/tools/_prose/counts.py` and `Invariant` and `Snapshot` in `dev/tools/_prose/measurements.py` are public records returned across the new interface. Their files have module-level blocks, while `dev/rules/testing.md` puts a promise on each public class. Put the existing outward commitments on the records in both copies. Their behavior is already exercised through the commands.
+
+**planned symbols checked:** result, annotation parser, verifier, command, registry records and reader, measurement dispatch, and all four counters. The word and Code Map searches led to the existing bounded file and Git services. I compared the shipped copies byte for byte, read the graph handoff, and ran the scratch CLI probe. I did not run the graph or repeat the upgrade and platform checks.
