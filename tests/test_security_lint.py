@@ -253,7 +253,10 @@ def test_every_manifest_verbatim_py_is_scanned_by_some_path() -> None:
                 "templates/modules/team-gated/security.py",
                 "templates/modules/team-gated/_security/core/__init__.py",
                 "templates/modules/team-gated/_security/core/loading.py",
-                "templates/modules/team-gated/_security/content/__init__.py"):
+                "templates/modules/team-gated/_security/content/__init__.py",
+                "templates/modules/team-gated/_security/content/text.py",
+                "templates/modules/team-gated/_security/content/selection.py",
+                "templates/modules/team-gated/_security/content/report.py"):
         assert dev in targets, dev
     # No bare directory target (the no-`-r` footgun) -- every target is a file.
     for t in _scan_targets():

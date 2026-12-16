@@ -7,14 +7,14 @@ deletion sweep would otherwise remove a live surface unnoticed.
 Guards:
 - dev.tools._session.encoder._display_unsafe_code_point
 - dev.tools._session.encoder.encode_display
-- dev/tools/_security/content/__init__.py
+- dev/tools/_security/content/text.py
 - dev/tools/session.py
 - templates/skills/_lib/session.py
 - dev/tools/_session/**
 - templates/skills/_lib/_session/**
 
 Whole-file guard reasons:
-dev/tools/_security/content/__init__.py — computed-load
+dev/tools/_security/content/text.py — computed-load
 dev/tools/session.py — copy
 templates/skills/_lib/session.py — document
 dev/tools/_session/** — computed-load
@@ -62,7 +62,7 @@ def _load(path: Path, name: str):
 kernel = _load(KERNEL, "cairn_session_kernel_under_test")
 
 
-scan = _load(_CONTENT_SCAN, "cairn_content_scan_for_kernel")
+scan = _load(_CONTENT_SCAN, "cairn_content_scan_for_kernel").text
 
 
 class TestTheKernelIsSelfContained:

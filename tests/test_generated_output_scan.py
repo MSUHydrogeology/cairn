@@ -13,9 +13,9 @@ generated AGENTS.md + dev/ tree:
 
 Guards:
 - install._scaffold.slotmerge.substitute_tokens
-- templates/modules/team-gated/_security/content/__init__.py::scan_file
-- templates/modules/team-gated/_security/content/__init__.py::scan_text
-- templates/modules/team-gated/_security/content/__init__.py::_scan_imperative_override
+- templates/modules/team-gated/_security/content/text.py::scan_file
+- templates/modules/team-gated/_security/content/text.py::scan_text
+- templates/modules/team-gated/_security/content/text.py::_scan_imperative_override
 
 """
 

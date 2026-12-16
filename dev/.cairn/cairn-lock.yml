@@ -523,7 +523,7 @@
     },
     {
       "dst": "dev/tools/_intent/conflict.py",
-      "hash": "sha256:0118f8e907eda00ecde349358292e96202a4de4a3360226b06e71e047eab0fa7",
+      "hash": "sha256:f869732d2e386935a5c2370d43301ace83d8068d5538f16b8bb8c7872ca98b28",
       "src": "modules/team-gated/_intent/conflict.py",
       "verbatim": true
     },
@@ -769,13 +769,31 @@
     },
     {
       "dst": "dev/tools/_security/content/__init__.py",
-      "hash": "sha256:f0e270fa4c5f9e17ef535b991e02aa781f448d46130abadd1114fbdae36094e2",
+      "hash": "sha256:306f470325456007fd235bc67d642be996a2c9702ca1fa093773e0368b50220f",
       "src": "modules/team-gated/_security/content/__init__.py",
       "verbatim": true
     },
     {
+      "dst": "dev/tools/_security/content/report.py",
+      "hash": "sha256:853102d6823947b4f311c0c48a5c0c6b8dd8aacbd6629ecefdb59903420aaa44",
+      "src": "modules/team-gated/_security/content/report.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_security/content/selection.py",
+      "hash": "sha256:5a5a0fd7693d55199b0239fd1fe287e6243c0068d72e82efb424de95e197a827",
+      "src": "modules/team-gated/_security/content/selection.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_security/content/text.py",
+      "hash": "sha256:aadf53d6ed904e9665594581a10840405ed3bf8f6cf6d0f1116be50ea96c2b9c",
+      "src": "modules/team-gated/_security/content/text.py",
+      "verbatim": true
+    },
+    {
       "dst": "dev/tools/_security/core/__init__.py",
-      "hash": "sha256:e35901a911e6e898972dcd95a282a761453014c1bd1ec1cc5a66e7bdcb2c944b",
+      "hash": "sha256:32640b83850c39d432e51a6be1252f12f107302084fa0bed67ba168333843f15",
       "src": "modules/team-gated/_security/core/__init__.py",
       "verbatim": true
     },
@@ -1483,7 +1501,7 @@
     },
     {
       "dst": "dev/tools/archive.py",
-      "hash": "sha256:077d17f9ed27200737dd3ed66883df31bbcf44cb29b57b8260fab9cfa1760314",
+      "hash": "sha256:c12fdf69a1c25389d751c8d9be19727fe828c25809b2f05bf2accf8e3adc49ef",
       "src": "modules/default-on/archive.py",
       "verbatim": true
     },

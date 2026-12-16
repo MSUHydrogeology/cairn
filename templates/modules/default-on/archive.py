@@ -629,15 +629,19 @@ def _load_content_scan():
     """Load the sibling content scanner from its bytes, with no
     bytecode cache, registered so its dataclasses load; ``None`` when it is
     absent.  Any other failure raises."""
-    path = _HERE / "_security" / "content" / "__init__.py"
-    if not path.is_file():
-        return None
+    folder = _HERE / "_security/content"
     helper = _HERE / "tool_startup.py"
-    if not helper.is_file():  # a template copy: the shared helper in templates/skills/_lib
-        helper = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "tool_startup.py"
+    if _HERE.parts[-3:] == ("templates", "modules", "default-on"):
+        templates = next(p for p in _HERE.parents if p.name == "templates")
+        helper = templates / "skills/_lib/tool_startup.py"
+        folder = templates / "modules/team-gated/_security/content"
+    if not (folder / "__init__.py").is_file():
+        return None
     startup = runpy.run_path(str(helper))
-    return startup["load_source"](
-        "_cairn_archive_content_scan", path, path.read_bytes(), register=True,
+    root = startup["repo_root"]()
+    return startup["load_source_package"](
+        "_cairn_archive_content_scan", folder,
+        lambda name: startup["read_source"](folder / name, 1024 * 1024, root=root),
         attrs={"__cairn_startup_api__": startup})
 
 

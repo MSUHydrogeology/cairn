@@ -1699,6 +1699,12 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_security/core/loading.py", verbatim=True),
         InstallSpec("team-gated/_security/content/__init__.py",
                     "dev/tools/_security/content/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_security/content/text.py",
+                    "dev/tools/_security/content/text.py", verbatim=True),
+        InstallSpec("team-gated/_security/content/selection.py",
+                    "dev/tools/_security/content/selection.py", verbatim=True),
+        InstallSpec("team-gated/_security/content/report.py",
+                    "dev/tools/_security/content/report.py", verbatim=True),
         # The audit's policy inputs (audited-roots manifest,
         # reviewed-residual baseline, URL allowlist).  All verbatim -- policy
         # data, not token-substituted templates.  They install into dev/.cairn/

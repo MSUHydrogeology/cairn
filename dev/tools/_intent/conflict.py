@@ -874,11 +874,12 @@ def _load_content_scan():
     if not os.path.isfile(scanner):
         raise FileNotFoundError("content scanner absent")
     try:
-        with open(scanner, "rb") as handle:
-            source = handle.read()
         startup = runpy.run_path(helper)
-        module = startup["load_source"](
-            "_cairn_commit_content_scan", scanner, source, register=True,
+        folder = Path(scanner).parent
+        root = startup["repo_root"]()
+        module = startup["load_source_package"](
+            "_cairn_commit_content_scan", folder,
+            lambda name: startup["read_source"](folder / name, 1024 * 1024, root=root),
             attrs={"__cairn_startup_api__": startup})
     except Exception:
         raise RuntimeError("content scanner binding failed") from None

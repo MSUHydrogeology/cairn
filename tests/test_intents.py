@@ -17,8 +17,8 @@ Guards:
 - dev.tools._intent.conflict.lock_row_warnings
 - dev.tools._intent.conflict._staged_content_refusal
 - dev.tools._intent.shared.shared_intents_path
-- dev/tools/_security/content/__init__.py::check_commit_text
-- dev/tools/_security/content/__init__.py::home_path_pattern
+- dev/tools/_security/content/selection.py::check_commit_text
+- dev/tools/_security/content/text.py::home_path_pattern
 - dev.tools._intent.record_io.write_claim
 - dev.tools._intent.record_io.append_record
 - dev.tools._intent.record_io.write_release
@@ -1031,7 +1031,7 @@ def test_the_commit_hook_warns_when_a_staged_file_has_no_matching_lock_row(repo,
 def _scan_home(repo):
     """A usable home folder for the hook's environment: the one in ``HOME``, else
     the account database's; skip where neither is two levels deep outside /tmp."""
-    scan = runpy.run_path(str(ROOT / "dev/tools/_security/content/__init__.py"))
+    from dev.tools._security.content import text as scan
     candidates = [str(repo.root / "empty-home")]
     try:
         import pwd
@@ -1039,15 +1039,15 @@ def _scan_home(repo):
     except (ImportError, KeyError):
         pass
     for folder in candidates:
-        if scan["_home_usable"](os.path.realpath(folder)):
+        if scan._home_usable(os.path.realpath(folder)):
             return os.path.realpath(folder)
     pytest.skip("no usable home folder on this machine")
 
 
 def _with_scanner(repo, roots="dev\n"):
     scanner = repo.root / "dev/tools/_security/content/__init__.py"
-    scanner.parent.mkdir(parents=True)
-    shutil.copy2(ROOT / "dev/tools/_security/content/__init__.py", scanner)
+    shutil.copytree(ROOT / "dev/tools/_security/content", scanner.parent,
+                    ignore=shutil.ignore_patterns("__pycache__"))
     manifest = repo.root / "dev/.cairn/content_scan_roots.txt"
     manifest.parent.mkdir(parents=True, exist_ok=True)
     manifest.write_text("# content-scan-roots v1\n" + roots, encoding="utf-8")

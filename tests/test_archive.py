@@ -10,6 +10,8 @@ Guards:
 - dev/tools/archive.py
 - dev/tools/_bounded/files/regular.py::write_replacing
 - dev/tools/_security/content/__init__.py
+- dev/tools/_security/content/selection.py::check_commit_text
+- dev/tools/_security/content/text.py::home_path_pattern
 - tests/fixtures/redteam/malicious.txt
 
 Whole-file guard reasons:
@@ -431,14 +433,14 @@ _MARK = '<!-- cairn-accept: home-path reason="quoted on purpose" -->\n'
 
 @pytest.mark.parametrize("case", ["home-path", "planted-text", "marked", "scanner-absent"])
 def test_the_content_check_refuses_the_batch_before_anything_moves(repo, monkeypatch, capsys, case):
-    scan = runpy.run_path(str(ROOT / "dev/tools/_security/content/__init__.py"))
+    from dev.tools._security.content import text as scan
     home = os.path.realpath(str(Path.home()))
-    if not scan["_home_usable"](home):
+    if not scan._home_usable(home):
         pytest.skip("no usable home folder on this machine")
     if case != "scanner-absent":
         scanner = repo / "dev/tools/_security/content/__init__.py"
-        scanner.parent.mkdir(parents=True)
-        shutil.copy2(ROOT / "dev/tools/_security/content/__init__.py", scanner)
+        shutil.copytree(ROOT / "dev/tools/_security/content", scanner.parent,
+                        ignore=shutil.ignore_patterns("__pycache__"))
         (repo / "dev/.cairn").mkdir()
         (repo / "dev/.cairn/content_scan_roots.txt").write_text(
             "# content-scan-roots v1\ndev\n", encoding="utf-8")

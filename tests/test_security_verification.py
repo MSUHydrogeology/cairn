@@ -40,6 +40,8 @@ Guards:
 - install.verify_integrity.verify
 - templates/modules/team-gated/_security/verify/__init__.py::main
 - templates/modules/team-gated/_security/content/__init__.py
+- templates/modules/team-gated/_security/content/text.py
+- templates/modules/team-gated/_security/core/loading.py
 
 Whole-file guard reasons:
 templates/modules/team-gated/_security/network/api.py — program
@@ -48,6 +50,8 @@ dev/modules/security.md — copy
 templates/modules/team-gated/_security/verify/__init__.py — computed-load
 templates/modules/team-gated/security.md — copy
 templates/modules/team-gated/_security/content/__init__.py — document
+templates/modules/team-gated/_security/content/text.py — copy
+templates/modules/team-gated/_security/core/loading.py — copy
 
 Checks:
 - The dispatcher runs only the capabilities the adopter installed, each from
@@ -2125,6 +2129,10 @@ class TestHostileChildAndTamperedBindingThroughTheInstalledDispatcher:
         pytest.param("content-security", "linked-leaf",
                      "dev/.cairn/content_scan_residuals.txt",
                      id="content-member-linked"),
+        pytest.param("content-security", "edited", "dev/tools/_security/content/text.py",
+                     id="content-text-edited"),
+        pytest.param("content-security", "record-dropped", "dev/tools/_security/content/text.py",
+                     id="content-text-unrecorded"),
         pytest.param("content-security", "edited", "dev/tools/_security/core/loading.py",
                      id="content-loader-edited"),
         pytest.param("content-security", "record-dropped", "dev/tools/_security/core/loading.py",

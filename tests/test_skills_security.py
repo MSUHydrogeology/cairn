@@ -18,7 +18,7 @@ trusted activation `description`), so security is a first-class acceptance gate:
   no local path, IP, token, or maintainer alias.
 
 Guards:
-- templates/modules/team-gated/_security/content/__init__.py::scan_file
+- templates/modules/team-gated/_security/content/text.py::scan_file
 - templates.skills._lib._session.start.cmd_session_start
 - templates.skills._lib._session.end.cmd_session_end
 - templates.skills._lib._session.end._do_reflection

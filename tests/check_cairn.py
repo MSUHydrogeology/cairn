@@ -78,6 +78,7 @@ import ast
 import importlib.util
 import os
 import re
+import runpy
 import stat
 import sys
 from dataclasses import dataclass, field
@@ -138,8 +139,12 @@ def _load_module(name: str, path: Path, what: str):
 # scanner -- check_cairn runs the exact tools, no copies.
 _prose = _load_module('cairn_prose', _PROSE_SRC, 'prose tool')
 claim_check = _prose.load_command('claims')
-content_scan = _load_module(
-    'cairn_content_scan', _CONTENT_SCAN_SRC, 'content scanner')
+_startup = runpy.run_path(str(_CAIRN_SOURCE / 'templates/skills/_lib/tool_startup.py'))
+content_scan = _startup['load_source_package'](
+    'cairn_content_scan', _CONTENT_SCAN_SRC.parent,
+    lambda name: _startup['read_source'](
+        _CONTENT_SCAN_SRC.parent / name, 1024 * 1024, root=_CAIRN_SOURCE),
+    attrs={'__cairn_startup_api__': _startup})
 link_check = _prose.load_command('links')
 markdown_links = link_check.markdown
 # Loaded as a pair: verify_counts.verify_text does isinstance() against

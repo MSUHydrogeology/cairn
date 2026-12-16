@@ -14,7 +14,7 @@ Guards:
 - templates/modules/team-gated/security.py::main
 - templates/modules/team-gated/_security/core/__init__.py::dispatch
 - install._scaffold.config._MODULE_MAPPINGS
-- templates/modules/team-gated/_security/content/__init__.py
+- templates/modules/team-gated/_security/content/*.py
 - templates/modules/team-gated/_prose/diff.py
 - templates/modules/team-gated/_prose/replace.py
 - templates/modules/team-gated/prose_roots.txt
@@ -22,14 +22,14 @@ Guards:
 - templates/modules/team-gated/content_scan_residuals.txt
 - templates/modules/team-gated/content_scan_allowlist.txt
 - tests/fixtures/redteam/malicious.txt
-- templates/modules/team-gated/_security/content/__init__.py::_load_verified_git_read
-- templates/modules/team-gated/_security/content/__init__.py::check_commit_text
-- templates/modules/team-gated/_security/content/__init__.py::load_url_allowlist
-- templates/modules/team-gated/_security/content/__init__.py::scan_text
+- templates/modules/team-gated/_security/content/selection.py::_load_verified_git_read
+- templates/modules/team-gated/_security/content/selection.py::check_commit_text
+- templates/modules/team-gated/_security/content/text.py::load_url_allowlist
+- templates/modules/team-gated/_security/content/text.py::scan_text
 - templates/skills/_lib/tool_startup.py::load_git_reader
 
 Whole-file guard reasons:
-templates/modules/team-gated/_security/content/__init__.py — computed-load
+templates/modules/team-gated/_security/content/*.py — computed-load
 templates/modules/team-gated/_prose/diff.py — copy
 templates/modules/team-gated/_prose/replace.py — copy
 templates/modules/team-gated/prose_roots.txt — copy
@@ -56,9 +56,7 @@ from tests._repo_root import repository_root
 CAIRN_ROOT = repository_root(Path(__file__))
 sys.path.insert(0, str(CAIRN_ROOT))
 
-# content_scan is single-sourced as the shipped content-security module
-# script (templates/modules/team-gated/_security/content/__init__.py); load it from there
-#. check_cairn.py composes the same file.
+# Load the same shipped scanner package that check_cairn.py composes.
 CONTENT_SCAN_SRC = (
     CAIRN_ROOT / "templates/modules/team-gated/_security/content/__init__.py"
 )
@@ -74,11 +72,11 @@ scan_text = _content_scan.scan_text
 #: Module-private, and deliberately reached: the yielded-pattern-id shape is
 #: an internal signature a sibling plan must rebase onto, so it is pinned by
 #: a test rather than by a sentence in a Decision.
-_scan_unicode = _content_scan._scan_unicode
-_IGNORABLE_RANGES = _content_scan._IGNORABLE_RANGES
-_NONCHARACTER_RANGES = _content_scan._NONCHARACTER_RANGES
-_TAG_RANGE = _content_scan._TAG_RANGE
-_ASCII_GUARD = _content_scan._ASCII_GUARD
+_scan_unicode = _content_scan.text._scan_unicode
+_IGNORABLE_RANGES = _content_scan.text._IGNORABLE_RANGES
+_NONCHARACTER_RANGES = _content_scan.text._NONCHARACTER_RANGES
+_TAG_RANGE = _content_scan.text._TAG_RANGE
+_ASCII_GUARD = _content_scan.text._ASCII_GUARD
 
 REDTEAM = Path(__file__).resolve().parent / "fixtures" / "redteam"
 
@@ -112,7 +110,8 @@ class TestSourceCarriesNoRawInvisibles:
     code points it exists to catch."""
 
     def test_no_raw_banned_codepoints_in_source(self) -> None:
-        text = CONTENT_SCAN_SRC.read_text(encoding="utf-8")
+        text = "".join((CONTENT_SCAN_SRC.parent / name).read_text(encoding="utf-8")
+                       for name in _content_scan.PACKAGE_FILES)
         hits = sorted({hex(ord(c)) for c in text if ord(c) in _BANNED_CODEPOINTS})
         assert hits == [], f"raw banned code points in content_scan.py: {hits}"
         # This module is now itself a file whose fixtures ARE separator code
@@ -178,7 +177,8 @@ def test_content_security_module_installs_scanner_verbatim(tmp_path: Path) -> No
     assert rc == 0
     installed = tmp_path / "dev/tools/_security/content/__init__.py"
     launcher = tmp_path / "dev/tools/security.py"
-    assert installed.read_bytes() == CONTENT_SCAN_SRC.read_bytes(), "not verbatim"
+    for name in _content_scan.PACKAGE_FILES:
+        assert (installed.parent / name).read_bytes() == (CONTENT_SCAN_SRC.parent / name).read_bytes()
     assert (tmp_path / "dev/modules/security.md").is_file()
     assert not (tmp_path / "dev/tools/_security/sweep").exists()
     help_result = subprocess.run([sys.executable, "-I", str(launcher), "--help"],
@@ -530,7 +530,7 @@ class TestUnicodeIgnorable:
         token = "ad" + chr(0x3164) + "min"
         assert _ids(scan_text(token + "\n", scan_urls=False)) == {
             "unicode-ignorable"}
-        assert _content_scan._TOKEN_RE.findall(token) == [token]
+        assert _content_scan.text._TOKEN_RE.findall(token) == [token]
 
 
 class TestUnicodeTagIdSplit:
@@ -687,8 +687,8 @@ class TestUnicodeTableCoverage:
 # moving together.
 # ---------------------------------------------------------------------------
 
-_NO_LATIN_TWIN = _content_scan._NO_LATIN_TWIN
-_SCRIPT_RANGES = _content_scan._SCRIPT_RANGES
+_NO_LATIN_TWIN = _content_scan.text._NO_LATIN_TWIN
+_SCRIPT_RANGES = _content_scan.text._SCRIPT_RANGES
 
 
 def _hg(text: str) -> bool:
@@ -984,8 +984,8 @@ class TestExternalReviewerRowIsolation:
         ch = chr(0x2061)
         # Measured, against the scanner's own membership sets: the skip rule
         # cannot divert it, because it is in neither set.
-        assert ch not in _content_scan._ZERO_WIDTH
-        assert ch not in _content_scan._BIDI
+        assert ch not in _content_scan.text._ZERO_WIDTH
+        assert ch not in _content_scan.text._BIDI
         flags = scan_text("aa" + ch + "bb\n", scan_urls=False)
         assert _ids(flags) == {"unicode-ignorable"}, flags
 
@@ -1030,11 +1030,11 @@ def test_the_git_reader_loads_from_its_source_not_a_cached_copy(
     cache.parent.mkdir()
     py_compile.compile(str(planted), cfile=str(cache), doraise=True,
                        invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
-    monkeypatch.setattr(_content_scan, "_AUDIT_PATHS",
+    monkeypatch.setattr(_content_scan.selection, "_AUDIT_PATHS",
                         types.SimpleNamespace(git_folder=folder,
                                               startup_path=lib / "tool_startup.py"))
 
-    module = _content_scan._load_verified_git_read()
+    module = _content_scan.selection._load_verified_git_read()
 
     assert not marker.exists(), "a cached copy ran instead of the hashed source"
     assert hasattr(module.reads, "_VERSION_CACHE")
@@ -1073,8 +1073,8 @@ def test_home_path_check(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
     """The shared commit check flags this machine's home folder in each spelling."""
     monkeypatch.setitem(sys.modules, "pwd", None)  # only Path.home() names a folder
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: Path(home)))
-    real = _content_scan.os.path.realpath
-    monkeypatch.setattr(_content_scan.os.path, "realpath",
+    real = _content_scan.text.os.path.realpath
+    monkeypatch.setattr(_content_scan.text.os.path, "realpath",
                         lambda p: "/srv/alice" if p == "/home/alice" else real(p))
 
     hits, notes = _content_scan.check_commit_text(
@@ -1083,7 +1083,7 @@ def test_home_path_check(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
     assert len(hits) == expected_hits
     assert all(h[0] == name and h[2] == "home-path" for h in hits)
     if home == "/root":
-        assert notes == [_content_scan._NOTE_NO_HOME]
+        assert notes == [_content_scan.selection._NOTE_NO_HOME]
     else:
         assert notes == []
     assert "alice" not in "".join(notes)

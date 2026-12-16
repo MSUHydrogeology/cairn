@@ -15,14 +15,14 @@ Guards:
 - templates/modules/team-gated/prose.py
 - templates/modules/team-gated/_prose/links.py
 - templates/modules/team-gated/_prose/claims.py
-- templates/modules/team-gated/_security/content/__init__.py
+- templates/modules/team-gated/_security/content/*.py
 
 Whole-file guard reasons:
 tests/check_cairn.py — program
 templates/modules/team-gated/prose.py — computed-load
 templates/modules/team-gated/_prose/links.py — computed-load
 templates/modules/team-gated/_prose/claims.py — document
-templates/modules/team-gated/_security/content/__init__.py — document
+templates/modules/team-gated/_security/content/*.py — computed-load
 """
 
 from __future__ import annotations
@@ -77,7 +77,8 @@ def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
         "tests/check_cairn.py", "tests/measurements.py",
         "tests/verify_counts.py",
         "templates/modules/team-gated/_prose/claims.py",
-        "templates/modules/team-gated/_security/content/__init__.py",
+        *("templates/modules/team-gated/_security/content/" + name
+          for name in check_cairn.content_scan.PACKAGE_FILES),
         "templates/modules/team-gated/prose.py",
         "templates/modules/team-gated/_prose/__init__.py",
         "templates/modules/team-gated/_prose/links.py",
@@ -588,7 +589,7 @@ def test_the_release_check_fails_on_the_running_users_home_path(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys, case: str) -> None:
     """Every tracked file, archives and NUL-padded files included, is read for the home folder."""
     home = os.path.realpath(str(Path.home()))
-    if not check_cairn.content_scan._home_usable(home):
+    if not check_cairn.content_scan.text._home_usable(home):
         pytest.skip("no usable home folder on this machine")
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs/a.md").write_text("# a\n", encoding="utf-8")

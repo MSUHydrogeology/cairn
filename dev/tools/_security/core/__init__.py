@@ -10,7 +10,8 @@ PACKAGE_FILES = ("__init__.py", "loading.py")
 _PREFIX = "dev/tools/"
 _BOOTSTRAP = ("security.py", "_security/core/__init__.py", "_security/core/loading.py", "tool_startup.py")
 _SOURCE_LIMIT = 1024 * 1024
-_CONTENT = "_security/content/__init__.py"
+_CONTENT = tuple("_security/content/" + name for name in (
+    "__init__.py", "text.py", "selection.py", "report.py"))
 _SWEEP = tuple("_security/sweep/" + name for name in ("__init__.py",))
 _PROCESS = ("_bounded/inspection.py", *("_bounded/process/" + name for name in (
     "__init__.py", "supervision.py", "jobs.py", "posix.py", "windows.py")))
@@ -28,10 +29,10 @@ _GIT_READ = tuple("_git_read/" + name for name in (
     "__init__.py", "state.py", "paths.py", "worker.py", "reads.py", "hook_index.py"))
 _KERNEL = (*_PROCESS, *_FILES, *_GIT_READ)
 _COMMAND_FILES = {
-    "content": (*_KERNEL, _CONTENT),
+    "content": (*_KERNEL, *_CONTENT),
     "sweep": (*_KERNEL, *_SWEEP),
     "audit": (
-        *_KERNEL, _CONTENT, "_security/languages/__init__.py",
+        *_KERNEL, *_CONTENT, "_security/languages/__init__.py",
         "_security/languages/python/__init__.py", "_security/audit/__init__.py",
     ),
     "verify": (*_PROCESS, "_security/verify/__init__.py"),
