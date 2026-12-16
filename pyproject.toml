@@ -134,6 +134,7 @@ patterns = [
     "test_git_read_routes",
     "test_prose_tools",
     "test_check_release_publication",
+    "test_release_tool_components",
     "test_code_map",
 ]
 
@@ -154,7 +155,6 @@ patterns = [
     "test_profile_grammar",
     "test_manifest",
     "test_release_members_components",
-    "test_release_tool_components",
     "test_python_floor",
     "test_cairn_prefix_links",
     "test_core_dev_folders",
