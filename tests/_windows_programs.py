@@ -90,9 +90,15 @@ def compile_stand_in_source(compiler: Path, source: Path, output: Path, *, timeo
     Promises:
     - Compile the source into the requested executable or fail setup with compiler output.
     """
-    compiled = subprocess.run(
-        [str(compiler), "/nologo", "/out:" + str(output), str(source)],
-        stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, check=False)
+    try:
+        compiled = subprocess.run(
+            [str(compiler), "/nologo", "/out:" + str(output), str(source)],
+            stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, check=False)
+    except subprocess.TimeoutExpired as error:
+        diagnostics = (error.stdout or b"") + (error.stderr or b"")
+        if diagnostics:
+            error.add_note(diagnostics.decode("utf-8", "replace"))
+        raise
     assert compiled.returncode == 0 and output.is_file(), (
         f"{compiler} failed to build {output} (exit {compiled.returncode})\n"
         + (compiled.stdout + compiled.stderr).decode("utf-8", "replace")
