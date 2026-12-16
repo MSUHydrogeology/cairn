@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-package-initializers.md
 **Proposal costs**: omit
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual e43b44a96 (Codex, 2026-12-15); plan security 75b8070a2 (Codex, 2026-12-15)
@@ -85,6 +85,18 @@ Preserved for sweep. No doctrine change, new admission, network permission, expa
 - Exercise the command, POSIX shim and native Windows relay. With absent or conflicting disk copies require the named entry and successful captured reads. Omit a required member and its hash together despite a good disk copy, then separately alter bytes under the original hash. Require refusal before the affected code runs. Check generated sizes.
 - Extend the altered-source loop in `tests/release/test_security_check.py` to every sweep member. Require no execution marker, success after restoration and use of captured policy after disk substitution. Keep installer and release checks at their existing triggers.
 - Use the graph for affected checks on applicable hosts. Resolve missing Promises and incomplete comparisons. Record commands, interpreters, planted cases, results and gaps. Run the standing prose gates.
+
+## Implementation evidence
+
+I committed the sweep in `4c53bccdb`. On macOS with Cairn Python 3.13.13 I compared the 35 public functions and classes with the original, including signatures where available. The six files in both packages matched. Each load shared its own exception classes. I checked both admission records against the evidence ledger. The release checker verified the six committed sources and the initializer and policy hashes. A policy bound after loading took precedence over disk.
+
+I ran disposable Python probes through the checked command loader. A conflicting and then missing policy module on disk did not displace the captured one. After a suppression refusal the same package ran with a new invocation ID and recorded only version, common directory, configuration and commit reads. With a fake scanner on a committed fixture the sweep returned 5 in reduced mode and 0 with an admitted digest. A wrong digest allowed only the version call. Both trial legs measured clean, planted and invalid arguments. The first sandboxed trial could not bind the loopback listener. The permitted rerun passed.
+
+The POSIX shim measured 272,814 bytes and the generated Windows program 513,744 bytes with trial history supplied. Both read the Git version on macOS. In each program I removed one encoded member and its hash, changed its bytes under the original hash, and changed only the hash in separate trials. I checked each changed field. Each damaged program exited 3 with an empty operation log. I did not run the native Windows relay.
+
+The coordinator checked fresh installs and upgrades from `d5be34fe9` at `4c53bccdb` with Cairn Python 3.13.13 on macOS. Integrity matched 84 scientific-starter and 244 solo-greenfield records. Staging identified all six and fourteen occupied destinations respectively. Apply refused without changing installed files. The installed commands, twins and clean and planted text checks passed.
+
+`python -B dev/tools/test_graph.py coverage 5828fd189 4c53bccdb` listed 64 candidate files with no incomplete comparison or missing Promises. Integrity matched 254 recorded files in Cairn. Layout, claims, links, snippets, neutrality and whitespace checks passed. I ran no permanent tests or release cut. The coordinator owns the grouped graph and native checks.
 
 ## Plan costs
 
