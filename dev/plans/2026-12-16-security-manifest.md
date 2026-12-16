@@ -57,3 +57,13 @@ Hold all graph runs until all six plans are implemented. Then use the shared sel
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Sol -- 2026-12-16
+
+I found no implementation defect in the manifest change at `2cb194c87`. I read the former table at `37df17fd0` as a Python literal and matched all 13 paths, owners and reasons to the JSON. The public `required_files` reader returned those paths plus the marker, matching the unchanged 14-file Mac must-pass list. The marker still supplies an independent expected set and pins the release policy digest.
+
+On Mac with Cairn Python 3.13.13, I called `required_files` on disposable data. A valid default family and the explicit adopter list passed. A repeated key, a test path redirected to another test, and an empty family each raised `CheckError`. The repeated key reached the existing bounded JSON parser. The two forms of validation remain separate. I also listed an independent ZIP made with `git archive --format=zip` and the tested revision’s committed release keep list. Its 536 entries excluded both manifest names. I checked the adopter-install assertion by reading the test.
+
+**Coverage.** I compared the byte-identical Consumer copies and their committed fixture’s valid case, changed-manifest refusal and changed-tier refusal. The documented Consumer command uses the checker from the starting commit, so an older starting tree still gets its own manifest check. The parallel-start fixture now uses the same copied `conftest.py` for both refused modes and its successful serial control. It checks whether either collection or the test body started. The handoff lists the relevant guards and callers. I did not run permanent tests or the release-only comparator, port tests or signed-tag ZIP check.
+
+**Planned symbols checked:** `required_files`, `_graph_reader`, `_security_family`. I traced the comparator's reader calls and repeated the strict JSON reader search, using `formats.load_json` as a known match. The changed public reader carries Promises. Both new helpers stay private to the comparator.
