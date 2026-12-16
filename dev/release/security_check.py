@@ -991,7 +991,9 @@ def run_bandit() -> int:
     return 0
 
 
-_SWEEP_RUNNER_PATH = "dev/tools/_security/sweep/__init__.py"
+_SWEEP_DIR = "dev/tools/_security/sweep/"
+_SWEEP_PATHS = tuple(_SWEEP_DIR + name for name in ("__init__.py",))
+_SWEEP_RUNNER_PATH = _SWEEP_PATHS[0]
 _SECURITY_LAUNCHER_PATH = "dev/tools/security.py"
 _STARTUP_PATH = "dev/tools/tool_startup.py"
 _GIT_READER_DIR = "dev/tools/_git_read/"
@@ -1020,18 +1022,19 @@ def _load_portable_sweeps_runner(root: Path, sources: Mapping[str, bytes]):
     git_read = startup["load_git_reader"](
         folder, startup_source=startup_source, services=services,
         sources={rel.removeprefix(_GIT_READER_DIR): sources[rel] for rel in _GIT_READER_PATHS})
-    runner_source = sources[_SWEEP_RUNNER_PATH]
-    return startup["load_source"](
-        "_cairn_portable_sweeps", root / _SWEEP_RUNNER_PATH, runner_source, register=True,
-        attrs={"__cairn_startup_api__": startup, "__cairn_startup_source__": startup_source,
-               "__cairn_git_read__": git_read, "__cairn_sweep_source__": runner_source})
+    return startup["load_source_package"](
+        "_cairn_portable_sweeps", root / _SWEEP_DIR,
+        {rel.removeprefix(_SWEEP_DIR): sources[rel] for rel in _SWEEP_PATHS},
+        startup_source=startup_source,
+        attrs={"__cairn_startup_api__": startup, "__cairn_git_read__": git_read,
+               "__cairn_sweep_source__": sources[_SWEEP_RUNNER_PATH]})
 
 
 def _verified_release_sweep_inputs(root: Path, head: str):
     """Load the candidate runner and validate the explicit candidate policy."""
     root = root.resolve(strict=True)
     committed = _committed_blobs(root, head)
-    executable_paths = (_SECURITY_LAUNCHER_PATH, _SWEEP_RUNNER_PATH, _STARTUP_PATH,
+    executable_paths = (_SECURITY_LAUNCHER_PATH, *_SWEEP_PATHS, _STARTUP_PATH,
                         *_GIT_READER_PATHS, *_SERVICE_PATHS)
     for rel in (*executable_paths, _RELEASE_SWEEP_POLICY_PATH):
         entry = committed.get(rel)

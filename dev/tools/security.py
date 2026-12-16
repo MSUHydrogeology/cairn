@@ -25,7 +25,7 @@ def _tool_dir():
 
 
 _TOOL_DIR = _tool_dir()
-_CORE = "_security/core/__init__.py"
+_CORE = ("__init__.py", "loading.py")
 _SOURCE_LIMIT = 1024 * 1024
 _LOCK_LIMIT = 16 * 1024 * 1024
 _COMMANDS = {
@@ -90,11 +90,11 @@ def _startup(command):
     if template:
         kernel_dir = Path(os.path.abspath(_TOOL_DIR / "../../skills/_lib"))
     startup_path = kernel_dir / "tool_startup.py"
-    core_path = _TOOL_DIR / _CORE
+    core_dir = _TOOL_DIR / "_security/core"
     audit_records = None
     if verified is not None:
         startup_source = verified["dev/tools/tool_startup.py"]
-        core_source = verified["dev/tools/" + _CORE]
+        core_sources = {name: verified["dev/tools/_security/core/" + name] for name in _CORE}
     else:
         startup_source = _read_bootstrap(startup_path)
         if command == "audit" and not template:
@@ -115,13 +115,17 @@ def _startup(command):
         startup = runpy.run_path(
             str(helper), init_globals={"__cairn_startup_file__": str(startup_path)})
     if verified is None:
-        core_source = startup["read_source"](core_path, _SOURCE_LIMIT)
-        if audit_records is not None:
-            name = core_path.relative_to(root).as_posix()
-            if audit_records.get(name) != "sha256:" + hashlib.sha256(core_source).hexdigest():
-                raise ValueError("changed audit bootstrap")
-    core = startup["load_source"](
-        "_cairn_security_core", core_path, core_source,
+        core_sources = {}
+        for name in _CORE:
+            path = core_dir / name
+            data = startup["read_source"](path, _SOURCE_LIMIT)
+            if audit_records is not None:
+                rel = path.relative_to(root).as_posix()
+                if audit_records.get(rel) != "sha256:" + hashlib.sha256(data).hexdigest():
+                    raise ValueError("changed audit bootstrap")
+            core_sources[name] = data
+    core = startup["load_source_package"](
+        "_cairn_security_core", core_dir, core_sources, startup_source=startup_source,
         attrs={"__cairn_startup_api__": startup})
     return core, verified, audit_records, startup_source
 

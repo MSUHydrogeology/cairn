@@ -17,7 +17,8 @@ ENGINE_CONTRACT = "1"
 #: The complete member set.  ``__init__.py`` is included because a copy of the
 #: engine that lost its package marker is not importable at all, and naming it
 #: keeps this list the single answer to "what does a complete engine contain".
-ENGINE_MEMBERS = ("__init__.py", "policy.py", "net.py", "report.py")
+PACKAGE_FILES = ("__init__.py", "policy.py", "net.py", "report.py")
+ENGINE_MEMBERS = PACKAGE_FILES
 
 _ENGINE_INCOMPLETE_CODE = "engine_incomplete"
 

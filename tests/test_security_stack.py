@@ -19,6 +19,8 @@ Contracts pinned here:
 * the writing upgrade paths refuse (exit 2); ``--plan`` still returns 0.
 
 Guards:
+- templates/modules/team-gated/_security/core/loading.py::load_command
+- templates/modules/team-gated/_security/core/__init__.py::command_source_paths
 - dev/tools/_security/content/__init__.py::main
 - templates/modules/team-gated/_security/content/__init__.py::AuditError
 - templates/modules/team-gated/_security/content/__init__.py::audit
@@ -867,10 +869,9 @@ def load_security_source(command, *, launcher=None):
     launcher = launcher or _TEAM_GATED / "security.py"
     tools = _load("security_fixture_launcher", launcher)
     core, verified, _, startup_source = tools._startup(command)
-    names = core._COMMAND_FILES[command]
-    startup = core.__cairn_startup_api__
-    sources = core._load_command_sources(names, launcher.parent, startup, verified, None)
-    return core._load_modules(sources, startup, verified, startup_source)
+    return core.load_command(
+        command, launcher.parent, core.__cairn_startup_api__, verified, None, startup_source,
+        command_source_paths=core.command_source_paths, load_network_policy=core.load_network_policy)
 
 
 class AuditFixture:

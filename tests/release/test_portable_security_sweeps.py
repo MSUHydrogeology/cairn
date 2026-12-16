@@ -3229,7 +3229,7 @@ def _cli_sweep(tmp_path: Path, target: Path, *, tool: dict | None = None,
     tools = runner.parent
     shutil.copytree(CAIRN_ROOT / "dev/tools/_session", tools / "_session",
                     dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
-    for rel in ("security.py", "_security/core/__init__.py"):
+    for rel in ("security.py", "_security/core/__init__.py", "_security/core/loading.py"):
         installed = tools / rel
         installed.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(CAIRN_ROOT / "dev/tools" / rel, installed)

@@ -77,6 +77,8 @@ from pathlib import Path
 from typing import Any, Iterator, NamedTuple
 
 
+PACKAGE_FILES = ("__init__.py",)
+
 _HERE = Path(__file__).resolve().parent
 _ROOT_API = globals().get("__cairn_startup_api__")
 if _ROOT_API is None:

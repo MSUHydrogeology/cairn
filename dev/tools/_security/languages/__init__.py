@@ -5,6 +5,8 @@
 """Fixed language selection for the security audit."""
 from __future__ import annotations
 
+PACKAGE_FILES = ("__init__.py", "python/__init__.py")
+
 # Aggregate exit tiers -- a DISTINCT space (never collides with a component's
 # 0/1/2/3 or 127). Precedence: degraded > findings > incomplete > clean.
 _AGG_CLEAN = 0

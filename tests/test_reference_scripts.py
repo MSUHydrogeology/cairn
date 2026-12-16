@@ -28,6 +28,7 @@ Guards:
 - templates/modules/team-gated/_prose/snippets.py
 - templates/modules/team-gated/security.py
 - templates/modules/team-gated/_security/core/__init__.py
+- templates/modules/team-gated/_security/core/loading.py
 - templates/modules/team-gated/_security/content/__init__.py
 - templates/modules/team-gated/prose.py
 - templates/modules/team-gated/_prose/__init__.py
@@ -66,6 +67,7 @@ templates/modules/team-gated/_prose/markdown.py — copy
 templates/modules/team-gated/_prose/snippets.py — copy
 templates/modules/team-gated/security.py — copy
 templates/modules/team-gated/_security/core/__init__.py — copy
+templates/modules/team-gated/_security/core/loading.py — copy
 templates/modules/team-gated/_security/content/__init__.py — copy
 templates/modules/team-gated/prose.py — copy
 templates/modules/team-gated/_prose/__init__.py — copy
@@ -168,6 +170,7 @@ _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
     "content-security": [
         ("team-gated/security.py", "dev/tools/security.py"),
         ("team-gated/_security/core/__init__.py", "dev/tools/_security/core/__init__.py"),
+        ("team-gated/_security/core/loading.py", "dev/tools/_security/core/loading.py"),
         ("team-gated/_security/content/__init__.py", "dev/tools/_security/content/__init__.py"),
         ("team-gated/prose.py", "dev/tools/prose.py"),
         ("team-gated/_prose/__init__.py", "dev/tools/_prose/__init__.py"),

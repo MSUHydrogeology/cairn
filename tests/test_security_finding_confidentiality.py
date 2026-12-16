@@ -1295,7 +1295,7 @@ def install_dispatcher(root: Path, *, capability_dst: str, policy_dst: str,
     shutil.copy(DISPATCHER_SRC, verifier)
     shutil.copytree(REPO_ROOT / "templates/skills/_lib/_bounded", tools / "_bounded",
                     ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
-    members = ("security.py", "tool_startup.py", "_security/core/__init__.py",
+    members = ("security.py", "tool_startup.py", "_security/core/__init__.py", "_security/core/loading.py",
                "_security/network/__init__.py", "_security/network/policy.py",
                "_security/network/net.py", "_security/network/report.py")
     paths = [*(f"dev/tools/{name}" for name in members), capability_dst]

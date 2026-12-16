@@ -82,7 +82,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ..core import command_source_paths, load_network_policy
+PACKAGE_FILES = ("__init__.py",)
+# The loader supplies command_source_paths and load_network_policy.
 
 _REPO_ROOT = __cairn_startup_api__["repo_root"]()
 _LOCKFILE_REL = "dev/.cairn/cairn-lock.yml"

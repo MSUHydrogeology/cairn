@@ -264,6 +264,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+PACKAGE_FILES = ("__init__.py",)
+
 _HERE = Path(__file__).resolve().parent
 
 

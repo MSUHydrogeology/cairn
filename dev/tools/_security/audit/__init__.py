@@ -14,10 +14,14 @@ import tempfile
 from pathlib import Path
 from typing import NamedTuple
 
-from .. import content
-from ..core import command_source_paths
-from ..languages import AuditDegraded, plugin_for
-from ..languages import _AGG_CLEAN, _AGG_DEGRADED, _AGG_FINDINGS, _AGG_INCOMPLETE
+PACKAGE_FILES = ("__init__.py",)
+# The loader supplies content, command_source_paths, and this language package.
+AuditDegraded = languages.AuditDegraded
+plugin_for = languages.plugin_for
+_AGG_CLEAN = languages._AGG_CLEAN
+_AGG_DEGRADED = languages._AGG_DEGRADED
+_AGG_FINDINGS = languages._AGG_FINDINGS
+_AGG_INCOMPLETE = languages._AGG_INCOMPLETE
 
 _REPO_ROOT = __cairn_startup_api__["repo_root"]()
 _LOCKFILE = _REPO_ROOT / "dev/.cairn/cairn-lock.yml"

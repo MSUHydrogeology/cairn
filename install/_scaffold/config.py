@@ -1695,6 +1695,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec("team-gated/security.py", "dev/tools/security.py", verbatim=True),
         InstallSpec("team-gated/_security/core/__init__.py",
                     "dev/tools/_security/core/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_security/core/loading.py",
+                    "dev/tools/_security/core/loading.py", verbatim=True),
         InstallSpec("team-gated/_security/content/__init__.py",
                     "dev/tools/_security/content/__init__.py", verbatim=True),
         # The audit's policy inputs (audited-roots manifest,

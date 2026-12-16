@@ -231,8 +231,10 @@ def _security_sources(layout: str, command: str) -> tuple[str, dict[str, bytes]]
     launcher, data = _source(layout, "security.py")
     files = {launcher: data}
     for name in ("core", command):
-        rel, data = _source(layout, f"_security/{name}/__init__.py")
-        files[rel] = data
+        directory = (ROOT / "dev/tools" if layout == "installed" else TEAM) / "_security" / name
+        for member in directory.glob("*.py"):
+            rel, data = _source(layout, f"_security/{name}/{member.name}")
+            files[rel] = data
     kernel = Path("dev/tools" if layout == "installed" else "templates/skills/_lib")
     for source in (ROOT / kernel / "_session").glob("*.py"):
         files[(kernel / "_session" / source.name).as_posix()] = source.read_bytes()
@@ -889,9 +891,8 @@ def test_a_cached_copy_of_the_git_reader_never_runs(
     shutil.copy(tool, tools / tool.name)
     if tool.name == "security.py":
         for name in ("core", "sweep"):
-            rel = Path("_security") / name / "__init__.py"
-            (tools / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(TEAM / rel, tools / rel)
+            rel = Path("_security") / name
+            shutil.copytree(TEAM / rel, tools / rel, ignore=shutil.ignore_patterns("__pycache__"))
     for extra in extras:
         shutil.copytree(extra, tools / extra.name,
                         ignore=shutil.ignore_patterns("__pycache__"))

@@ -1982,7 +1982,9 @@ def _install_hostile_runner(tmp_path: Path, module_id: str, script: str) -> Path
     """A real install whose runner is ``script``, hash-bound in the lockfile."""
     target = _g_scaffold(tmp_path, ["security-verification", module_id])
     runner_dst = _HOSTILE_RUNNER_DST[module_id]
-    data = (script + "\ndef main(argv=None):\n    return 0\n").encode("utf-8")
+    original = (target / runner_dst).read_text(encoding="utf-8")
+    replacement = "\ndef main(argv=None):\n" + textwrap.indent(script, "    ") + "\n    return 0\n"
+    data = (original + replacement).encode("utf-8")
     (target / runner_dst).write_bytes(data)
     lock = _lockfile_object(target)
     _record_digest(lock, runner_dst, data)
@@ -2123,6 +2125,10 @@ class TestHostileChildAndTamperedBindingThroughTheInstalledDispatcher:
         pytest.param("content-security", "linked-leaf",
                      "dev/.cairn/content_scan_residuals.txt",
                      id="content-member-linked"),
+        pytest.param("content-security", "edited", "dev/tools/_security/core/loading.py",
+                     id="content-loader-edited"),
+        pytest.param("content-security", "record-dropped", "dev/tools/_security/core/loading.py",
+                     id="content-loader-unrecorded"),
         pytest.param("content-security", "edited", "dev/tools/tool_startup.py",
                      id="content-root-helper-edited"),
         pytest.param("content-security", "record-dropped",
