@@ -53,3 +53,9 @@ Run the graph selector and coverage report on the committed implementation. Use 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Terra (Reviewer) -- 2026-12-16
+
+I found no plan finding. The accepted proposal requires removal of the launcher and exception, preservation of native marks, collision checks and release fixture assertions; the work and verification sections account for those outcomes. I checked the current `tests/conftest.py` option and refusal, the release fixture's option and argument, and the graph runner and plugin's separate shuffle path. The temporary marker check would expose execution through the retired option or an ordinary plain run. The plan keeps the release stopped.
+
+I read the plan against the accepted proposal and inspected the named paths. I searched the quality gate, shuffle, control and fixture references; historical release evidence also contains old commands and is not a current instruction. I did not run permanent tests or a release check. I did not independently verify the static move's in-progress changes, and the separate Security Review addresses the protected control.
