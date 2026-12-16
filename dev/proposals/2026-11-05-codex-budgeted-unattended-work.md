@@ -1,4 +1,4 @@
-# Budgeted unattended work for v0.9
+# Budgeted unattended work
 
 **Author**: Codex Terra (proposal author; medium)
 **Status**: accepted
@@ -7,18 +7,17 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-05
 **Reviews**: proposal usual 9b3da7cd0 (Codex GPT-6.1 Terra, 2026-11-06); proposal security fe8de01b8 (Codex GPT-6.1 Sol, 2026-11-06)
-**In brief**: Consider a cooperative spending guard and a conditional, bounded unattended loop after v0.7 measurement and continuation trials.
+**In brief**: The Maintainer deferred the spending guard and unattended loop on 2026-12-15.
 **Elapsed**: unknown
 **Tokens**: unknown
 
 ## Decision summary
 
-For v0.9, propose a spending guard before unattended items and, only if the
-Maintainer later chooses to keep it, a bounded launcher for those items. The
-guard is not a provider billing cap: forged logs and work already underway
-can exceed its limit. v0.7 loses unattended launches, not the safeguards on
-its advisory continuation work. Scheduling this proposal authorizes neither
-implementation nor activation, private collection, or host configuration.
+The Maintainer accepted this proposal for planning and later deferred it.
+Revisit it when the Maintainer schedules unattended work. The proposed
+guard would check spending before each item. Work already underway or
+inaccurate logs could still put total spending over the limit. Keeping
+the optional launcher remains a separate decision.
 
 ## Context
 
@@ -120,3 +119,9 @@ The two proposal passes and their author dispositions are complete; the Maintain
 This accepts the proposal for v0.9 planning (guard-first path with A–C; keeping the D launcher remains a separate later Maintainer choice). It authorizes no implementation, activation, private collection, or host configuration now. New recurring human operations at acceptance: zero; if D is later kept and configured, the caller reviews and supplies the approved settings digest when settings change.
 
 **Elapsed:** under 1 minute. **Tokens:** unknown.
+
+## Decision — Maintainer (scribed by Codex) — 2026-12-15
+
+**Deferred.**
+
+> Defer the budget guard on an unattended loop, and archive its proposal as deferred (or whatever the closest status is).
