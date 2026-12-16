@@ -82,3 +82,20 @@ Reconcile the verifier’s credential promise and the registry’s documented lo
 
 1. Verifier line 65 promises no child receives a credential. Rule 7(c) in `install/SAFETY.md` makes the same claim. Lines 217–225 and 814–825 pass values for names derived from the validated local API policy. Match both descriptions to the existing exception. Keep deployed credentials, unrelated variables, and proxies excluded. Preserve the positive and negative assertions at test lines 1611–1695 and 2072 onward.
 2. `templates/modules/team-gated/security.md` line 230 and its installed copy locate the registry inside the dispatcher file. Verifier lines 321–323 say that file also validates the reply. Update the guide and source references to identify the registry, binding, and reply validation owners. Retain the full designation and admission duties where the plan specifies them.
+
+## Plan review -- Codex (Security Review) -- 2026-12-15
+
+Preserve the positive content control for the verifier and the independent inventory of installed network files.
+
+**Foundations**
+
+1. **What already exists?** I checked Code Map and searched the committed commands at `d5be34fe9`. The registry separates selected checks from admitted ones. The parent binds the entry digest and passes the captured engine to the policy parser and child. Keep that sequence when extracting `validate_reply`.
+2. **Is the arc complete?** The plan covers all three files bearing the review designation. I traced the independent integrity check in `tests/test_security_verification.py` and found two fixture dependencies below.
+3. **Is there a simpler set of changes, including fewer tests?** Adapt the existing controls. Keep the network inventory independent of the installer and of `ENGINE_MEMBERS`.
+
+**Findings**
+
+1. `_install_hostile_runner` in `tests/test_security_verification.py` replaces the entire content initializer with a script and refreshes its digest. The loading plan introduces a mandatory literal `PACKAGE_FILES`. Without it, startup refuses the positive `control-content` case before its execution marker, so an absent marker in a damaged case proves little. When switching loaders, retain the complete installed content package and substitute only its command function. Check that the control reports clean and writes the marker. Keep the damaged cases requiring no launch.
+2. `tests/test_security_capability_install.py` line 221 counts only the six existing network destinations. Its manifest test would still pass with the new engine missing. Add `engine` to that independent set and move the `verify_engine_complete` Guard at line 20 to its owner. Include this protected file in the affected checks. Keep the existing collision and changed-member refusals.
+
+I read the plan, implementation, and controls. I ran no permanent tests, child commands, or network checks. Installed behavior after the split remains unverified.
