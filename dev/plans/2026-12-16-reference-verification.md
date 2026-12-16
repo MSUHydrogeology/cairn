@@ -61,3 +61,11 @@ At the combined handoff, use the graph-selected reference component and CLI chec
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Sol -- 2026-12-16
+
+1. An aborted native test can count as a detected solver fault. `_check_breaks` requires a failed file at the edit commit and looks for individual failure evidence only for Python. `read_report` accepts an empty report or closes a truncated one. `validate_report` turns a missing file report or case outcome into failure evidence for the graph. In a disposable Python 3.13.13 probe using the committed report reader and classifier, the C verifier accepted two modeled fresh file failures with zero completed native cases. Require an explicit failed outcome for the intended case from each native run, tied to the edit commit. Show that an aborted run without the case outcome is refused, alongside a planted solver fault the case detects. [Reference command](../../reference-model/reference_cli.py) · [Native build](../tools/_test_graph/languages/build.py) · [Native report validation](../tools/_test_graph/languages/launch.py)
+
+Planned symbols checked: `main`, `verify`, `_test_graph`, `_check_states`, `_commit_edit`, `_check_skips`, `_check_breaks`, the three package checks, `_rows`, `_check_tables`, and the planned fault, skip and package data. The comparison shares the existing run command and its build path. The new `_TABLES` constant groups the existing tolerance tuples with their required headers. The changed public command and run interfaces have Promises blocks. The old symbol guards in the coverage handoff were unresolved under the listed root. `7139e06ae` points the component and release tests at their actual file loading and execution routes.
+
+The implementer’s standalone Python check at `16f80378e` records three passing files and case selection and reuse. The before and after persistent repository revisions match. The supplied controls show that Python fixture setup alone cannot qualify and that either table producer can trigger a NaN refusal. The Mac release roster contains the production caller. I ran no permanent test file, release caller or native translation.
