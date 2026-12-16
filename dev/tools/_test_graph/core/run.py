@@ -13,9 +13,9 @@ Promises:
   canaries and failure spread. A failure spreads through direct users once.
   Cross-platform named runs apply the host roster to tests and canaries.
 - Preview and execution use the same preparation. Preview writes no evidence.
-  Ordinary whole-graph launches, and named launches over the routine limit,
-  require approval in the current invocation that states their exact file
-  count; a later batch past that count stops for a new approval. The count is
+  Pass the exact preview count for ordinary whole-graph launches and named
+  launches over the routine limit. A later batch that needs approval stops
+  if it exceeds the count in the invocation. The count is
   the files the caller asked for; the canary files the graph adds to accept an
   environment are counted apart, under a ceiling of their own equal to the limit.
 - When the only difference from the accepted environment is Cairn's own runner
@@ -954,7 +954,7 @@ def _whole_graph(plan, launches):
 
 
 def _approval_count(plan, launches, limit):
-    """Return the file count an approval states: the caller's files, with the canaries only when they alone pass the limit."""
+    """Return the flag's file count, including added canaries only when they alone exceed the limit."""
     added = launches & plan.added
     return len(launches) if len(added) > limit else len(launches - added)
 
@@ -980,15 +980,18 @@ def _scope_refusal(plan, launches, limit, approved, *, exact=True):
     """
     count = _approval_count(plan, launches, limit)
     whole_graph = _whole_graph(plan, launches)
-    ask = (f'Ask the Maintainer to approve this host and these {count} files, '
-           f'then {_scope_approval_step(plan, launches, limit)}')
+    guidance = f'Check the files and count with --preview, then {_scope_approval_step(plan, launches, limit)}.'
+    if whole_graph:
+        guidance = f'Run the whole graph only when the Maintainer calls for it. {guidance}'
+    if count > limit:
+        guidance = ('Get direct Maintainer approval to exceed the routine limit for this work on this host. '
+                    'Reuse existing approval if it covers the files and host. ' + guidance)
     if approved is not None and exact and approved != count:
-        return f'--maintainer-approved {approved} does not match this run of {count} test files. {ask}'
+        return f'--maintainer-approved {approved} does not match this run of {count} test files. {guidance}'
     if approved is not None and not exact and count > approved and _needs_approval(plan, launches, limit):
-        return f'this run would grow to {count} test files, past the approved {approved}. {ask}'
+        return f'this run would grow to {count} test files, past --maintainer-approved {approved}. {guidance}'
     if count > limit and not (approved is not None and (plan.named or whole_graph)):
-        return (f'{count} test files exceed the routine limit of {limit}{_added_note(plan, launches)}. '
-                f'{ask}{" with the named --files" if plan.named else ""}')
+        return f'{count} test files exceed the routine limit of {limit}{_added_note(plan, launches)}. {guidance}'
     return ''
 
 
@@ -1025,8 +1028,8 @@ def _print_preview(plan, approved, out, config, limit):
             print(f'initial launches require --maintainer-approved {count}: '
                   f'{count} test files on {sys.platform}', file=out)
         else:
-            print(f'initial launches require approval for {count} test files on {sys.platform}. '
-                  f'Then {_scope_approval_step(plan, counted, limit)}.', file=out)
+            print(f'preview count for initial launches is {count} test files on {sys.platform}. '
+                  f'To launch them, {_scope_approval_step(plan, counted, limit)}.', file=out)
     _print_scope_refusal(plan, counted, limit, approved, out)
     for batch in plan.initial:
         print(f'  {batch.label}: {len(batch.paths)} file(s)', file=out)
@@ -1436,6 +1439,7 @@ def run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=Non
     - Return 4, recording nothing, when a required canary file is missing on this host, the run is outside its
       approved scope, the tests are not committed, a local edit would exclude a committed test from this host,
       or the private checkout fails.
+    - When a stopped run saves a named continuation, the resume hint counts only files in the original named list.
     - Otherwise run the plan in a private checkout of HEAD and return the run's status after publishing the evidence
       it admits.
     """
@@ -1646,23 +1650,29 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
         return batch
 
     def incomplete(batch, pending=None):
-        print(f'incomplete: {batch.label} needs launch approval', file=err)
+        print(f'incomplete: {batch.label} is outside the launch scope', file=err)
         if pending is None:
             if results:
                 _print_run_results(plan, results, False, out, groups)
-            print('environment not accepted; preview and approve the exact named scope', file=err)
+            print('environment not accepted. Preview a named run and check its files and host against the '
+                  'Maintainer\'s approval.', file=err)
         else:
             saved, installed = save(pending)
             if saved:
                 _print_run_results(plan, results, bool(plan.canaries), out, groups)
-            count = len(launched | set(batch.paths))
+            launches = launched | set(batch.paths)
             if installed and plan.named is not None:
+                # A named recipe saves only launches from the original list.
+                count = len(launches.intersection(plan.named))
                 print(f'resume with --resume --maintainer-approved {count} and the original --files list, '
-                      f'after the Maintainer approves {count} test files', file=err)
-            elif installed and _whole_graph(plan, launched | set(batch.paths)):
-                print(f'resume with --resume --maintainer-approved {count} after whole-graph approval', file=err)
+                      'if the files and host are within your approval. Use --resume --preview with that list '
+                      'to check the files and get the current count before resuming.', file=err)
+            elif installed and _whole_graph(plan, launches):
+                print(f'resume with --resume --maintainer-approved {len(launches)} if the Maintainer called for the '
+                      'whole graph on this host. Confirm the count with --resume --preview before resuming.', file=err)
             elif installed:
-                print('start a named run for the outstanding files after approval', file=err)
+                print('preview a named run for the outstanding files and check that the files and host are within '
+                      'the Maintainer\'s approval.', file=err)
         return 4
 
     queue = list(plan.canaries)

@@ -87,8 +87,9 @@ def _build_parser():
     parserRun.add_argument('--preview', action='store_true', help='show the launch preparation without running or writing')
     parserRun.add_argument('--resume', action='store_true', help='validate and resume previously saved ordinary work')
     parserRun.add_argument('--maintainer-approved', type=int, default=None, metavar='N',
-                           help='the number of test files in the Maintainer\'s approval of this host and exact list '
-                                '(over the routine limit, the whole graph, or --full)')
+                           help='the file count from --preview. Get direct Maintainer approval to exceed the routine '
+                                'limit for this work on this host. Run the whole graph, including --full, only when '
+                                'the Maintainer calls for it')
     parserRun.add_argument('-n', dest='workers', type=int, default=None, help='parallel workers, for a runner that offers them, 1 to 64')
     parserRun.add_argument('--spot', type=int, default=None, help='also rerun N green files chosen at random, 1 to 50')
     parserRun.add_argument('--seed', type=int, default=None, help='repeat a spot check using its recorded seed')
@@ -299,7 +300,7 @@ def _store_command(args, out, err, start):
                 print('usage: -n must be from 1 to 64', file=err)
                 return 2
             if args.maintainer_approved is not None and not 1 <= args.maintainer_approved <= store.MAX_PATHS:
-                print(f'usage: --maintainer-approved takes the approved number of test files, 1 to {store.MAX_PATHS}',
+                print(f'usage: --maintainer-approved takes the test file count from --preview, 1 to {store.MAX_PATHS}',
                       file=err)
                 return 2
             if args.spot is not None and not (1 <= args.spot <= store.MAX_SPOT and not args.full):
