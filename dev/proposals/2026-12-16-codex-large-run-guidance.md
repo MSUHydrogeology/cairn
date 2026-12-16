@@ -61,3 +61,9 @@ The disposable run above showed that the current hint differs from the saved tot
 **ACCEPTED.** The Maintainer's words, verbatim:
 
 > Accept the guidance proposal at light tier
+
+## Implementation verification -- Codex -- 2026-12-16
+
+I read the help and checked the installed copies against the sources. With Mac Python 3.13.13 a disposable project previewed 11 named files and one extra canary. Both a missing flag and a count of ten stopped before launch with exit 4. Neither command wrote a run record. In the two-file example above, the corrected hint and resume preview both gave 2 with the automatic canary. I kept launch checks and saved results unchanged.
+
+The direct probes cover the command change. The main three-host batch started before these wording edits. It checks the six test support plans.

@@ -266,7 +266,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:09f565358f7380a362e7358b63fa1addc5df96e1f43eb03ff0c987566b226a35",
+      "hash": "sha256:efc6535841483265950c4b52bf8c3ac00b01990108815fa65c5778fdd101686b",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -328,7 +328,7 @@
     },
     {
       "dst": "dev/rules/testing.md",
-      "hash": "sha256:1a5c66a17351596c85e905b4569464c0c98e0c787d33fe72b5c5f21d76679142",
+      "hash": "sha256:56475abfa8bc536b59233006fdad39731ec098d424f73602f6e700fafa124e92",
       "src": "core/dev/rules/testing.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -1167,7 +1167,7 @@
     },
     {
       "dst": "dev/tools/_test_graph/core/cli.py",
-      "hash": "sha256:dc06051d1bd59b4a58383c2b2027749daee0484621f771d327ec192014de3e4c",
+      "hash": "sha256:3f5a7346571fba5298000c4c442b452e3f41537f3d08819cc0e2b3253ecc79fb",
       "src": "modules/default-on/_test_graph/core/cli.py",
       "verbatim": true
     },
@@ -1263,7 +1263,7 @@
     },
     {
       "dst": "dev/tools/_test_graph/core/run.py",
-      "hash": "sha256:7a3951d9ccb676faf4092316cfcb00798edec1712dee70f634df14995209548b",
+      "hash": "sha256:595a7ec4eb57433974b6efabf3b7963f3bc7e5708fbb52221707a6988a8db144",
       "src": "modules/default-on/_test_graph/core/run.py",
       "verbatim": true
     },
