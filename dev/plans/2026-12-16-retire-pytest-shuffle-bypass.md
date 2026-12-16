@@ -1,7 +1,7 @@
 # Plan: Remove the old pytest shuffle exception
 
 **Source proposal**: [Retire the quality gate’s exception to the pytest rule](../proposals/2026-12-16-codex-retire-pytest-shuffle-bypass.md)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual c71c53c8a (Terra, 2026-12-16), plan security a9bbfb419 (Sol, 2026-12-16), code usual 8dfb8ce85 (Sol, 2026-12-16)
@@ -78,6 +78,8 @@ The static command caught both planted problems and exempted the live callback. 
 
 Keep the checklists in the guide. Drop the two comparison settings that only their own tests invoke, preserving the default comparison.
 
-## Checklist correction
+## Implementation closeout -- Codex -- 2026-12-16
 
-Preserve the point-release instruction and the original names for capability categories in the public guide. Keep the log instructions with the dated findings.
+I restored the checklist’s original capability categories and point-release scope and clarified the internal recording instructions in `60fe1a12b`. Claims, links, snippets, and neutrality passed. On Mac with Python 3.13.13 the whole-tree document check passed on 230 Markdown files. It reported one temporary review ID and one unused link exception. It did not probe external links. The correction changed prose only.
+
+All implementation and review work is complete. The release remains paused by the Maintainer. The graph refresh belongs to the cut.
