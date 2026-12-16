@@ -1,7 +1,7 @@
 # Where Cairn’s test helpers and commands belong
 
 **Author**: Codex
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
@@ -183,3 +183,11 @@ A required test disappears on its own host, a one-page edit requires a full layo
 > Do all of the underlined tools, plus session_support and meter_support use our dev/tools instead of rolling their own custom ones? If we are keeping security_manifest.py, please make it a json
 
 > So, with the measurements.json, I think it belongs in dev/.cairn/
+
+## Decision -- Maintainer -- 2026-12-16
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer’s words, verbatim:
+
+> "Okay, I approve this proposal at the heavy tier. Please split the implementation into appropriate plans that can be implemented in parallel. Hold test_graph testing until the whole proposal is implemented."
