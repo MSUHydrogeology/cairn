@@ -13,9 +13,9 @@ Guards:
 - templates/modules/team-gated/_security/core/__init__.py::dispatch
 - install._scaffold.upgrade._is_project_sweep_policy
 - dev/release/gitleaks-version-support.md
-- templates/modules/team-gated/_security/sweep/__init__.py
+- templates/modules/team-gated/_security/sweep/*.py
 - templates/modules/team-gated/portable_security_policy.json
-- dev/tools/_security/sweep/__init__.py
+- dev/tools/_security/sweep/*.py
 - dev/.cairn/portable_security_policy.json
 - dev/.cairn/cairn-lock.yml
 - dev/modules/security.md
@@ -27,9 +27,9 @@ Guards:
 
 Whole-file guard reasons:
 dev/release/gitleaks-version-support.md — document
-templates/modules/team-gated/_security/sweep/__init__.py — program
+templates/modules/team-gated/_security/sweep/*.py — program
 templates/modules/team-gated/portable_security_policy.json — copy
-dev/tools/_security/sweep/__init__.py — copy
+dev/tools/_security/sweep/*.py — copy
 dev/.cairn/portable_security_policy.json — copy
 dev/.cairn/cairn-lock.yml — document
 dev/modules/security.md — document
@@ -39,7 +39,6 @@ from __future__ import annotations
 import base64
 import functools
 import hashlib
-import importlib.util
 import json
 import os
 import re
@@ -47,6 +46,7 @@ import runpy
 import shutil
 import subprocess
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -68,13 +68,17 @@ MODULE = "security"
 RUNNER_SRC = CAIRN_ROOT / "templates/modules/team-gated/_security/sweep/__init__.py"
 POLICY_SRC = CAIRN_ROOT / "templates/modules/team-gated/portable_security_policy.json"
 
-#: The three ``(src, dst, verbatim)`` triples the registration must carry --
+SWEEP_FILES = (
+    "__init__.py", "policy.py", "workspace.py", "git.py", "results.py", "compatibility.py",
+)
+
+#: The ``(src, dst, verbatim)`` triples the registration must carry --
 #: typed here, in the test, so the pin has an oracle the registry does not
 #: supply.
 EXPECTED_GROUP = (
     ("team-gated/security.md", "dev/modules/security.md", False),
-    ("team-gated/_security/sweep/__init__.py",
-     "dev/tools/_security/sweep/__init__.py", True),
+    *((f"team-gated/_security/sweep/{name}", f"dev/tools/_security/sweep/{name}", True)
+      for name in SWEEP_FILES),
     ("team-gated/portable_security_policy.json",
      "dev/.cairn/portable_security_policy.json", True),
 )
@@ -83,21 +87,11 @@ EXPECTED_GROUP = (
 # --- helpers -----------------------------------------------------------------
 
 def load_runner(path: Path | None = None):
-    """Import the runner from its file path.  Used only for the pure functions
-    (policy validation, version parsing, mode selection) whose public CLI path
-    does not exist until the adapter boundary lands."""
-    src = path or RUNNER_SRC
-    spec = importlib.util.spec_from_file_location(
-        f"_portable_runner_{abs(hash(str(src)))}", src
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    if src.name == "__init__.py":
-        startup = CAIRN_ROOT / ("templates/skills/_lib/tool_startup.py" if
-                                src == RUNNER_SRC else "dev/tools/tool_startup.py")
-        module.__cairn_startup_api__ = runpy.run_path(str(startup))
-    spec.loader.exec_module(module)
-    return module
+    """Load the command through the launcher and its checked package loader."""
+    launcher = path or CAIRN_ROOT / "templates/modules/team-gated/security.py"
+    core, verified, records, startup = runpy.run_path(str(launcher))["_startup"]("sweep")
+    return core.load_command("sweep", launcher.parent, core.__cairn_startup_api__,
+                             verified, records, startup)
 
 
 _ADMISSIONS_BLOCK_RE = re.compile(
@@ -144,7 +138,7 @@ def runner_copy(tmp_path: Path, admissions: dict | None = None) -> Path:
     edits a copy of the source rather than reaching a policy, an environment
     variable or a flag.  The shipped file is never touched; a node below
     asserts that."""
-    text = RUNNER_SRC.read_text(encoding="utf-8")
+    text = RUNNER_SRC.with_name("policy.py").read_text(encoding="utf-8")
     assert len(_ADMISSIONS_BLOCK_RE.findall(text)) == 1
     if admissions:
         entries = ", ".join(
@@ -166,12 +160,12 @@ def runner_copy(tmp_path: Path, admissions: dict | None = None) -> Path:
     (dest_dir / "tool_startup.py").write_bytes(
         (CAIRN_ROOT / "dev" / "tools" / "tool_startup.py").read_bytes()
     )
-    dest = dest_dir / "sweep_fixture.py"
-    dest.write_text(text, encoding="utf-8")
-    shutil.copytree(CAIRN_ROOT / "dev" / "tools" / "_bounded", dest_dir / "_bounded",
-                    ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
-    shutil.copytree(CAIRN_ROOT / "dev" / "tools" / "_git_read", dest_dir / "_git_read",
-                    ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
+    dest = dest_dir / "security.py"
+    shutil.copyfile(CAIRN_ROOT / "dev/tools/security.py", dest)
+    for directory in ("_security/core", "_security/sweep", "_bounded", "_git_read", "_session"):
+        shutil.copytree(CAIRN_ROOT / "dev/tools" / directory, dest_dir / directory,
+                        ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
+    (dest_dir / "_security/sweep/policy.py").write_text(text, encoding="utf-8")
     (tmp_path / "dev" / ".cairn").mkdir(parents=True, exist_ok=True)
     (tmp_path / "dev" / ".cairn" / POLICY_SRC.name).write_text(
         POLICY_SRC.read_text(encoding="utf-8"), encoding="utf-8"
@@ -469,7 +463,7 @@ def run_runner(
     runner: Path, target: Path, *, path_env: str, extra_argv: list[str] | None = None,
     expect_json: bool = True,
 ) -> tuple[int, dict, str]:
-    argv = [sys.executable, str(runner), "--target", str(target)]
+    argv = [sys.executable, str(runner), "sweep", "--target", str(target)]
     argv += extra_argv if extra_argv is not None else ["--json"]
     proc = subprocess.run(
         argv, capture_output=True, text=True, timeout=180,
@@ -523,8 +517,8 @@ def installed(tmp_path: Path) -> Path:
 
 # --- install / manifest / group / collision --------------------------------
 
-def test_the_module_installs_exactly_three_files(installed: Path) -> None:
-    """The bundle includes one sweep source, one policy and one guide."""
+def test_the_module_installs_the_complete_sweep(installed: Path) -> None:
+    """The bundle includes all sweep sources, one policy and one guide."""
     for _src, dst, _verbatim in EXPECTED_GROUP:
         assert (installed / dst).is_file(), f"missing installed destination: {dst}"
     assert not (installed / "dev/tools/portable_security_sweeps.py").exists()
@@ -546,7 +540,7 @@ def test_the_module_declares_no_required_token(tmp_path: Path) -> None:
 
 def test_module_destinations_collide_with_nothing() -> None:
     """``install_manifest`` refuses a duplicate destination by raising; this
-    node asserts the whole-catalog manifest builds and that the module's three
+    node asserts the whole-catalog manifest builds and that the module's sweep
     destinations are unique within it."""
     rows = s.install_manifest(modules=None)
     dsts = [dst for _src, dst, _verbatim in rows]
@@ -1210,7 +1204,7 @@ def test_both_gitleaks_config_env_vars_are_dropped(
     bd.mkdir()
     fake_tool(bd / "gitleaks", log=log)
     runner = runner_copy(tmp_path)
-    argv = [sys.executable, str(runner), "--target", str(sweep_target), "--json"]
+    argv = [sys.executable, str(runner), "sweep", "--target", str(sweep_target), "--json"]
     proc = subprocess.run(
         argv, capture_output=True, text=True, timeout=180,
         env={**_SYSTEM_ENV, "PATH": str(bd), "HOME": str(sweep_target), "LC_ALL": "C",
@@ -1281,7 +1275,7 @@ def test_the_history_leg_argv_carries_text_no_textconv_and_no_ext_diff(
         # is read from the argv the runner builds for that leg.
         module = load_runner(runner)
         work = module.materialize_workspace(str(tmp_path / "work"), [])
-        history, _report = module._leg_argv(
+        history, _report = module.results.leg_argv(
             module.resolve_executable("gitleaks", sweep_target, str(bd)),
             "history", sweep_target, work)
     else:
@@ -1369,7 +1363,7 @@ def test_every_inherited_git_variable_is_dropped(
         "PAGER": "/hostile/pager",
     }
     proc = subprocess.run(
-        [sys.executable, str(runner), "--target", str(sweep_target), "--json"],
+        [sys.executable, str(runner), "sweep", "--target", str(sweep_target), "--json"],
         capture_output=True, text=True, timeout=180,
         env={**_SYSTEM_ENV, "PATH": str(bd), "HOME": str(sweep_target), "LC_ALL": "C",
              "PYTHONDONTWRITEBYTECODE": "1", **seeded},
@@ -1413,7 +1407,7 @@ def test_policy_fingerprints_reach_an_off_tree_ignore_file_only(
     fake_tool(bd / "gitleaks", log=log)
     runner = runner_copy(tmp_path)
     proc = subprocess.run(
-        [sys.executable, str(runner), "--target", str(sweep_target),
+        [sys.executable, str(runner), "sweep", "--target", str(sweep_target),
          "--policy", str(policy), "--json"],
         capture_output=True, text=True, timeout=180,
         env={**_SYSTEM_ENV, "PATH": str(bd), "HOME": str(sweep_target), "LC_ALL": "C",
@@ -1432,11 +1426,11 @@ def test_the_gitleaks_timeout_is_strictly_inside_the_outer_deadline(
 ) -> None:
     """Equal deadlines make the inner timeout unobservable."""
     runner = load_runner()
-    assert runner._ADAPTER_TIMEOUT < runner._SCAN_TIMEOUT
+    assert runner.git._ADAPTER_TIMEOUT < runner.git._SCAN_TIMEOUT
     _rc, _summary, out, log = _sweep(tmp_path, sweep_target)
     argv = scan_argv(log)
     sent = [a for a in argv if a.startswith("--timeout=")]
-    assert sent == [f"--timeout={runner._ADAPTER_TIMEOUT}"], (sent, out)
+    assert sent == [f"--timeout={runner.git._ADAPTER_TIMEOUT}"], (sent, out)
 
 
 def test_the_adapter_timeout_is_sent_as_integer_seconds(
@@ -1450,7 +1444,7 @@ def test_the_adapter_timeout_is_sent_as_integer_seconds(
     _rc, _summary, out, log = _sweep(tmp_path, sweep_target)
     argv = scan_argv(log)
     sent = [a for a in argv if a.startswith("--timeout")]
-    assert sent == [f"--timeout={runner._ADAPTER_TIMEOUT}"], (sent, out)
+    assert sent == [f"--timeout={runner.git._ADAPTER_TIMEOUT}"], (sent, out)
 
 
 def test_a_flag_the_subcommand_does_not_declare_is_rejected_by_the_fake(
@@ -1751,7 +1745,7 @@ def test_the_refusal_names_no_more_keys_than_the_cap(
     """Offending key names are candidate-controlled text entering a durable
     sink, so the refusal's size must not be candidate-steerable."""
     runner = load_runner()
-    cap = runner._SCREEN_MAX_NAMED_KEYS
+    cap = runner.git._SCREEN_MAX_NAMED_KEYS
     total = cap + 7
     rc, summary, out, _log = _with_local_config(
         tmp_path, sweep_target,
@@ -1770,7 +1764,7 @@ def test_the_refusal_states_how_many_keys_it_elided(
     """A truncated list that does not say it was truncated reads as complete,
     so an operator fixes what they can see and re-runs into the same refusal."""
     runner = load_runner()
-    cap = runner._SCREEN_MAX_NAMED_KEYS
+    cap = runner.git._SCREEN_MAX_NAMED_KEYS
     elided = 7
     rc, summary, out, _log = _with_local_config(
         tmp_path, sweep_target,
@@ -1932,7 +1926,7 @@ def test_the_residual_is_printed_not_only_documented(
     fake_tool(bd / "gitleaks", log=log)
     runner = runner_copy(tmp_path)
     proc = subprocess.run(
-        [sys.executable, str(runner), "--target", str(sweep_target)],
+        [sys.executable, str(runner), "sweep", "--target", str(sweep_target)],
         capture_output=True, text=True, timeout=180,
         env={**_SYSTEM_ENV, "PATH": str(bd), "HOME": str(sweep_target), "LC_ALL": "C",
              "PYTHONDONTWRITEBYTECODE": "1"},
@@ -1988,7 +1982,7 @@ def _human_report(tmp_path: Path, target: Path, **tool) -> str:
     if REAL_GIT:
         parts.append(os.path.dirname(REAL_GIT))
     proc = subprocess.run(
-        [sys.executable, str(runner), "--target", str(target)],
+        [sys.executable, str(runner), "sweep", "--target", str(target)],
         capture_output=True, text=True, timeout=180,
         env={**_SYSTEM_ENV, "PATH": os.pathsep.join(parts), "HOME": str(target), "LC_ALL": "C",
              "PYTHONDONTWRITEBYTECODE": "1"},
@@ -2017,7 +2011,7 @@ def test_a_hostile_path_string_cannot_forge_a_report_line(
     fake_tool(bd / "gitleaks", scan_rc=42, findings=[_finding(File=hostile)])
     runner = runner_copy(tmp_path)
     proc = subprocess.run(
-        [sys.executable, str(runner), "--target", str(sweep_target),
+        [sys.executable, str(runner), "sweep", "--target", str(sweep_target),
          "--json", "--triage-record", str(triage)],
         capture_output=True, text=True, timeout=180,
         env={**_SYSTEM_ENV, "PATH": str(bd), "HOME": str(tmp_path), "LC_ALL": "C",
@@ -2045,7 +2039,7 @@ def test_bidi_and_nul_in_a_result_field_render_escaped(
               findings=[_finding(File="a" + BIDI + "b" + NUL + "c")])
     runner = runner_copy(tmp_path)
     proc = subprocess.run(
-        [sys.executable, str(runner), "--target", str(sweep_target),
+        [sys.executable, str(runner), "sweep", "--target", str(sweep_target),
          "--json", "--triage-record", str(triage)],
         capture_output=True, text=True, timeout=180,
         env={**_SYSTEM_ENV, "PATH": str(bd), "HOME": str(tmp_path), "LC_ALL": "C",
@@ -2090,7 +2084,7 @@ def test_no_secret_bearing_field_reaches_any_sink(
     fake_tool(bd2 / "gitleaks", scan_rc=42, findings=[finding])
     runner = runner_copy(tmp_path)
     proc = subprocess.run(
-        [sys.executable, str(runner), "--target", str(sweep_target),
+        [sys.executable, str(runner), "sweep", "--target", str(sweep_target),
          "--security-verification"],
         capture_output=True, text=True, timeout=180,
         env={**_SYSTEM_ENV, "PATH": str(bd2), "HOME": str(sweep_target), "LC_ALL": "C",
@@ -2185,8 +2179,8 @@ def test_a_findings_exit_is_not_the_adapters_usage_error_exit(
     never fire on the case it was written for.  The pinned value must stay
     outside every code the adapter chooses on its own."""
     runner = load_runner()
-    assert runner._EXIT_FINDINGS == 42
-    assert runner._EXIT_FINDINGS not in (0, 1, 126), (
+    assert runner.results._EXIT_FINDINGS == 42
+    assert runner.results._EXIT_FINDINGS not in (0, 1, 126), (
         "the pinned findings exit collides with a code the adapter chooses"
     )
     _rc, _summary, out, log = _sweep(tmp_path, sweep_target)
@@ -2382,7 +2376,7 @@ def test_the_child_document_matches_the_registry_contract_exactly(
     fake_tool(bd / "gitleaks")
     runner = runner_copy(tmp_path)
     proc = subprocess.run(
-        [sys.executable, str(runner), "--target", str(sweep_target),
+        [sys.executable, str(runner), "sweep", "--target", str(sweep_target),
          "--security-verification"],
         capture_output=True, text=True, timeout=180,
         env={**_SYSTEM_ENV, "PATH": str(bd), "HOME": str(sweep_target), "LC_ALL": "C",
@@ -2414,7 +2408,7 @@ def test_the_child_document_is_bounded_strict_utf8_json(
     fake_tool(bd / "gitleaks", version="8.30." + chr(0x0661))
     runner = runner_copy(tmp_path)
     proc = subprocess.run(
-        [sys.executable, str(runner), "--target", str(sweep_target),
+        [sys.executable, str(runner), "sweep", "--target", str(sweep_target),
          "--security-verification"],
         capture_output=True, timeout=180,
         env={**_SYSTEM_ENV, "PATH": str(bd), "HOME": str(sweep_target), "LC_ALL": "C",
@@ -2516,7 +2510,7 @@ LEDGER = CAIRN_ROOT / "dev/release/gitleaks-version-support.md"
 
 def _admit_cmd(runner: Path, candidate: Path, target: Path, *,
                confirm: bool = True, extra: list[str] | None = None):
-    argv = [sys.executable, str(runner), "--target", str(target),
+    argv = [sys.executable, str(runner), "sweep", "--target", str(target),
             "--verify-version-support", str(candidate)]
     if confirm:
         argv.append("--confirm-executing-an-unadmitted-binary")
@@ -2613,9 +2607,9 @@ def test_the_evidence_record_carries_a_measured_exit_row_per_subcommand(
         assert sorted(rows) == sorted(runner.MATRIX_SCENARIOS), (subcommand, rows)
         assert rows["clean"]["exit"] == 0, rows
         assert rows["clean"]["validated_findings"] == 0, rows
-        assert rows["planted_finding"]["exit"] == runner._EXIT_FINDINGS, rows
+        assert rows["planted_finding"]["exit"] == runner.results._EXIT_FINDINGS, rows
         assert rows["planted_finding"]["validated_findings"] >= 1, rows
-        assert rows["invalid_argv"]["exit"] not in (0, runner._EXIT_FINDINGS), rows
+        assert rows["invalid_argv"]["exit"] not in (0, runner.results._EXIT_FINDINGS), rows
 
 
 def test_the_adapters_real_redaction_shape_passes_and_discards_match_context(
@@ -2758,11 +2752,12 @@ def test_verify_version_support_cannot_mutate_the_source_version_set(
     before the assertion would pass a file-compare alone."""
     cand = fake_tool(tmp_path / "candidate-bin", findings=[], version="8.29.0", ideal_redaction=True)
     runner = runner_copy(tmp_path)
-    before = runner.read_bytes()
+    package = runner.parent / "_security/sweep"
+    before = {name: (package / name).read_bytes() for name in SWEEP_FILES}
     rc, record, out = _admit_cmd(runner, cand, sweep_target)
     assert rc == 0, out
     assert record["admit"] is True
-    assert runner.read_bytes() == before, "the subcommand rewrote its own source"
+    assert {name: (package / name).read_bytes() for name in SWEEP_FILES} == before
     assert RUNNER_SRC.read_bytes() != b"", "sanity"
 
     bd = tmp_path / "bin2"
@@ -2862,7 +2857,7 @@ def test_verify_version_support_refuses_a_relative_candidate_path(
 ) -> None:
     runner = runner_copy(tmp_path)
     proc = subprocess.run(
-        [sys.executable, str(runner), "--target", str(sweep_target),
+        [sys.executable, str(runner), "sweep", "--target", str(sweep_target),
          "--verify-version-support", "candidate",
          "--confirm-executing-an-unadmitted-binary"],
         capture_output=True, text=True, timeout=120,
@@ -2921,11 +2916,11 @@ def test_generated_git_shim_uses_bound_log_and_no_contact_url_forms(tmp_path, mo
     token = runner.resolve_executable("git", target, str(Path(real_git).parent))
     log = tmp_path / "invocations.jsonl"
     invocation_id = "fixed-test-run"
-    runner._create_invocation_log(str(log))
+    runner.workspace.create_invocation_log(str(log))
     shim_dir = tmp_path / "shim"
     shim_dir.mkdir(mode=0o700)
     shim_path = shim_dir / "git"
-    runner._write_git_shim(str(shim_path), token, target, str(log),
+    runner.git._write_git_shim(str(shim_path), token, target, str(log),
                            invocation_id, True, "production")
     limited_env = {"PATH": str(shim_dir), "HOME": str(tmp_path), "LC_ALL": "C"}
 
@@ -2941,7 +2936,7 @@ def test_generated_git_shim_uses_bound_log_and_no_contact_url_forms(tmp_path, mo
     )
     assert url.returncode == 0 and url.stdout.strip().decode() == remote
     assert not marker.exists()
-    assert runner._invocation_log_problem(
+    assert runner.results.invocation_log_problem(
         str(log), invocation_id, True, require_log=True,
         required_scenario="production") is None
     raw = log.read_text(encoding="ascii")
@@ -2949,8 +2944,8 @@ def test_generated_git_shim_uses_bound_log_and_no_contact_url_forms(tmp_path, mo
 
     rejected_id = "fixed-refusal-run"
     rejected_log = tmp_path / "refusal.jsonl"
-    runner._create_invocation_log(str(rejected_log))
-    runner._write_git_shim(str(shim_path.parent / "git-refusal"), token, target,
+    runner.workspace.create_invocation_log(str(rejected_log))
+    runner.git._write_git_shim(str(shim_path.parent / "git-refusal"), token, target,
                            str(rejected_log), rejected_id, True, "production")
     refused = subprocess.run(
         [str(shim_path.parent / "git-refusal"), "-C", str(tmp_path), "log",
@@ -2958,12 +2953,15 @@ def test_generated_git_shim_uses_bound_log_and_no_contact_url_forms(tmp_path, mo
          "--no-ext-diff"], env=limited_env, capture_output=True, check=False,
     )
     assert refused.returncode == 2
-    assert runner._invocation_log_problem(
+    assert runner.results.invocation_log_problem(
         str(rejected_log), rejected_id, True, require_log=False) is not None
 
 
 @pytest.mark.native("posix")
-@pytest.mark.parametrize("damage,member", [("changed", "worker.py"), ("missing", "worker.py"), ("changed", "posix.py")])
+@pytest.mark.parametrize("damage,member", [
+    ("changed", "worker.py"), ("missing", "worker.py"), ("changed", "posix.py"),
+    ("missing-pair", "worker.py"), ("wrong-hash", "worker.py"),
+])
 def test_generated_git_shim_refuses_a_changed_or_missing_reader_file(tmp_path, damage, member):
     runner = load_runner()
     real_git = shutil.which("git")
@@ -2974,20 +2972,32 @@ def test_generated_git_shim_refuses_a_changed_or_missing_reader_file(tmp_path, d
     subprocess.run([real_git, "-C", str(target), "init", "-q"], check=True, capture_output=True)
     token = runner.resolve_executable("git", target, str(Path(real_git).parent))
     log = tmp_path / "invocations.jsonl"
-    runner._create_invocation_log(str(log))
+    runner.workspace.create_invocation_log(str(log))
     shim_dir = tmp_path / "shim"
     shim_dir.mkdir(mode=0o700)
     shim_path = shim_dir / "git"
-    runner._write_git_shim(str(shim_path), token, target, str(log), "damaged", False,
+    runner.git._write_git_shim(str(shim_path), token, target, str(log), "damaged", False,
                            "production")
     text = shim_path.read_text(encoding="utf-8")
-    entry = re.search(rf"'{re.escape(member)}': '([A-Za-z0-9+/=]+)', ", text)
-    assert entry is not None
+    assert len(text.encode()) <= 1 << 20
+    sources = (runner._GIT_READ.__cairn_sources__ if member == "worker.py" else
+               runner._GIT_READ.process.__cairn_sources__)
+    data = sources[member]
+    encoded = f"{member!r}: {base64.b64encode(data).decode()!r}"
+    pin = f"{member!r}: {hashlib.sha256(data).hexdigest()!r}"
+    assert text.count(encoded) == text.count(pin) == 1
     if damage == "changed":
         planted = base64.b64encode(b"raise SystemExit(42)\n").decode("ascii")
-        text = text.replace(entry.group(1), planted)
+        text = text.replace(encoded, f"{member!r}: {planted!r}")
+        assert encoded not in text and pin in text and planted in text
+    elif damage == "wrong-hash":
+        text = text.replace(pin, f"{member!r}: {'0' * 64!r}")
+        assert encoded in text and pin not in text
     else:
-        text = text.replace(entry.group(0), "")
+        text = text.replace(encoded + ", ", "")
+        if damage == "missing-pair":
+            text = text.replace(pin + ", ", "")
+        assert encoded not in text and (pin in text) == (damage == "missing")
     shim_path.write_text(text, encoding="utf-8")
     done = subprocess.run([str(shim_path), "--version"],
                           env={"PATH": str(shim_dir), "HOME": str(tmp_path), "LC_ALL": "C"},
@@ -3024,18 +3034,18 @@ def test_windows_full_mode_refuses_missing_private_workspace(
     monkeypatch.setattr(runner, "os", WindowsOS())
     monkeypatch.setattr(runner, "platform_key", lambda: ("windows", "amd64"))
     workspaces = []
-    monkeypatch.setattr(runner, "_WindowsInvocation", lambda *args: workspaces.append(args))
+    monkeypatch.setattr(runner, "WindowsInvocation", lambda *args: workspaces.append(args))
     def unexpected_launch(*args, **kwargs):
         pytest.fail("the candidate ran without a private invocation record")
-    monkeypatch.setattr(runner, "_supervised_process", unexpected_launch)
+    monkeypatch.setattr(runner.results, "supervised_process", unexpected_launch)
     monkeypatch.setattr(runner, "resolve_executable", lambda name, *_args: (
         adapter if name == "gitleaks"
         else git_res if name == "git"
         else (_ for _ in ()).throw(runner.MissingExecutable(f"{name} is absent"))))
     monkeypatch.setattr(runner, "revalidate", lambda *_args: None)
-    monkeypatch.setattr(runner, "screen_local_config", lambda *_args: [])
+    monkeypatch.setattr(runner, "screen_local_config", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(runner, "probe_version", lambda *_args: "gitleaks version 8.30.1")
-    monkeypatch.setattr(runner, "_ADMITTED_ARTIFACTS", {
+    monkeypatch.setattr(runner.policy, "_ADMITTED_ARTIFACTS", {
         ("8.30.1", "windows", "amd64"): runner.Admission("a" * 64, "test")
     })
     with pytest.raises(runner.Degraded):
@@ -3062,7 +3072,7 @@ def test_native_windows_reduced_entry_runs_version_and_current_tree(
         if os.environ.get(key):
             env[key] = os.environ[key]
     proc = subprocess.run(
-        [sys.executable, str(runner), "--target", str(sweep_target), "--json"],
+        [sys.executable, str(runner), "sweep", "--target", str(sweep_target), "--json"],
         capture_output=True, text=True, timeout=180, env=env,
     )
     summary = json.loads(proc.stdout)
@@ -3071,54 +3081,49 @@ def test_native_windows_reduced_entry_runs_version_and_current_tree(
     assert leg(summary, "history")["status"] == "INCOMPLETE", proc.stdout
 
     module = load_runner(runner)
-    startup = Path(module._ROOT_API["__file__"])
+    startup = Path(module._ROOT_API["__cairn_startup_file__"])
     readers = tuple(Path(module._GIT_READ.__file__).parent / name
                     for name in module._GIT_READ.PACKAGE_FILES)
-    sources = (startup, runner, *readers, *(startup.parent / "_bounded").rglob("*.py"))
+    sweep = tuple(Path(module.__file__).with_name(name) for name in SWEEP_FILES)
+    sources = (startup, *sweep, *readers, *(startup.parent / "_bounded").rglob("*.py"))
     captured = tuple(path.read_bytes() for path in sources)
     git = module.resolve_executable("git", sweep_target, os.path.dirname(REAL_GIT))
-    with monkeypatch.context() as bound:
-        bound.setattr(module, "_BOUND_SOURCE", True)
-        for name, raw in zip(("__cairn_startup_source__", "__cairn_sweep_source__"), captured):
-            bound.setattr(module, name, raw, raising=False)
-        with module._private_sweep_workspace(sweep_target) as workdir:
-            private = module._WindowsInvocation(sweep_target, Path(workdir))
-            for replaced in (False, True):
-                if replaced:
-                    for path in sources:
-                        path.write_text("raise SystemExit(42)\n", encoding="utf-8")
-                record = str(Path(workdir) / f"relay-{replaced}.jsonl")
-                module._create_invocation_log(record, private)
-                with module._windows_git_relay(
-                    private, git, record, "fixture", False, None,
-                ) as relay:
-                    result = module._windows_job_process(
-                        [relay.executable.resolved, "--version"], relay.executable,
-                        sweep_target, module._GIT_READ.base_environment(), 60,
-                        stdout_limit=65536, stderr_limit=65536,
-                    )
-                assert result.returncode == 0, result
-                assert b"git version" in result.stdout.lower()
-                rows = [json.loads(line) for line in
-                        module._invocation_bytes(record, private).splitlines()]
-                assert any(row["operation"] == "version" and row["phase"] == "outcome"
-                           and row["state"] == "completed" for row in rows)
+    with module.workspace.private_sweep_workspace(sweep_target) as workdir:
+        private = module.workspace.WindowsInvocation(sweep_target, Path(workdir))
+        for replaced in (False, True):
+            if replaced:
+                for path in sources:
+                    path.write_text("raise SystemExit(42)\n", encoding="utf-8")
+            record = str(Path(workdir) / f"relay-{replaced}.jsonl")
+            module.workspace.create_invocation_log(record, private)
+            with module.git.windows_git_relay(
+                private, git, record, "fixture", False, None,
+            ) as relay:
+                result = module.git._windows_job_process(
+                    [relay.executable.resolved, "--version"], relay.executable,
+                    sweep_target, module._GIT_READ.base_environment(), 60,
+                    stdout_limit=65536, stderr_limit=65536,
+                )
+            assert result.returncode == 0, result
+            assert b"git version" in result.stdout.lower()
+            rows = [json.loads(line) for line in
+                    module.workspace.invocation_bytes(record, private).splitlines()]
+            assert any(row["operation"] == "version" and row["phase"] == "outcome"
+                       and row["state"] == "completed" for row in rows)
     for path, raw in zip(sources, captured):
         path.write_bytes(raw)
 
-    captured_runner = runner.read_bytes() + b'\nprint("captured sweep source")\nraise SystemExit(0)\n'
-    runner.write_text("raise SystemExit(42)\n", encoding="utf-8")
-    monkeypatch.setattr(module, "_BOUND_SOURCE", True)
-    for name, raw in (
-        ("__cairn_startup_source__", Path(module._ROOT_API["__file__"]).read_bytes()),
-        ("__cairn_sweep_source__", captured_runner),
-    ):
-        monkeypatch.setattr(module, name, raw, raising=False)
+    entry = Path(module.__file__)
+    captured_runner = entry.read_bytes() + b'\nprint("captured sweep source")\nraise SystemExit(0)\n'
+    entry.write_text("raise SystemExit(42)\n", encoding="utf-8")
+    monkeypatch.setattr(module.git, "__cairn_sources__",
+                        {**module.__cairn_sources__, "__init__.py": captured_runner})
     git = module.resolve_executable("git", sweep_target, os.path.dirname(REAL_GIT))
-    private = module._WindowsInvocation(sweep_target, tmp_path)
-    payload = module._windows_worker_source(
+    private = module.workspace.WindowsInvocation(sweep_target, tmp_path)
+    payload = module.git._windows_worker_source(
         git, private, str(tmp_path / "invocations.jsonl"), "fixture", "production", False, None)
     worker = tmp_path / "captured_worker.py"
+    assert len(payload) <= 1 << 20
     worker.write_bytes(payload)
     started = subprocess.run([sys.executable, "-I", str(worker), "version"], env=env,
                              capture_output=True, text=True, timeout=60, check=True)
@@ -3142,10 +3147,10 @@ def test_native_windows_worker_translates_a_bounded_version_timeout(
     env = runner.child_env("reduced", None, str(tmp_path / "empty"))
     argv = [git.resolved, "--version"]
     cwd = runner._GIT_READ.neutral_cwd(str(target))
-    control = runner._supervised_process(argv, git, target, env, cwd, 30)
+    control = runner.git.supervised_process(argv, git, target, env, cwd, 30)
     assert control.returncode == 0 and re.search(rb"\d+\.\d+", control.stdout)
     with pytest.raises(runner.Degraded):
-        runner._supervised_process(argv, git, target, env, cwd, 0.001)
+        runner.git.supervised_process(argv, git, target, env, cwd, 0.001)
 
 
 @pytest.mark.skipif(os.name != "posix",
@@ -3221,21 +3226,13 @@ def _cli_sweep(tmp_path: Path, target: Path, *, tool: dict | None = None,
     elif REAL_GIT:
         parts.append(os.path.dirname(REAL_GIT))
     runner = runner_copy(tmp_path)
-    text = runner.read_text(encoding="utf-8")
+    tools = runner.parent
+    deadlines = tools / "_security/sweep/git.py"
+    text = deadlines.read_text(encoding="utf-8")
     for old, new in edits:
         assert text.count(old) == 1, old
         text = text.replace(old, new)
-    runner.write_text(text, encoding="utf-8")
-    tools = runner.parent
-    shutil.copytree(CAIRN_ROOT / "dev/tools/_session", tools / "_session",
-                    dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
-    for rel in ("security.py", "_security/core/__init__.py", "_security/core/loading.py"):
-        installed = tools / rel
-        installed.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(CAIRN_ROOT / "dev/tools" / rel, installed)
-    installed_runner = tools / "_security/sweep/__init__.py"
-    installed_runner.parent.mkdir(exist_ok=True)
-    shutil.copyfile(runner, installed_runner)
+    deadlines.write_text(text, encoding="utf-8")
     proc = subprocess.run(
         [sys.executable, "-I", str(tools / "security.py"), "sweep", "--target", str(target), "--json",
          *extra_argv],
@@ -3398,16 +3395,16 @@ def test_the_clr_compiler_directory_accepts_only_the_two_framework_folders(
     runner = load_runner()
     root = tmp_path / "Windows"
     framework = root / "Microsoft.NET" / parent / version
-    assert runner._expected_framework_directory(
+    assert runner.git._expected_framework_directory(
         framework, root, "v4.0.30319") is accepted
     if accepted:
-        assert not runner._expected_framework_directory(
+        assert not runner.git._expected_framework_directory(
             tmp_path / "Elsewhere" / "Microsoft.NET" / parent / version,
             root, "v4.0.30319")
-        assert not runner._expected_framework_directory(
+        assert not runner.git._expected_framework_directory(
             root / "Microsoft.NET" / "x" / ".." / parent / version,
             root, "v4.0.30319")
-        assert not runner._expected_framework_directory(
+        assert not runner.git._expected_framework_directory(
             Path("Microsoft.NET") / parent / version, root, "v4.0.30319")
 
 
@@ -3432,13 +3429,14 @@ def test_the_policy_twin_is_byte_identical_to_its_template_source() -> None:
 
 
 def test_the_runner_twin_is_byte_identical_to_its_template_source() -> None:
-    assert RUNNER_TWIN.is_file(), "Cairn's own runner twin is not installed"
-    assert RUNNER_TWIN.read_bytes() == RUNNER_SRC.read_bytes()
-    head = RUNNER_TWIN.read_text(encoding="utf-8").splitlines()[:4]
-    assert any("SPDX-License-Identifier: MIT" in line for line in head), head
+    for name in SWEEP_FILES:
+        twin = RUNNER_TWIN.with_name(name)
+        assert twin.read_bytes() == RUNNER_SRC.with_name(name).read_bytes()
+        head = twin.read_text(encoding="utf-8").splitlines()[:4]
+        assert any("SPDX-License-Identifier: MIT" in line for line in head), head
 
 
-def test_cairns_own_install_records_all_three_files_in_the_lockfile() -> None:
+def test_cairns_own_install_records_the_whole_sweep_in_the_lockfile() -> None:
     """Reads ``dev/.cairn/cairn-lock.yml``.  The recorded hash must match the
     file on disk, so drift between the record and the tree reddens this node --
     the lockfile is regenerated, never hand-edited."""
@@ -3513,7 +3511,7 @@ def test_private_triage_record_isolates_findings_from_public_outputs(
     fake_tool(bd / "gitleaks", scan_rc=42, findings=[finding])
     runner = runner_copy(tmp_path)
     proc = subprocess.run(
-        [sys.executable, str(runner), "--target", str(sweep_target),
+        [sys.executable, str(runner), "sweep", "--target", str(sweep_target),
          "--json", "--triage-record", str(triage_path)],
         capture_output=True, text=True, timeout=180,
         env={**_SYSTEM_ENV, "PATH": str(bd), "HOME": str(tmp_path), "LC_ALL": "C",
@@ -3583,16 +3581,16 @@ def test_gitleaks_8301_redaction_classify_and_private_triage_cross_platform(
     parsed = runner.read_report(str(report))
     assert len(parsed) == 1
     assert "api_key =" not in json.dumps(parsed)
-    outcome = runner.classify_leg("current-tree", "full", runner._EXIT_FINDINGS, str(report), b"")
+    outcome = runner.classify_leg("current-tree", "full", runner.results._EXIT_FINDINGS, str(report), b"")
     assert outcome.status == "FINDINGS" and outcome.result == 10
-    disagree = runner.classify_leg("current-tree", "full", runner._EXIT_NO_FINDINGS, str(report), b"")
+    disagree = runner.classify_leg("current-tree", "full", runner.results._EXIT_NO_FINDINGS, str(report), b"")
     assert disagree.status == "DEGRADED" and disagree.result == 20
     summary = runner.summarize(target, tmp_path / "p.json", [outcome], "full", "ok", {})
     assert summary["legs"][0]["finding_count"] == 1
     assert "secret_file.py" not in json.dumps(summary)
     assert "api_key =" not in json.dumps(summary)
     triage_path = tmp_path / "triage-cross.json"
-    runner._write_private_triage_record(triage_path, target, [outcome])
+    runner.workspace.write_private_triage_record(triage_path, target, [outcome])
     doc = json.loads(triage_path.read_text(encoding="utf-8"))
     assert doc["legs"][0]["findings"][0]["path"] == "secret_file.py"
     assert "Secret" not in doc["legs"][0]["findings"][0]
@@ -3646,7 +3644,7 @@ def test_windows_relay_wiring_uses_executable_directory_and_target_authority(
     """Verify _run_sweep_inner and cmd_verify_version_support wire
     windows_relay.executable.directory (not .dir) and win_hist.authority == target."""
     runner = load_runner()
-    src = Path(runner.__file__).read_text(encoding="utf-8")
+    src = "".join(data.decode() for data in runner.__cairn_sources__.values())
     assert "windows_relay.dir" not in src
     assert "windows_relay.executable.directory" in src
 
@@ -3662,15 +3660,15 @@ def test_windows_relay_wiring_uses_executable_directory_and_target_authority(
         directory=str(relay_dir),
         digest="a" * 64,
     )
-    fake_relay = runner._WindowsGitRelay(
+    fake_relay = runner.git.WindowsGitRelay(
         executable=relay_exe,
         interpreter=relay_exe,
         worker=relay_dir / "git_worker.py",
         worker_digest="b" * 64,
-        private=runner._WindowsInvocation(target, tmp_path / "priv"),
+        private=runner.workspace.WindowsInvocation(target, tmp_path / "priv"),
     )
 
-    @runner.contextmanager
+    @contextmanager
     def _fake_win_relay(*_args, **_kwargs):
         yield fake_relay
 
@@ -3681,7 +3679,7 @@ def test_windows_relay_wiring_uses_executable_directory_and_target_authority(
     (tmp_path / "run").mkdir()
     runner_path = runner_copy(tmp_path / "run", {platform_triple("8.30.1"): (digest, "GL-test")})
     runner = load_runner(runner_path)
-    fake_relay = runner._WindowsGitRelay(
+    fake_relay = runner.git.WindowsGitRelay(
         executable=runner.Resolved(
             name="git",
             lexical=str(relay_dir / "git.exe"),
@@ -3692,10 +3690,10 @@ def test_windows_relay_wiring_uses_executable_directory_and_target_authority(
         interpreter=relay_exe,
         worker=relay_dir / "git_worker.py",
         worker_digest="b" * 64,
-        private=runner._WindowsInvocation(target, tmp_path / "priv"),
+        private=runner.workspace.WindowsInvocation(target, tmp_path / "priv"),
     )
 
-    @runner.contextmanager
+    @contextmanager
     def _fake_win_relay(*_args, **_kwargs):
         yield fake_relay
 
@@ -3714,10 +3712,11 @@ def test_windows_relay_wiring_uses_executable_directory_and_target_authority(
             return getattr(os, item)
 
     monkeypatch.setattr(runner, "os", _OsProxy())
-    monkeypatch.setattr(runner, "_create_invocation_log", lambda *_a, **_kw: None)
-    monkeypatch.setattr(runner, "_append_invocation", lambda *_a, **_kw: None)
-    monkeypatch.setattr(runner, "_windows_git_relay", _fake_win_relay)
-    monkeypatch.setattr(runner, "_private_sweep_workspace", lambda _t: runner.nullcontext(str(tmp_path / "priv")))
+    monkeypatch.setattr(runner.compatibility, "os", _OsProxy())
+    monkeypatch.setattr(runner.workspace, "create_invocation_log", lambda *_a, **_kw: None)
+    monkeypatch.setattr(runner.git, "append_invocation", lambda *_a, **_kw: None)
+    monkeypatch.setattr(runner, "windows_git_relay", _fake_win_relay)
+    monkeypatch.setattr(runner, "private_sweep_workspace", lambda _t: runner.nullcontext(str(tmp_path / "priv")))
     monkeypatch.setattr(runner, "screen_local_config", lambda *_a, **_kw: [])
     monkeypatch.setattr(runner, "probe_reachable_commit", lambda *_a: False)
     monkeypatch.setattr(runner, "resolve_executable", _fake_resolve)
@@ -3736,7 +3735,8 @@ def test_windows_relay_wiring_uses_executable_directory_and_target_authority(
                 Path(arg.split("=", 1)[1]).write_text("[]", encoding="utf-8")
         return SimpleNamespace(returncode=0, stdout=b"", stderr=b"")
 
-    monkeypatch.setattr(runner, "_supervised_process", _fake_supervised)
+    monkeypatch.setattr(runner.git, "supervised_process", _fake_supervised)
+    monkeypatch.setattr(runner.results, "supervised_process", _fake_supervised)
 
     monkeypatch.setenv("PATH", str(bd))
     args = runner.build_parser().parse_args([
@@ -3750,7 +3750,7 @@ def test_windows_relay_wiring_uses_executable_directory_and_target_authority(
     captured_hists: list[Any] = []
     captured_matrix_paths: list[str] = []
 
-    @runner.contextmanager
+    @contextmanager
     def _capturing_win_relay(_priv, _git, _rec, _id, _rem, history=None, **_kw):
         captured_hists.append(history)
         yield fake_relay
@@ -3778,10 +3778,15 @@ def test_windows_relay_wiring_uses_executable_directory_and_target_authority(
         Path(report_file).write_text("[]", encoding="utf-8")
         return SimpleNamespace(returncode=0, stdout=b"", stderr=b"")
 
-    monkeypatch.setattr(runner, "_windows_git_relay", _capturing_win_relay)
-    monkeypatch.setattr(runner, "_supervised_process", _fake_matrix_supervised)
-    monkeypatch.setattr(runner, "_invocation_log_problem", lambda *_a, **_kw: None)
-    monkeypatch.setattr(runner, "_invocation_labels", lambda *_a, **_kw: [])
+    matrix = runner.compatibility
+    monkeypatch.setattr(matrix, "screen_local_config", runner.screen_local_config)
+    monkeypatch.setattr(matrix, "windows_git_relay", _capturing_win_relay)
+    monkeypatch.setattr(matrix, "resolve_executable", _fake_resolve)
+    monkeypatch.setattr(matrix, "select_git_reader_token", runner.select_git_reader_token)
+    monkeypatch.setattr(matrix, "supervised_process", _fake_matrix_supervised)
+    monkeypatch.setattr(runner.git, "supervised_process", _fake_matrix_supervised)
+    monkeypatch.setattr(matrix, "invocation_log_problem", lambda *_a, **_kw: None)
+    monkeypatch.setattr(matrix, "invocation_labels", lambda *_a, **_kw: [])
     monkeypatch.setattr(
         runner._GIT_READ, "run_git",
         lambda *_a, **_kw: SimpleNamespace(
@@ -3808,10 +3813,10 @@ def test_shipped_admitted_artifacts_match_evidence_ledger() -> None:
     """Bijection between ``_ADMITTED_ARTIFACTS`` in both shipped runners and
     the ``### <evidence-id>`` sections under ``## Admitted artifacts`` in
     ``dev/release/gitleaks-version-support.md``."""
-    src_runner = load_runner(RUNNER_SRC)
-    twin_runner = load_runner(RUNNER_TWIN)
-    admitted = dict(src_runner._ADMITTED_ARTIFACTS)
-    assert admitted == dict(twin_runner._ADMITTED_ARTIFACTS)
+    src_runner = load_runner()
+    twin_runner = load_runner(CAIRN_ROOT / "dev/tools/security.py")
+    admitted = dict(src_runner.policy._ADMITTED_ARTIFACTS)
+    assert admitted == dict(twin_runner.policy._ADMITTED_ARTIFACTS)
     assert ("8.30.1", "darwin", "arm64") in admitted
     assert ("8.30.1", "windows", "arm64") in admitted
 

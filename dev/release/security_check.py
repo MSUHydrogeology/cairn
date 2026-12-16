@@ -992,7 +992,8 @@ def run_bandit() -> int:
 
 
 _SWEEP_DIR = "dev/tools/_security/sweep/"
-_SWEEP_PATHS = tuple(_SWEEP_DIR + name for name in ("__init__.py",))
+_SWEEP_PATHS = tuple(_SWEEP_DIR + name for name in (
+    "__init__.py", "policy.py", "workspace.py", "git.py", "results.py", "compatibility.py"))
 _SWEEP_RUNNER_PATH = _SWEEP_PATHS[0]
 _SECURITY_LAUNCHER_PATH = "dev/tools/security.py"
 _STARTUP_PATH = "dev/tools/tool_startup.py"

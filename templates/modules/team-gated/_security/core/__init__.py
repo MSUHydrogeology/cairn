@@ -12,7 +12,8 @@ _BOOTSTRAP = ("security.py", "_security/core/__init__.py", "_security/core/loadi
 _SOURCE_LIMIT = 1024 * 1024
 _CONTENT = tuple("_security/content/" + name for name in (
     "__init__.py", "text.py", "selection.py", "report.py"))
-_SWEEP = tuple("_security/sweep/" + name for name in ("__init__.py",))
+_SWEEP = tuple("_security/sweep/" + name for name in (
+    "__init__.py", "policy.py", "workspace.py", "git.py", "results.py", "compatibility.py"))
 _PROCESS = ("_bounded/inspection.py", *("_bounded/process/" + name for name in (
     "__init__.py", "supervision.py", "jobs.py", "posix.py", "windows.py")))
 _FILES = tuple("_bounded/files/" + name for name in (

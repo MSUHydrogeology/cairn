@@ -21,7 +21,7 @@ Guards:
 - templates/modules/team-gated/prose.py
 - templates/modules/team-gated/_prose/diff.py
 - templates/modules/team-gated/_prose/replace.py
-- templates/modules/team-gated/_security/sweep/__init__.py
+- templates/modules/team-gated/_security/sweep/*.py
 - install/scaffold.py
 - dev/tools/intent.py
 - install._scaffold.install.git_provenance_warning
@@ -37,7 +37,7 @@ templates/modules/team-gated/_security/content/__init__.py — program
 templates/modules/team-gated/prose.py — program
 templates/modules/team-gated/_prose/diff.py — program
 templates/modules/team-gated/_prose/replace.py — program
-templates/modules/team-gated/_security/sweep/__init__.py — program
+templates/modules/team-gated/_security/sweep/*.py — program
 install/scaffold.py — program
 dev/tools/intent.py — program
 """

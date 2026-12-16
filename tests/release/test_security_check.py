@@ -15,7 +15,7 @@ Guards:
 - dev.release.security_check.scan_targets
 - dev/tools/_test_graph/languages/python/marks.py::read_native_marks
 - dev/release/check_release_test_members.py
-- dev/tools/_security/sweep/__init__.py
+- dev/tools/_security/sweep/*.py
 - dev.release.security_check._head_commit
 - dev.release.security_check._detached_checkout
 - dev.release.security_check._dirty_entries
@@ -29,7 +29,7 @@ Guards:
 
 Whole-file guard reasons:
 dev/release/check_release_test_members.py — computed-load
-dev/tools/_security/sweep/__init__.py — computed-load
+dev/tools/_security/sweep/*.py — computed-load
 tests/conftest.py — document
 """
 from __future__ import annotations
@@ -909,8 +909,11 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch, 
     _setup_git("config", "user.name", "Tester", cwd=repo)
     (repo / "dev" / "tools").mkdir(parents=True)
     (repo / "dev" / "release").mkdir()
+    sweep_files = tuple("dev/tools/_security/sweep/" + name for name in (
+        "__init__.py", "policy.py", "workspace.py", "git.py", "results.py", "compatibility.py",
+    ))
     for rel in (
-        "dev/tools/security.py", "dev/tools/_security/sweep/__init__.py",
+        "dev/tools/security.py", *sweep_files,
         "dev/tools/tool_startup.py", *security_check._GIT_READER_PATHS, *security_check._SERVICE_PATHS,
         "dev/.cairn/portable_security_policy.json",
     ):
@@ -933,6 +936,9 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch, 
 
     def load_for_cut(root, sources):
         runner = real_loader(root, sources)
+        assert set(runner.__cairn_sources__) == {Path(path).name for path in sweep_files}
+        assert runner.__cairn_sweep_source__ == sources[sweep_files[0]]
+        assert runner.PolicyError is runner.policy.PolicyError
         bound = runner._GIT_READ.__cairn_sources__
         assert set(bound) == set(runner._GIT_READ.PACKAGE_FILES)
         assert all(bound[name] == sources["dev/tools/_git_read/" + name] for name in bound)
@@ -966,7 +972,7 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch, 
 
     monkeypatch.setattr(security_check, "_load_portable_sweeps_runner", load_for_cut)
     marker = tmp_path / "unexpected-source-ran"
-    for rel in ("dev/tools/tool_startup.py", "dev/tools/_git_read/reads.py",
+    for rel in (*sweep_files, "dev/tools/tool_startup.py", "dev/tools/_git_read/reads.py",
                 "dev/tools/_git_read/state.py", "dev/tools/_bounded/process/supervision.py",
                 "dev/tools/_bounded/files/__init__.py", "dev/tools/_bounded/files/regular.py"):
         helper = repo / rel
