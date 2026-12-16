@@ -28,7 +28,8 @@ PLUGIN = 'c'
 
 _DIRECTIVE = re.compile(r'^[^\S\n]*#(?:\\\n|[^\n])*', re.MULTILINE)
 _INCLUDE = re.compile(r'^[^\S\n]*#[^\S\n]*include\b[^\S\n]*(.*)$')
-_HEADER_NAME = re.compile(r'(?:/\*.*?\*/\s*)*(?:"([^"\n]+)"|<([^>\n]+)>)')
+# One span can cover adjacent comments. Repeating it retries ways to group them if no header follows.
+_HEADER_NAME = re.compile(r'(?:/\*.*?\*/\s*)?(?:"([^"\n]+)"|<([^>\n]+)>)')
 
 
 def definition_is_public(line, name, code):
