@@ -118,9 +118,11 @@ _PRESET_MARKER = "<!-- verify-preset: solo-greenfield -->"
 
 
 def _check_counts(md: Path, root: Path, text: str, result: Result) -> None:
-    if not re.search(r"<!--\s*verify:", text):
+    if "verify" not in text:
         return
     counts = load_prose("counts")
+    if not counts.parse_annotations(text):
+        return
     measurements = counts.measurements
     registry = measurements.load_registry(root=root)
     for row in counts.verify_text(text, md, registry, measurements):

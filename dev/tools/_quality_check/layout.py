@@ -340,8 +340,8 @@ def check_layout(root: Path) -> list[str]:
     """Check the installed-source and tracked self-hosted layout.
 
     Promises:
-    - Report missing or unused template sources and tracked tools that have
-      no owner or two owners. Reject unused local ownership.
+    - Report missing or unused template sources and tracked tools that are
+      missing, have no owner, or have two owners. Reject unused local ownership.
     - Refuse redirected roots, tracked and local links, and incomplete inspections.
     """
     # Inspect root Git metadata and local entries before any Git index read or
@@ -396,13 +396,14 @@ def check_layout(root: Path) -> list[str]:
     for path in sorted(_LOCAL_TOOLS):
         if path not in tracked:
             errors.append(f"unused local tool ownership: {path}")
-        elif not (root / path).is_file():
-            errors.append(f"missing local tool: {path}")
         if path in owned:
             errors.append(f"local tool also has an installer owner: {path}")
     for path in sorted(tracked):
-        if path.startswith("dev/tools/") and path not in owned | _LOCAL_TOOLS:
-            errors.append(f"unowned installed tool: {path}")
+        if path.startswith("dev/tools/"):
+            if path not in owned and path not in _LOCAL_TOOLS:
+                errors.append(f"unowned installed tool: {path}")
+            elif not (root / path).is_file():
+                errors.append(f"missing tracked tool: {path}")
         if path.startswith(("scripts/", "tools/")):
             errors.append(f"root tool remains: {path}")
     return errors

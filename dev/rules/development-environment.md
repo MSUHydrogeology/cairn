@@ -8,9 +8,11 @@ In a fresh checkout, preview the Python binding with `python dev/tools/session.p
 
 If you tried a development version that used `environment_settings.json` at the top of `dev/`, keep your edited file as a reference and manually declare the needed settings in each worktree's record. Cairn does not import it automatically. If a development install still records the edited file, review it and run `python install/scaffold.py upgrade --target <repo> --finalize dev/environment_settings.json` to keep it under integrity checking, or save what you need elsewhere, remove it yourself, and use the same command to clear its record. Confirm needed values with the human under `AGENTS.md`. If a declaration has a leftover value, use `environment set declarations NAME <json> --replace` to clear that value, then confirm and record the value again.
 
-## Refuse links in Cairn's own checkout
+## Check Cairn’s layout and documentation
 
-Cairn's checkout must contain no symbolic links or Windows junctions outside the root `.git` entry (a directory or linked-worktree gitfile). The layout check also rejects tracked Git symlink entries and checks ignored local entries without reading their targets. Run `python dev/tools/quality_check.py --sub layout` to check a local checkout. If it reports an entry, leave the target untouched and ask its owner to remove or replace the link. The unresolved legacy skill link remains a failing checkout condition until its owner acts.
+Before review or commit, run `python dev/tools/quality_check.py FILE ...` on changed templates, shipped guidance, and Quickstart. Before review of changes to the tool or template inventory, installer mappings, or repository root discovery, run `python dev/tools/quality_check.py --sub layout`. Resolve any reported failure before proceeding.
+
+Cairn's checkout must contain no symbolic links or Windows junctions outside the root `.git` entry (a directory or linked-worktree gitfile). The layout check also rejects tracked Git symlink entries and checks ignored local entries without reading their targets. If it reports a link, leave the target untouched and ask its owner to remove or replace the link.
 
 ## Preserve local measurement files before updating Cairn
 
