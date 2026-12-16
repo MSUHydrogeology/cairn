@@ -106,13 +106,19 @@ _R_PACKAGE = re.compile(r"[A-Za-z][A-Za-z0-9.]{0,99}")
 # ---------------------------------------------------------------------------
 
 
-def run(root, *args, expected=0, extra_env=None):
+def run(root, *args, expected=0, extra_env=None, include_stderr=False):
+    """Run a child from the given root and collect its output.
+
+    Promises:
+    - Pass the argument list directly, with the requested environment values and inherited Git settings removed.
+    - Return stdout bytes, with stderr appended when requested, or raise on any exit status other than the expected one.
+    """
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     result = subprocess.run(args, cwd=root, env={**env, **(extra_env or {})}, capture_output=True, check=False)
     if result.returncode != expected:
         output = (result.stdout + result.stderr).decode(errors="replace").strip()
         raise RuntimeError(f"{args[0]} exited {result.returncode} (expected {expected}): {output[-4000:]}")
-    return result.stdout
+    return result.stdout + result.stderr if include_stderr else result.stdout
 
 
 def git(root, *args):
@@ -428,7 +434,11 @@ def _compiled(reference=HERE):
 
 
 def load_commands(path=COMMANDS):
-    """Read and check the command file using the build specs beside it."""
+    """Read and check the command file.
+
+    Promises:
+    - Use the adjacent build specs to validate the actions and return their checked command steps.
+    """
     path = Path(path)
     return check_commands(json.loads(path.read_text(encoding="utf-8")), _compiled(path.parent))
 
@@ -633,7 +643,13 @@ def _execute(steps, values, project, log, stream, extra=(), passthrough=None):
 def run_action(commands, language, action, *, folder, source=ROOT, root=ROOT, revision=None, hardware=None,
                out=None, case="demo.json", approved=None, new_environment=False, profile=False, log=None, stream=None,
                fetch=None, prepared=False):
-    """Run ``action`` for ``language`` in its run repository below ``folder``; raise ``ValueError`` on a refusal or a failure."""
+    """Run an ordinary action for a language in its run repository below ``folder``.
+
+    Promises:
+    - Use the committed inputs from the supplied source checkout when exporting or refreshing a run repository.
+    - With ``prepared``, use the existing copy as supplied and leave its tracked inputs alone.
+    - Keep output inside the run repository and stop at the first failing step.
+    """
     log = log or sys.stderr
     stream = stream or sys.stdout.buffer
     refuse_host()
@@ -777,7 +793,8 @@ _RUST_CRATES = {"groundwater", "itoa", "memchr", "proc-macro2", "quote", "serde"
 
 def _test_graph(project, *args, expected=0):
     script = project / "dev/tools/test_graph.py"
-    return run(project, sys.executable, "-B", str(script), *args, expected=expected).decode()
+    return run(project, sys.executable, "-B", str(script), *args, expected=expected, include_stderr=expected != 0,
+               extra_env={"PY_COLORS": "0"}).decode()
 
 
 def _check_states(project, expected):
