@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual bcf81ac15 (Terra, 2026-12-16), plan security 3a6f4598b (Sol, 2026-12-16), code usual 705be55d9 (Sol, 2026-12-16)
@@ -56,6 +56,14 @@ At the combined handoff, use the graph-selected reference component and CLI chec
 3. Taken. Check both tables for finite values before the numerical comparison and reject a planted NaN.
 
 4. Taken. During a compiled fault probe, require the named test case to report failure at the edit commit. A missing or truncated report can fail the file without showing that its test detected the fault.
+
+## Implementation closeout -- Codex -- 2026-12-16
+
+I exercised the verification entry on disposable Python and C translations on Mac. Python recorded three files at `16f80378e` using the reference environment’s Python 3.13.13 because the Cairn interpreter lacked NumPy. C recorded two at `a205b9517` with Cairn Python 3.13.13. I called the same public verification function with a fixed revision for C after the command refused the concurrently edited source checkout. Both translations caught both planted solver faults and checked the saved passes on reuse.
+
+The comparisons refused NaN on either side. A setup failure gave no evidence of a solver fault. When the C runner exited without reporting the expected case, verification rejected the failed file as insufficient evidence. The existing run repositories stayed untouched. I checked the release caller and roster without running the release suite or the other eight translations.
+
+The [joint graph check](2026-12-16-quality-check.md#joint-graph-check) covers this plan.
 
 ## Plan costs
 

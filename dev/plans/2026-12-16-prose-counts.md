@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual 32f4dd00f (Terra, 2026-12-16), plan security a1fa33e38 (Sol, 2026-12-16), code usual b52ee1d0d (Sol, 2026-12-16)
@@ -58,6 +58,14 @@ Exercise `prose.py counts` and `prose.py check` through their public entries on 
 
 4. Taken. Recognize attempted count markers even when the colon is misplaced or missing. Both prose commands and Cairn’s checker use the same parser.
 5. Taken. Describe count results, invariants, and dated snapshots on the public records. Keep path containment on the operations that use it.
+
+## Implementation closeout -- Codex -- 2026-12-16
+
+I exercised the public commands on Mac with Python 3.13.13. Live counts, dated snapshots, and an unmarked page followed their own paths. Malformed markers, unknown keys, missing readers, inaccessible trees, escaping paths, and unsafe Git ranges could not produce a pass. A skipped count remained visible with a broken link. The installed commands and source copies matched.
+
+Disposable upgrades from 0.10.0, 0.10.1, and 0.11.0 retired stock copies and preserved edited or unrecognized files and a populated registry. I checked both module selections. The quality check plan records the Quickstart counts.
+
+The [joint graph check](2026-12-16-quality-check.md#joint-graph-check) covers this plan.
 
 ## Plan costs
 

@@ -1,7 +1,7 @@
 # Plan: Cairn quality check
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual 29880f5cf (Terra, 2026-12-16), plan security 13da2eae1 (Sol, 2026-12-16), code usual 112b2f275 (Sol, 2026-12-16)
@@ -92,6 +92,28 @@ Use the standing prose checks on this plan.
 
 4. Taken. Check that every tracked tool under installer or local ownership exists as a regular file. An optional module that Cairn has not installed creates no such expectation.
 5. Taken. The development environment guide gives the file and layout checks their pre-review triggers. The file check also applies before commit.
+
+## Implementation closeout -- Codex -- 2026-12-16
+
+On Mac with Python 3.13.13 I checked layout, integrity, neutrality, redundancy, and named files. Disposable trees exposed a stray tool, a missing tracked tool, missing and duplicate ownership, tracked and local links, a linked parent, an unreadable archive, a broken template link, and bad count markers. The Windows junction check refused the link and left the target untouched. I compared the eight Bandit targets with the files on disk. I did not request live external probes.
+
+Quickstart installed the seven modules it previewed. A planted count of 999 failed. Removing claim-check from the profile produced six modules and omitted both helpers. A separate export from the release keep list included the registry and count helpers and excluded the local checker and tests. This was an inventory check. The release remains paused.
+
+The Mac run exposed a lost error message. I restored the diagnostic at `check_tree` and kept a single report in the command. Disposable checks verified one diagnostic for each of the direct, human, and tabular outputs. A malformed configuration granted no exemption. An agent invoked plain pytest on two permanent cases. The repository refused before collection. Only the graph executed the cases.
+
+### Joint graph check
+
+I ran `test_graph.py select 37df17fd0 f1a788d3d` after all six implementations and reviews. I filtered by host and excluded release-only files. The Maintainer directly approved 105 named files on Mac plus one automatic check, 78 on Linux, and 75 on Windows. The host previews agreed. I ran them with `test_graph.py run --new-environment --files`, the preview count where needed, `--cross-platform` on Mac, and the configured remote launchers on Linux and Windows. I used `--retry` on the remote follow-ups for failures at unchanged inputs. These totals count each file once, including the automatic check.
+
+Mac’s initial run could not save results because I changed an environment-check input while it was running. I also carried two Git overrides into that run. They disabled five positive controls. I removed the overrides. The checks passed without edits. The remaining failures exposed the missing scanner diagnostic and a stale host fixture. The [testing guidance](../proposals/archive/2026-12-16-codex-large-run-guidance.md) also changed while the first batch ran. I kept the checkout stable for the repeat.
+
+| Host | Python | Files checked | Final check |
+|---|---|---:|---|
+| Mac | 3.13.13 | 106 | 105 passed in the repeat. The fixture correction selected two files. Both passed. |
+| Linux | 3.13.13 | 78 | 75 passed at first. The graph refreshed 12 files, then two. A Git timeout control saw only one call on the first attempt and passed unchanged on retry. |
+| Windows | 3.13.17 | 75 | 70 passed at first. The graph refreshed 14 files, including the three unchanged files that had reported Git or Code Map errors. All 14 passed with two workers. |
+
+At `681dc1d73` the graph had 106 green files on Mac, 78 on Linux, and 75 on Windows. The Windows follow-up passed 533 cases and skipped 20. I did not determine the cause of the earlier Windows errors. The original lists previewed no further launches on any host. Outside this work the graph reported 30 stale development files on Mac, 21 on Linux, and 17 on Windows. The `test_graph.py coverage` report listed no missing promises or incomplete comparisons. I traced the eight uncertain moves to the former checker and its replacements. The reports also listed prose, a module summary in `run.py`, and the `NativeMark` declaration without direct guards. The graph tests exercise membership and approved skips through the public readers. I left the release-only sets and spot checks alone.
 
 ## Plan costs
 

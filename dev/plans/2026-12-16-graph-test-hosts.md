@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual 13b33cd54 (Terra, 2026-12-16), plan security cfc2704e1 (Sol, 2026-12-16), code usual 09900a7b6 (Sol, 2026-12-16)
@@ -51,6 +51,14 @@ Implements the host membership and waiver retirement accepted in `b1c6b1cb2`. Wh
 
 4. Taken. Step 2 gets candidate paths from the configured roster. The ordinary command applies declarations once to the source bytes it inspects. This also removes a second read of every test file.
 5. Taken. Status reports an invalid declaration through its existing source reader so the message includes the file and line.
+
+## Implementation closeout -- Codex -- 2026-12-16
+
+I compared the rosters for one revision. All seven POSIX files remained eligible on Mac and Linux, and none was eligible on Windows. A disposable project on Mac with Python 3.13.13 showed the edited exclusion in preview. The run refused the uncommitted exclusion and honored the committed one, including after a comment-only edit. Preview, status, and the roster named the path and line for a repeated declaration. The source and installed copies matched. Existing skip approvals and must-pass lists stayed in force.
+
+The existing store test first built an obsolete mark by hand. Its replacement called the reader without the source-only root setting and failed on Mac and Linux. I verified both platforms’ declarations against the matching approval and eight negative cases, then passed `root=None` in the test. The two selected files passed all 157 cases on each host. No launch, membership, or case-approval rule changed in that repair.
+
+The [joint graph check](2026-12-16-quality-check.md#joint-graph-check) covers this plan.
 
 ## Plan costs
 

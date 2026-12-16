@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual 2b9522626 (Terra, 2026-12-16), plan security fa54ec107 (Sol, 2026-12-16), code usual 2f1027bc7 (Sol, 2026-12-16)
@@ -54,6 +54,16 @@ Hold every graph run until all six plans are implemented. Use the shared handoff
 
 4. Taken. Report captured diagnostics when the compiler times out, keeping the caller’s time limit.
 5. Taken. Read the Windows plugin’s per-case results during the combined run and check all eight source and installed variants.
+
+## Implementation closeout -- Codex -- 2026-12-16
+
+With macOS Python 3.13.13 I compared 259 entries against a real installation. The fixture refused malformed JSON, a non-object, and invalid UTF-8. With a one-second timeout, the disposable compiler left no executable and reported both output streams. The installed development tools matched the documented versions. I found no live workflow using the retired launchers or pip list.
+
+On Windows ARM64 with Python 3.13.17 the compiler rejected invalid C# and changed its output when the embedded program changed. The relay preserved standard input, both output streams, and exit status 23.
+
+I checked the Windows plugin’s results at `f1a788d3d` before temporary cleanup. Under the Windows ARM64 Cairn interpreter (Python 3.13.17) all eight `test_windows_reparse_points_refuse_binding_access` cases passed. The `source` and `shipped` variants each passed `admin`, `binding-directory`, `binding-leaf`, and `dot-git`.
+
+The [joint graph check](2026-12-16-quality-check.md#joint-graph-check) covers this plan.
 
 ## Plan costs
 

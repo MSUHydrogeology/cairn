@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-16-codex-test-support-and-tools.md
 **Proposal costs**: omit
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-16
 **Reviews**: plan usual 010d1f653 (Terra, 2026-12-16), plan security 43bd915cb (Sol, 2026-12-16)
@@ -49,6 +49,12 @@ Hold all graph runs until all six plans are implemented. Then use the shared sel
 2. Taken. Validate literal and resolved paths together. Refuse a redirected entry through the public reader.
 3. Taken. Retarget the origin Guard and retain both Consumer refusal controls and the valid pass.
 4. Taken. Compare the parallel refusals with a successful serial collection of the same disposable suite.
+
+## Implementation closeout -- Codex -- 2026-12-16
+
+I matched the JSON to all 13 original paths, owners, and reasons. The independent reader returned those paths plus the marker. A repeated key, an empty family, a blank owner, duplicate identities, and a redirected path failed. An explicit adopter list passed. I checked the matching Consumer copies and the absence of both manifest names from the release inventory. The serial and parallel controls use the same disposable suite. The release-only comparator, port suite, and signed ZIP remain with the cut.
+
+The [joint graph check](2026-12-16-quality-check.md#joint-graph-check) covers this plan.
 
 ## Plan costs
 
