@@ -1,10 +1,10 @@
 # Plan: Give ordinary file operations their own module
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-regular-file-module.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: none yet
+**Reviews**: plan usual ee939f5b8 (Codex, 2026-12-15); plan security 67efc3c9e (Codex, 2026-12-15)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -26,7 +26,7 @@ Proposed paths:
 | _OPEN_NO_LINK | Keep the available no-follow and binary flags. |
 | linked | Identify symlinks and Windows reparse points. |
 | is_link | Check the path itself. Return false for missing paths and raise FileError on other failures. |
-| path_has_link | Check each component below the root, preserving parent steps. Refuse escapes and unverifiable paths. |
+| path_has_link | Check components for links, keeping parent steps. Refuse a missing root prefix or an unverifiable path. A false result alone does not prove containment. |
 | write_replacing | Replace through an exclusive sibling without writing through links. Keep mode unless given, honor required mode, optional sync and directory handles. Clean up and leave the original on veto. |
 | StagedFileChanged | Report loss of the exclusive sibling before publication. |
 | _check_staged | Check the sibling against the original open file's identity and type. |
@@ -47,7 +47,7 @@ Proposed paths:
 Add `dev/tools/_bounded/files/regular.py` and `templates/skills/_lib/_bounded/files/regular.py` together with the following changes so every committed package is loadable.
 
 1. Move the definitions and their imports in both copies. Keep the license notices. Import `FileError` and `is_reparse` from `.checked` in the new module. Keep the package promise, the literal `PACKAGE_FILES` tuple with the initializer first and the new member appended, and explicit public imports from all three siblings in each initializer. Preserve the measured-size-plus-one read and the second size check on growth.
-2. Add the verbatim skills mapping in `install/_scaffold/config.py` and a matching row with identical old and new paths in `install/_scaffold/layout_catalog.py`. This creates no historical move. Add the member to `_FILES` in `dev/tools/_security/core/__init__.py` and `templates/modules/team-gated/_security/core/__init__.py`, and to `_SERVICE_PATHS` in `dev/release/security_check.py`. Refresh the file and security package initializer records and add the member in `dev/.cairn/cairn-lock.yml`. Preserve existing ancestry.
+2. Add the verbatim skills mapping in `install/_scaffold/config.py` and a matching row with identical old and new paths in `install/_scaffold/layout_catalog.py`. This creates no historical move. Add the member to `_FILES` in `dev/tools/_security/core/__init__.py` and `templates/modules/team-gated/_security/core/__init__.py`, and to `_SERVICE_PATHS` in `dev/release/security_check.py`. Refresh the file and security package initializer records and add the member in `dev/.cairn/cairn-lock.yml`. Preserve adopter ancestry on upgrade. For Cairn itself, regenerate the upstream lock as in Step 2 of the release process.
 3. Move the symbol guards to their corresponding definitions in `tests/security/test_code_map.py`, `tests/security/test_prose_tools.py`, `tests/test_archive.py`, `tests/test_intents.py`, `tests/test_security_leaf.py` and `tests/test_session_contained.py`. Update both shared reader locations in Code Map. Preserve the adapter locations, negative controls and host markers. Keep the selector unchanged.
 
 ## Scope check
@@ -58,7 +58,7 @@ Preserved. No doctrine surface. No caller, loader protocol, permission, dependen
 
 - Compare the moved definitions and promise text against `2852df7f7`. Compare the three pairs of shipped and local files byte for byte. Check the manifest and lock. Load the service and confirm its public names, signatures and exception identities within each load.
 - In disposable projects, install fresh and upgrade a clean installation from `2852df7f7` through stage and apply. Run `install/verify_integrity.py` and exercise an installed read and replacement in both. In a separate baseline install, put unrelated bytes at the new destination. Stage and attempt apply. Require refusal for that collision and compare the member, initializer and lock with their original bytes or absence. No partial activation is safe.
-- Exercise content, audit and sweep loads in `tests/test_security_stack.py`, the isolated Git worker in `tests/security/test_git_read.py` and the sweep workers in `tests/release/test_portable_security_sweeps.py`. Check the complete capture works with disk sources unavailable and a missing member fails despite a good disk copy. In `tests/release/test_security_check.py` retain the initializer case and include the new member in the same altered-source loop. Require refusal before the planted marker executes and success after restoration.
+- Exercise content, audit and sweep loads in `tests/test_security_stack.py`, the isolated Git worker in `tests/security/test_git_read.py` and the sweep workers in `tests/release/test_portable_security_sweeps.py`. Check the complete capture works with disk sources unavailable and a member missing along with its digest fails despite a good disk copy. In `tests/release/test_security_check.py` retain the initializer case and include the new member in the same altered-source loop. Require refusal before the planted marker executes and success after restoration.
 - Use the test graph for the affected files on applicable hosts. Check coverage against the committed change, resolve missing promises and record the planted case, commands, interpreters, results and any gaps. Run the standing prose gates.
 
 ## Plan costs
@@ -81,18 +81,7 @@ I found no gap between the accepted proposal and the plan at `27e52b4e7`. I chec
 
 I used Python 3.13 on macOS to split the committed initializer in memory and pass the bytes to `tool_startup.load_service` with no package on disk at the supplied location. The moved functions kept their signatures. I replaced and read a temporary file, caught an oversized read through the package's `RegularFileTooLarge`, and confirmed that the package and module shared `FileError`. Removing `regular.py` made the loader reject the source set. I did not run permanent tests, installed upgrades, or worker processes. Those checks still need the implemented change.
 
-## Plan review -- Internal Security Review -- Codex -- 2026-12-15
+## Review outcomes
 
-**Narrow the claim about parent steps.** The `path_has_link` row says “Refuse escapes”. At `27e52b4e7`, `dev/tools/_bounded/files/__init__.py` lines 79–89 check that the path starts with the root’s components, then look for links while keeping each `..`. A caller cannot infer containment from a false result.
-
-I loaded the committed service bytes through `tool_startup.load_service` with Python 3.13 on macOS. With the checkout’s `dev` directory as root, passing its parent’s `AGENTS.md` directly raised `FileError`. Spelling the same path as `root / ".." / "AGENTS.md"` returned `False`. I checked the link query only. This result does not show that a caller writes outside the project.
-
-Replace that row’s job with “Check components for links, keeping parent steps. Refuse a missing root prefix or an unverifiable path. A false result alone does not prove containment.” Keep the implementation unchanged in this move.
-
-**Foundations**
-
-1. **What already exists?** I traced both sweep programs to the Git worker’s `service_payload` and `SERVICE_LOADER`. They carry every captured member and verify its digest.
-2. **Is the arc complete?** The plan covers the fixed lists for command and release checks. The existing collision block in `install/_scaffold/upgrade.py` lines 5024–5043 prevents apply from installing an initializer beside an unrelated file.
-3. **Is there a simpler check?** For the planned missing-member probe, omit both the member and its digest. Dropping only the bytes, as in `tests/security/test_git_read.py` line 1856, stops at the digest check before the loader checks package membership.
-
-I did not run permanent tests, an upgrade, or the proposed worker checks.
+1. Taken. The path_has_link row now states the root prefix check and the limit of a negative link result.
+2. Taken. The isolated worker probe removes both the member and its digest. The existing digest mismatch check remains.
