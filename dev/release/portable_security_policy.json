@@ -47,7 +47,7 @@
       "/private/tmp/cairn-cut/tests/fixtures/protected_test_roster.json:generic-api-key:253",
       "/private/tmp/cairn-cut/tests/fixtures/protected_test_roster.json:generic-api-key:398",
       "/private/tmp/cairn-cut/tests/fixtures/protected_test_roster.json:generic-api-key:417",
-      "/private/tmp/cairn-cut/tests/test_security_finding_confidentiality.py:generic-api-key:155"
+      "/private/tmp/cairn-cut/tests/test_security_finding_confidentiality.py:generic-api-key:160"
     ]
   }
 }

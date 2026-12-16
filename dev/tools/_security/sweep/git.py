@@ -1085,7 +1085,7 @@ def windows_git_relay(
     remote_urls_present: bool, history: WindowsFrozenHistory | None,
     scenario: str = "production",
 ) -> Iterator[WindowsGitRelay]:
-    """Build and hold the fixed Windows relay; no public scan dispatch calls this yet.
+    """Build and hold the Git relay for full Windows sweeps and scanner trials.
 
     Promises:
     - Build and verify a private Windows relay from captured worker inputs or refuse.

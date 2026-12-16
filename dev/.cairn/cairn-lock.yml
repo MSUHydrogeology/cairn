@@ -901,7 +901,7 @@
     },
     {
       "dst": "dev/tools/_security/sweep/git.py",
-      "hash": "sha256:602fc62068f563eac0ce6f5987c1f50e3870125431a9e40add8c038805526d52",
+      "hash": "sha256:5e77541a376bf64fae8e901776ee31be436d4b01c00661da2e50423801899ecb",
       "src": "modules/team-gated/_security/sweep/git.py",
       "verbatim": true
     },
