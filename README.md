@@ -105,7 +105,7 @@ For an existing scientific codebase, the [readiness report](install/codebase-rea
 
 ## Status and limits
 
-Cairn is in active development. This checkout is version **0.12.0** (2026-12-15). See [the changelog](CHANGELOG.md) for its changes.
+Cairn is in active development. This checkout is version **0.12.0** (2026-12-16). See [the changelog](CHANGELOG.md) for its changes.
 
 Cairn was developed by Anthony Kendall through work on [modflow_tools](docs/case-studies/modflow_tools.md) and [LHM](docs/case-studies/lhm.md), and this repository uses the method for its own development. These are deployments by the same human maintainer, not independent adoptions.
 
